@@ -1,8 +1,17 @@
 import { clickhouse } from "./clickhouse";
+import stationLinesJson from "./station-lines.json";
 
 const STALE_AFTER_MS = 24 * 60 * 60 * 1000;
 
 export type ElevatorState = "working" | "out_of_service" | "no_recent_data";
+
+export type Line = {
+	id: string;
+	mode: "metro" | "rer" | "train" | "tram";
+	code: string;
+	color: string;
+	textColor: string;
+};
 
 export type Elevator = {
 	id: string;
@@ -11,6 +20,7 @@ export type Elevator = {
 	situation: string;
 	direction: string;
 	location: { lat: number; lon: number };
+	lines: Line[];
 	state: ElevatorState;
 	reason: string | null;
 	stateSince: string | null;
@@ -60,6 +70,22 @@ export const toState = (
 	return "no_recent_data";
 };
 
+// The elevator feed has no line id: scripts/build-station-lines.mjs builds this.
+const stationLines = stationLinesJson as {
+	lines: Record<string, Omit<Line, "id">>;
+	stations: Record<string, string[] | undefined>;
+};
+
+const linesOf = (stationId: string): Line[] =>
+	// hasOwn: a stationId like "constructor" must not reach Object.prototype.
+	(Object.hasOwn(stationLines.stations, stationId)
+		? (stationLines.stations[stationId] ?? [])
+		: []
+	).flatMap((id) => {
+		const line = stationLines.lines[id];
+		return line ? [{ id, ...line }] : [];
+	});
+
 const toElevator = (row: ElevatorRow, now: Date): Elevator => {
 	const reportedAt = new Date(row.reported_at * 1000);
 	return {
@@ -69,6 +95,7 @@ const toElevator = (row: ElevatorRow, now: Date): Elevator => {
 		situation: row.situation,
 		direction: row.direction,
 		location: { lat: row.lat, lon: row.lon },
+		lines: linesOf(row.station_id),
 		state: toState(row.status, reportedAt, now),
 		reason: row.reason === "/" ? null : row.reason,
 		stateSince:
