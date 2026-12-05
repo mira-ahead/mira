@@ -78,7 +78,7 @@ Cadence du script : 1 à 2 relevés par jour à heures variables (souvent vers 2
 
 Jusqu'au 2026-12-05, la collecte tournait dans GitHub Actions, sur le dépôt `data-scrapping-idfm`, qui enregistrait chaque relevé en JSON. Elle passe au cron `ingest` sur Cloudflare (MIRA-20), qui écrit directement dans `lift_status_raw`. Les deux lignes du cron des 24 et 25/11 sont des essais.
 
-**La nuit fausse les statuts.** Vers 2 h UTC, environ 33 % des ascenseurs sont `notavailable` avec `liftreason = liftFailure`, contre 5 à 7 % en journée (relevés du 26/11 : 327 la nuit, 52 à 18 h 40). Il s'agit très probablement de la fermeture nocturne des stations, pas de pannes (hypothèse). La série horaire de MIRA-28 doit en tenir compte.
+**La nuit fausse les statuts.** Vers 2 h UTC, environ 33 % des ascenseurs sont `notavailable` avec `liftreason = liftFailure`, contre 5 à 7 % en journée (relevés du 26/11 : 327 la nuit, 52 à 18 h 40). Il s'agit très probablement de la fermeture nocturne des stations, pas de pannes (hypothèse). `elevator_availability_hourly` (MIRA-28) ignore donc les relevés IDFM pris entre 1 h et 5 h, heure de Paris : l'état du relevé précédent tient jusqu'au suivant.
 
 Dispotrains et IDFM se recouvrent les 23 et 24 novembre 2026 : fenêtre utile pour valider la correspondance des statuts.
 
