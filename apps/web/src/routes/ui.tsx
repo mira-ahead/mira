@@ -125,7 +125,7 @@ function Specimen({ name, children }: { name: string; children: ReactNode }) {
 function Group({ title, children }: { title: string; children: ReactNode }) {
 	return (
 		<div className="grid gap-3">
-			<h2 className="text-heading font-semibold">{title}</h2>
+			<h2 className="font-display text-heading">{title}</h2>
 			<div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-4">
 				{children}
 			</div>
@@ -136,7 +136,7 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 function UiGallery() {
 	return (
 		<div className="mx-auto grid w-full max-w-5xl gap-10 overflow-y-auto px-4 py-8">
-			<h1 className="text-display font-semibold">Mira UI</h1>
+			<h1 className="font-display text-display">Mira UI</h1>
 
 			<Group title="Actions">
 				<Specimen name="button">
