@@ -2,10 +2,12 @@ import { cn } from "@mira/ui/lib/utils";
 import {
 	ArrowsVerticalIcon,
 	CrosshairIcon,
+	MagnifyingGlassIcon,
 	SpinnerGapIcon,
 	XIcon,
 } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import * as maplibregl from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -21,11 +23,12 @@ import {
 	elevatorsQueryOptions,
 } from "@/features/elevators/api/get-elevators";
 import {
+	byUrgency,
 	ELEVATOR_STATES,
-	ELEVATOR_STATES_WORST_FIRST,
 	type ElevatorState,
 } from "@/features/elevators/constants";
 
+import { ElevatorConditions } from "./elevator-conditions";
 import { MapLegend } from "./map-legend";
 
 // maplibre finds its worker next to its own file, which bundlers move.
@@ -59,22 +62,11 @@ function toStations(elevators: Elevator[]): Station[] {
 			elevators: [],
 		};
 		station.elevators.push(elevator);
-		if (
-			ELEVATOR_STATES_WORST_FIRST.indexOf(elevator.state) <
-			ELEVATOR_STATES_WORST_FIRST.indexOf(station.state)
-		) {
-			station.state = elevator.state;
-		}
+		if (byUrgency(elevator, station) < 0) station.state = elevator.state;
 		stations.set(station.id, station);
 	}
 	// Worst first, so the panel opens on what needs attention.
-	for (const station of stations.values()) {
-		station.elevators.sort(
-			(a, b) =>
-				ELEVATOR_STATES_WORST_FIRST.indexOf(a.state) -
-				ELEVATOR_STATES_WORST_FIRST.indexOf(b.state),
-		);
-	}
+	for (const station of stations.values()) station.elevators.sort(byUrgency);
 	return [...stations.values()];
 }
 
@@ -165,9 +157,12 @@ function MapMarker({
 	children: ReactNode;
 }) {
 	// One marker for the component's life: a refetch moves it, never rebuilds it.
-	const [marker] = useState(
-		() => new maplibregl.Marker({ element: document.createElement("div") }),
-	);
+	const [marker] = useState(() => {
+		const element = document.createElement("div");
+		// A double click on a pin opens it, it must not zoom the map too.
+		element.addEventListener("dblclick", (event) => event.stopPropagation());
+		return new maplibregl.Marker({ element });
+	});
 	const [lng, lat] = position;
 	// Declared first: the marker needs a position before addTo.
 	useEffect(() => {
@@ -322,18 +317,38 @@ export function ExploreScreen() {
 	// The live map for async callbacks: undefined once the map is removed.
 	const mapRef = useRef<maplibregl.Map>(undefined);
 	const lastPin = useRef<HTMLButtonElement>(null);
+	const sheet = useRef<HTMLElement>(null);
 	// Set once the user pans or picks a station: a late location answer is then ignored.
 	const movedOn = useRef(false);
 	const [map, setMap] = useState<maplibregl.Map>();
 	const [selectedId, setSelectedId] = useState<string>();
+	const [bounds, setBounds] = useState<maplibregl.LngLatBounds>();
 	const { data, isPending, isError } = useQuery(elevatorsQueryOptions);
 	const stations = useMemo(
 		() => toStations(data?.elevators ?? []),
 		[data?.elevators],
 	);
 	const selected = stations.find((station) => station.id === selectedId);
-	// A refetch can drop the open station.
-	if (selectedId && data && !selected) setSelectedId(undefined);
+	const inView = useMemo(
+		() =>
+			(data?.elevators ?? [])
+				.filter(
+					({ location }) =>
+						bounds?.contains([location.lon, location.lat]) ?? false,
+				)
+				.sort(byUrgency),
+		[bounds, data?.elevators],
+	);
+
+	// A refetch can drop the open station. Its pin is gone with it, so focus
+	// goes to the sheet rather than falling to the page.
+	useEffect(() => {
+		if (!selectedId || !data || selected) return;
+		setSelectedId(undefined);
+		if (document.activeElement === document.body) {
+			sheet.current?.focus({ preventScroll: true });
+		}
+	}, [selectedId, data, selected]);
 
 	useEffect(() => {
 		const element = container.current;
@@ -362,7 +377,14 @@ export function ExploreScreen() {
 		instance.on("movestart", (event) => {
 			if (event.originalEvent) movedOn.current = true;
 		});
-		instance.on("load", () => warmUpStyle(instance));
+		instance.on("load", () => {
+			warmUpStyle(instance);
+			// maplibre opens the compact attribution until the first drag; on a
+			// phone it covers two lines of map, so start on the (i) button.
+			element
+				.querySelector(".maplibregl-compact-show")
+				?.classList.remove("maplibregl-compact-show");
+		});
 		const showLabels = () => {
 			element.setAttribute(
 				"data-labels",
@@ -371,6 +393,10 @@ export function ExploreScreen() {
 		};
 		showLabels();
 		instance.on("zoom", showLabels);
+		// Once per move, not per frame: the list filters every elevator.
+		const updateBounds = () => setBounds(instance.getBounds());
+		updateBounds();
+		instance.on("moveend", updateBounds);
 		mapRef.current = instance;
 		setMap(instance);
 		// Stays on Châtelet when location is refused or unavailable.
@@ -390,8 +416,10 @@ export function ExploreScreen() {
 		<div className="relative flex min-h-0 flex-1 flex-col">
 			{/* First in the DOM so the keyboard reaches it before hundreds of pins. */}
 			<section
+				ref={sheet}
+				tabIndex={-1}
 				aria-label="Explore"
-				className="bg-surface shadow-sheet rounded-t-sheet relative z-10 order-2 -mt-6 max-h-[50%] shrink-0 overflow-y-auto pb-4"
+				className="bg-surface shadow-sheet rounded-t-sheet relative z-10 order-2 -mt-6 max-h-[50%] shrink-0 overflow-y-auto pb-6 outline-none"
 			>
 				<div aria-hidden className="flex justify-center pt-1.5 pb-1">
 					<span className="h-[5px] w-9 rounded-full bg-[#d9cfc3]" />
@@ -414,6 +442,21 @@ export function ExploreScreen() {
 						onClose={closeStation}
 					/>
 				)}
+				<div className={cn("px-4", selected && "pt-4")}>
+					<Link
+						// Without a destination, the planner opens on the To search.
+						to="/plan"
+						className="pressable ui-field text-foreground flex h-[52px] items-center gap-3 rounded-full px-4 text-[1.0625rem] font-semibold"
+					>
+						<MagnifyingGlassIcon
+							aria-hidden
+							weight="bold"
+							className="text-muted-foreground size-5"
+						/>
+						Where to?
+					</Link>
+				</div>
+				<ElevatorConditions elevators={inView} isPending={isPending} />
 			</section>
 
 			<div className="relative order-1 grid min-h-0 flex-1">
