@@ -1,4 +1,4 @@
-# MIRA-22 · Load Dispotrains and match its elevators to IDFM
+# MIRA-22: Load Dispotrains and match its elevators to IDFM
 
 Repris par Eliott Colin le 2026-12-05 (précédemment assigné à Souley). Branche `eliott_/mira-22-load-dispotrains-and-match-its-elevators-to`.
 
