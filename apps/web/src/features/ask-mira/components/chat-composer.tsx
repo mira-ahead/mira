@@ -1,9 +1,4 @@
-import {
-	InputGroup,
-	InputGroupAddon,
-	InputGroupButton,
-	InputGroupInput,
-} from "@mira/ui/components/input-group";
+import { cn } from "@mira/ui/lib/utils";
 import { ArrowUpIcon, StopIcon } from "@phosphor-icons/react";
 import { type FormEvent, type KeyboardEvent, useState } from "react";
 
@@ -37,11 +32,11 @@ export function ChatComposer({
 
 	return (
 		<form onSubmit={handleSubmit} className="w-full">
-			<InputGroup className="focus-within:ring-ring h-[52px] focus-within:ring-2">
+			<div className="border-border focus-within:border-primary flex h-[58px] items-center gap-2 rounded-full border bg-white pr-1.5 pl-5 shadow-[0_1px_2px_rgb(90_60_30/0.05)] transition-[border-color,box-shadow] focus-within:shadow-[0_0_0_3px_rgb(255_102_0/0.15)]">
 				<label htmlFor="ask-mira-input" className="sr-only">
 					Message Mira
 				</label>
-				<InputGroupInput
+				<input
 					id="ask-mira-input"
 					value={input}
 					onChange={(event) => setInput(event.target.value)}
@@ -49,34 +44,31 @@ export function ChatComposer({
 					placeholder={placeholder}
 					autoComplete="off"
 					enterKeyHint="send"
-					className="text-body pl-5"
+					className="placeholder:text-muted-foreground h-full min-w-0 flex-1 bg-transparent text-[1rem] outline-none"
 				/>
-				<InputGroupAddon align="inline-end" className="pr-1.5">
-					{isBusy ? (
-						<InputGroupButton
-							type="button"
-							variant="secondary"
-							size="icon-sm"
-							onClick={onStop}
-							aria-label="Stop generating"
-							className="size-10"
-						>
-							<StopIcon weight="fill" className="size-4" />
-						</InputGroupButton>
-					) : (
-						<InputGroupButton
-							type="submit"
-							variant="default"
-							size="icon-sm"
-							disabled={!text}
-							aria-label="Send"
-							className="size-10"
-						>
-							<ArrowUpIcon weight="bold" className="size-5" />
-						</InputGroupButton>
-					)}
-				</InputGroupAddon>
-			</InputGroup>
+				{isBusy ? (
+					<button
+						type="button"
+						onClick={onStop}
+						aria-label="Stop generating"
+						className="pressable bg-secondary text-muted-foreground flex size-11 items-center justify-center rounded-full"
+					>
+						<StopIcon weight="fill" className="size-4" />
+					</button>
+				) : (
+					<button
+						type="submit"
+						disabled={!text}
+						aria-label="Send"
+						className={cn(
+							"pressable flex size-11 items-center justify-center rounded-full transition-colors",
+							text ? "btn-primary" : "bg-secondary text-muted-foreground",
+						)}
+					>
+						<ArrowUpIcon weight="bold" className="size-5" />
+					</button>
+				)}
+			</div>
 		</form>
 	);
 }

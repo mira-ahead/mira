@@ -21,7 +21,7 @@ export function ChatError({
 	onRetry: () => void;
 }) {
 	return (
-		<div role="alert" className="grid justify-items-start gap-3 pl-[42px]">
+		<div role="alert" className="grid justify-items-start gap-3 pl-[46px]">
 			<p className="text-caption text-danger flex gap-1.5">
 				<WarningCircleIcon
 					aria-hidden
