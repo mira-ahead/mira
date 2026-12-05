@@ -15,7 +15,7 @@ import { DEMO_ROUTES } from "./demo-routes";
 import { findElevator, listElevators } from "./elevators";
 import { ENV } from "./env.server";
 import { findLatestRun, isWithinNext24Hours, toForecast } from "./forecasts";
-import { assessJourney, horizonFor, journeyRequest } from "./journeys";
+import { assessJourney, hoursAheadFor, journeyRequest } from "./journeys";
 import { flushTraces } from "./langfuse";
 import { searchPlaces } from "./prim";
 import { findRoutes, toTimeQuery } from "./transit";
@@ -103,13 +103,13 @@ const app = new Hono()
 		}
 		const now = new Date();
 		const at = new Date(parsed.data.at);
-		const horizon = horizonFor(at, now);
-		if (horizon === undefined) {
+		const hoursAhead = hoursAheadFor(at, now);
+		if (hoursAhead === undefined) {
 			return c.json({ error: "at_out_of_range" as const }, 400);
 		}
 		try {
 			const ids = [...new Set(parsed.data.elevatorIds)];
-			return c.json(await assessJourney(ids, at, now, horizon), 200);
+			return c.json(await assessJourney(ids, at, now, hoursAhead), 200);
 		} catch (error) {
 			console.error("Journey risk failed", error);
 			return c.json({ error: "forecast_unavailable" as const }, 502);

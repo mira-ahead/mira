@@ -1,5 +1,5 @@
 const HOUR_MS = 60 * 60 * 1000;
-const MAX_HOURS_AHEAD = 48;
+const MAX_HOURS_AHEAD = 24;
 
 const pad = (value: number) => String(value).padStart(2, "0");
 

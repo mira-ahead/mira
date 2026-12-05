@@ -1,65 +1,25 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import app from "./index";
-import { buildSeries, combine, horizonFor, type JourneyRisk } from "./journeys";
+import { combine, hoursAheadFor, type JourneyRisk } from "./journeys";
 
 const now = new Date("2026-12-05T14:10:00Z");
-const nowTs = now.getTime() / 1000;
-const hourStart = Math.floor(nowTs / 3600) * 3600;
-const hoursAgo = (hours: number) => hourStart - hours * 3600 + 600;
+const madeAt = Math.floor(new Date("2026-12-05T13:50:00Z").getTime() / 1000);
 
-describe("horizonFor", () => {
-	it("counts the hours from now to the requested hour", () => {
-		expect(horizonFor(new Date("2026-12-06T08:00:00Z"), now)).toBe(18);
-		expect(horizonFor(new Date("2026-12-06T09:30:00Z"), now)).toBe(19);
+describe("hoursAheadFor", () => {
+	it("counts the hours from the current hour to the requested hour", () => {
+		expect(hoursAheadFor(new Date("2026-12-05T14:40:00Z"), now)).toBe(0);
+		expect(hoursAheadFor(new Date("2026-12-06T08:00:00Z"), now)).toBe(18);
 	});
 
-	it("rejects the current hour, the past and more than 48 hours", () => {
-		expect(horizonFor(new Date("2026-12-05T14:40:00Z"), now)).toBeUndefined();
-		expect(horizonFor(new Date("2026-12-05T10:00:00Z"), now)).toBeUndefined();
-		expect(horizonFor(new Date("2026-12-07T15:00:00Z"), now)).toBeUndefined();
-	});
-
-	it("rejects an invalid date", () => {
-		expect(horizonFor(new Date("tomorrow"), now)).toBeUndefined();
-	});
-});
-
-describe("buildSeries", () => {
-	it("carries the last known value forward, one value per hour", () => {
-		const series = buildSeries(
-			[
-				{ id: "a", ts: hoursAgo(3), status: "available" },
-				{ id: "a", ts: hoursAgo(1), status: "notavailable" },
-			],
-			nowTs,
-		);
-
-		expect(series).toEqual([{ id: "a", series: [1, 1, 0, 0] }]);
-	});
-
-	it("ignores unknown readings and keeps the previous value", () => {
-		const series = buildSeries(
-			[
-				{ id: "a", ts: hoursAgo(2), status: "available" },
-				{ id: "a", ts: hoursAgo(1), status: "unknown" },
-			],
-			nowTs,
-		);
-
-		expect(series).toEqual([{ id: "a", series: [1, 1, 1] }]);
-	});
-
-	it("skips an elevator without a known reading in the last 24 hours", () => {
-		const series = buildSeries(
-			[
-				{ id: "stale", ts: hoursAgo(30), status: "available" },
-				{ id: "never", ts: hoursAgo(1), status: "unknown" },
-			],
-			nowTs,
-		);
-
-		expect(series).toEqual([]);
+	it("rejects the past, 24 hours ahead and later, and an invalid date", () => {
+		expect(
+			hoursAheadFor(new Date("2026-12-05T10:00:00Z"), now),
+		).toBeUndefined();
+		expect(
+			hoursAheadFor(new Date("2026-12-06T14:00:00Z"), now),
+		).toBeUndefined();
+		expect(hoursAheadFor(new Date("tomorrow"), now)).toBeUndefined();
 	});
 });
 
@@ -77,46 +37,15 @@ describe("combine", () => {
 });
 
 describe("POST /journeys/risk", () => {
-	const medians: Record<string, number> = { "lift-a": 0.9, "lift-b": 0.5 };
+	const forecastRows = [
+		{ id: "lift-a", made_at_ts: madeAt, low: 0.8, median: 0.9, high: 1 },
+		{ id: "lift-b", made_at_ts: madeAt, low: 0.4, median: 0.5, high: 0.6 },
+	];
 
-	const stubServices = (
-		readings: Record<string, unknown>[],
-		timestral?: (body: {
-			items: { id: string }[];
-			horizon: number;
-		}) => Response,
-	) => {
+	const stubForecasts = (rows: Record<string, unknown>[]) => {
 		const fetchMock = vi.fn(
-			async (input: string | URL | Request, init?: RequestInit) => {
-				const url =
-					typeof input === "string"
-						? input
-						: input instanceof URL
-							? input.href
-							: input.url;
-				if (url.startsWith("http://timestral.test")) {
-					const body = JSON.parse(String(init?.body));
-					return (
-						timestral?.(body) ??
-						new Response(
-							JSON.stringify({
-								items: body.items.map((item: { id: string }) => {
-									const median = medians[item.id] ?? 0.7;
-									return {
-										id: item.id,
-										low: Array(body.horizon).fill(median - 0.1),
-										median: Array(body.horizon).fill(median),
-										high: Array(body.horizon).fill(Math.min(1, median + 0.1)),
-									};
-								}),
-							}),
-						)
-					);
-				}
-				return new Response(
-					readings.map((row) => `${JSON.stringify(row)}\n`).join(""),
-				);
-			},
+			async (_input: string | URL | Request) =>
+				new Response(rows.map((row) => `${JSON.stringify(row)}\n`).join("")),
 		);
 		vi.stubGlobal("fetch", fetchMock);
 		return fetchMock;
@@ -129,21 +58,15 @@ describe("POST /journeys/risk", () => {
 			body: JSON.stringify(body),
 		});
 
-	const readings = [
-		{ id: "lift-a", ts: hoursAgo(5), status: "available" },
-		{ id: "lift-b", ts: hoursAgo(5), status: "available" },
-		{ id: "lift-b", ts: hoursAgo(2), status: "notavailable" },
-	];
-
 	afterEach(() => {
 		vi.useRealTimers();
 		vi.unstubAllGlobals();
 		vi.restoreAllMocks();
 	});
 
-	it("runs Timestral live for the chosen hour and combines the elevators", async () => {
+	it("reads the stored forecast of each elevator at the hour and combines them", async () => {
 		vi.useFakeTimers({ now, toFake: ["Date"] });
-		const fetchMock = stubServices(readings);
+		const fetchMock = stubForecasts(forecastRows);
 
 		const res = await post({
 			elevatorIds: ["lift-a", "lift-b"],
@@ -151,21 +74,16 @@ describe("POST /journeys/risk", () => {
 		});
 		const body = (await res.json()) as JourneyRisk;
 
-		const timestralCall = fetchMock.mock.calls.find(([input]) =>
-			String(input).startsWith("http://timestral.test"),
+		const url = new URL(String(fetchMock.mock.calls[0]?.[0]));
+		expect(url.searchParams.get("param_hour")).toBe(
+			String(new Date("2026-12-06T09:00:00Z").getTime() / 1000),
 		);
-		const sent = JSON.parse(String(timestralCall?.[1]?.body));
-		const headers = timestralCall?.[1]?.headers as Record<string, string>;
-
+		expect(url.searchParams.get("param_freshSince")).toBe(
+			String(new Date("2026-12-04T14:10:00Z").getTime() / 1000),
+		);
 		expect(res.status).toBe(200);
-		expect(sent.horizon).toBe(19);
-		expect(sent.items.map((item: { id: string }) => item.id)).toEqual([
-			"lift-a",
-			"lift-b",
-		]);
-		expect(headers["Authorization"]).toBe("Bearer test-not-a-real-token");
 		expect(body).toMatchObject({
-			source: "live",
+			source: "forecasts",
 			at: "2026-12-06T09:00:00.000Z",
 			hoursAhead: 19,
 			unverified: [],
@@ -179,14 +97,22 @@ describe("POST /journeys/risk", () => {
 				median: 0.9,
 				high: 1,
 				label: "likely_available",
+				madeAt: "2026-12-05T13:50:00.000Z",
 			},
-			{ id: "lift-b", low: 0.4, median: 0.5, high: 0.6, label: "uncertain" },
+			{
+				id: "lift-b",
+				low: 0.4,
+				median: 0.5,
+				high: 0.6,
+				label: "uncertain",
+				madeAt: "2026-12-05T13:50:00.000Z",
+			},
 		]);
 	});
 
-	it("marks an elevator without recent data as unverified, never available", async () => {
+	it("marks an elevator without a fresh forecast as unverified, never available", async () => {
 		vi.useFakeTimers({ now, toFake: ["Date"] });
-		stubServices(readings);
+		stubForecasts(forecastRows.slice(0, 1));
 
 		const res = await post({
 			elevatorIds: ["lift-a", "lift-ghost"],
@@ -200,9 +126,9 @@ describe("POST /journeys/risk", () => {
 		expect(body.elevators).toHaveLength(1);
 	});
 
-	it("does not call Timestral when no elevator has recent data", async () => {
+	it("returns no journey band when no elevator has a forecast", async () => {
 		vi.useFakeTimers({ now, toFake: ["Date"] });
-		const fetchMock = stubServices([]);
+		stubForecasts([]);
 
 		const res = await post({
 			elevatorIds: ["lift-ghost"],
@@ -215,16 +141,15 @@ describe("POST /journeys/risk", () => {
 			label: "unverified",
 			unverified: ["lift-ghost"],
 		});
-		expect(fetchMock).toHaveBeenCalledOnce();
 	});
 
-	it("returns 400 when the hour is outside the next 48 hours", async () => {
+	it("returns 400 when the hour is outside the next 24 hours", async () => {
 		vi.useFakeTimers({ now, toFake: ["Date"] });
-		const fetchMock = stubServices(readings);
+		const fetchMock = stubForecasts(forecastRows);
 
 		const res = await post({
 			elevatorIds: ["lift-a"],
-			at: "2026-12-09T09:00:00Z",
+			at: "2026-12-07T09:00:00Z",
 		});
 
 		expect(res.status).toBe(400);
@@ -241,10 +166,13 @@ describe("POST /journeys/risk", () => {
 		expect(noBody.status).toBe(400);
 	});
 
-	it("returns 502 when Timestral is unavailable", async () => {
+	it("returns 502 when the forecasts can't be read", async () => {
 		vi.useFakeTimers({ now, toFake: ["Date"] });
 		vi.spyOn(console, "error").mockImplementation(() => undefined);
-		stubServices(readings, () => new Response("down", { status: 503 }));
+		vi.stubGlobal(
+			"fetch",
+			vi.fn(async () => new Response("down", { status: 503 })),
+		);
 
 		const res = await post({
 			elevatorIds: ["lift-a"],

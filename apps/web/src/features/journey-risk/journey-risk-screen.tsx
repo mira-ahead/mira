@@ -78,8 +78,9 @@ export function JourneyRiskScreen() {
 				<section className="grid gap-2">
 					<h2 className="font-display text-heading">Will it still work?</h2>
 					<p className="text-body text-muted-foreground max-w-prose">
-						Pick a trip and a time. Mira asks Timestral live how likely each
-						elevator is to work then.
+						Pick a trip and a time in the next 24 hours. Mira reads how likely
+						each elevator is to work then, from the forecast made after the
+						latest elevator report.
 					</p>
 				</section>
 
@@ -245,9 +246,9 @@ function RiskResult({
 			</ul>
 
 			<p className="text-caption text-muted-foreground">
-				Computed live by Timestral {risk.hoursAhead} hours ahead. This is a risk
-				level, not a guarantee: the model is Timestral-5M, used as is and not
-				backtested yet.
+				Forecast by Timestral {risk.hoursAhead} hours ahead, after the latest
+				elevator report. This is a risk level, not a guarantee: the model is
+				Timestral-5M, used as is.
 			</p>
 		</section>
 	);
