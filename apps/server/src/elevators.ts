@@ -1,0 +1,102 @@
+import { clickhouse } from "./clickhouse";
+
+const STALE_AFTER_MS = 24 * 60 * 60 * 1000;
+
+export type ElevatorState = "working" | "out_of_service" | "no_recent_data";
+
+export type Elevator = {
+	id: string;
+	stationId: string;
+	stationName: string;
+	situation: string;
+	direction: string;
+	location: { lat: number; lon: number };
+	state: ElevatorState;
+	reason: string | null;
+	stateSince: string | null;
+	reportedAt: string;
+};
+
+type ElevatorRow = {
+	id: string;
+	station_id: string;
+	station_name: string;
+	situation: string;
+	direction: string;
+	lat: number;
+	lon: number;
+	status: string;
+	reason: string | null;
+	state_since: number | null;
+	reported_at: number;
+};
+
+const SELECT_ELEVATORS = `
+	SELECT
+		elevator_id AS id,
+		station_id,
+		station_name,
+		situation,
+		direction,
+		lat,
+		lon,
+		status,
+		reason,
+		toUnixTimestamp(state_updated_at) AS state_since,
+		toUnixTimestamp(fetched_at) AS reported_at
+	FROM elevators
+`;
+
+export const toState = (
+	status: string,
+	reportedAt: Date,
+	now: Date,
+): ElevatorState => {
+	if (now.getTime() - reportedAt.getTime() > STALE_AFTER_MS) {
+		return "no_recent_data";
+	}
+	if (status === "available") return "working";
+	if (status === "notavailable") return "out_of_service";
+	return "no_recent_data";
+};
+
+const toElevator = (row: ElevatorRow, now: Date): Elevator => {
+	const reportedAt = new Date(row.reported_at * 1000);
+	return {
+		id: row.id,
+		stationId: row.station_id,
+		stationName: row.station_name,
+		situation: row.situation,
+		direction: row.direction,
+		location: { lat: row.lat, lon: row.lon },
+		state: toState(row.status, reportedAt, now),
+		reason: row.reason === "/" ? null : row.reason,
+		stateSince:
+			row.state_since === null
+				? null
+				: new Date(row.state_since * 1000).toISOString(),
+		reportedAt: reportedAt.toISOString(),
+	};
+};
+
+export const listElevators = async (now: Date): Promise<Elevator[]> => {
+	const result = await clickhouse.query({
+		query: `${SELECT_ELEVATORS} ORDER BY station_name, id`,
+		format: "JSONEachRow",
+	});
+	const rows = await result.json<ElevatorRow>();
+	return rows.map((row) => toElevator(row, now));
+};
+
+export const findElevator = async (
+	id: string,
+	now: Date,
+): Promise<Elevator | undefined> => {
+	const result = await clickhouse.query({
+		query: `${SELECT_ELEVATORS} WHERE elevator_id = {id:String}`,
+		query_params: { id },
+		format: "JSONEachRow",
+	});
+	const [row] = await result.json<ElevatorRow>();
+	return row ? toElevator(row, now) : undefined;
+};
