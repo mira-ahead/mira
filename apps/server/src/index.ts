@@ -11,6 +11,7 @@ import { cors } from "hono/cors";
 import { logger } from "hono/logger";
 
 import { isClickHouseReachable } from "./clickhouse";
+import { findElevator, listElevators } from "./elevators";
 import { ENV } from "./env.server";
 import { flushTraces } from "./langfuse";
 
@@ -33,6 +34,15 @@ const app = new Hono()
 			? c.json({ status: "ok" }, 200)
 			: c.json({ status: "error" }, 503),
 	)
+	.get("/elevators", async (c) =>
+		c.json({ elevators: await listElevators(new Date()) }, 200),
+	)
+	.get("/elevators/:id", async (c) => {
+		const elevator = await findElevator(c.req.param("id"), new Date());
+		return elevator
+			? c.json(elevator, 200)
+			: c.json({ error: "elevator_not_found" as const }, 404);
+	})
 	.post("/ai", async (c) => {
 		const body = await c.req.json();
 		const uiMessages = body.messages || [];
