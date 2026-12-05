@@ -7,13 +7,13 @@ Repris par Eliott Colin le 2026-12-05 (précédemment assigné à Souley). Branc
 | Fichier | Rôle |
 |---|---|
 | `data/dispotrains/readings.sql` | Table `dispotrains_readings` |
-| `data/dispotrains/manual-matches.sql` + `.csv` | Table `dispotrains_manual_matches`, alimentée par le CSV relu |
+| `data/dispotrains/manual-matches.sql` + `.csv` | Table `dispotrains_manual_matches` (`dispotrains_id`, `elevator_id`, `confidence`, `reviewer`, `note`), alimentée par le CSV relu |
 | `data/dispotrains/match-candidates.sql` | Vue `dispotrains_match_candidates` : paires ancien identifiant × ascenseur IDFM de la même gare, avec score |
 | `data/dispotrains/elevator-id-map.sql` | Table `elevator_id_map` |
-| `data/dispotrains/manual-review.sql` | Export `manual-review.csv` : 3 meilleurs candidats par ascenseur rattaché à la gare seulement |
+| `data/dispotrains/manual-review.sql` | Export `manual-review.csv` : 3 meilleurs candidats par ascenseur encore rattaché à la gare seulement |
 | `scripts/load-dispotrains.sh` | Exécute tout dans l'ordre |
 
-Chaque étape utilise `CREATE OR REPLACE` : un rejeu remplace les tables sans doublon. Tables créées le 2026-12-05 via le MCP (compte `mcp_readonly`, droits d'écriture sur `default` sauf `lift_status_raw`). Contrôles passés : 23 539 411 lignes, 0 doublon, 1 359 correspondances, aucune ligne sans `station_id`.
+Chaque étape utilise `CREATE OR REPLACE` : un rejeu remplace les tables sans doublon. Tables créées le 2026-12-05 via le MCP (compte `mcp_readonly`, droits d'écriture sur `default` sauf `lift_status_raw`). Contrôles passés : 23 539 411 lignes, 0 doublon, 1 359 correspondances, aucune ligne sans `station_id`, les 254 paires relues sont toutes des candidats de la même gare.
 
 ## `elevator_id_map`
 
@@ -25,9 +25,9 @@ Colonnes de `elevator_id_map` : `dispotrains_id`, `elevator_id` (IDFM `liftid`, 
 |---|---|---|
 | `exact` | UUID Dispotrains (2025-07 → 2026-07) = `liftid`, casse ignorée | 527 |
 | `exact` | `ASC:RATP:…` (depuis 2026-10) = `privateelevatorid` | 390 |
-| `manual` | Paire relue dans `manual-matches.csv` | 0 pour l'instant |
+| `manual` | Paire relue dans `manual-matches.csv` | 254 |
 | `name` | Même gare, situation + direction proches (Jaccard ≥ 0,6, écart ≥ 0,2 avec le 2ᵉ) | 98 |
-| `station` | Même gare, ascenseur exact incertain | 344 |
+| `station` | Même gare, ascenseur exact incertain | 90 |
 | non relié | | 553 |
 
 Normalisation des gares : accents et casse ignorés, `ST` → `Saint`, parenthèses retirées, mots `gare`, `paris`, `rer`, `sncf`, `metro`, `m14`, `t2`, `t4` ignorés, deux alias (`Les Courtilles`, `Torcy Marne-la-Vallée`).
@@ -38,19 +38,30 @@ Pour MIRA-28 : une série par ascenseur ne doit lire que `exact`, `manual` et `n
 
 | Période | Ascenseur exact | Gare seulement | Non relié |
 |---|---|---|---|
-| 2013-2018 | 16,7 % | 67,8 % | 15,5 % |
-| 2019-2024 | 14,5 % | 43,9 % | 41,6 % |
-| 2025 | 83,4 % | 4,1 % | 12,5 % |
-| 2026 | 90,9 % | 0,9 % | 8,3 % |
+| 2013-2018 | 67,1 % | 17,3 % | 15,5 % |
+| 2019-2024 | 48,1 % | 10,3 % | 41,6 % |
+| 2025 | 86,7 % | 0,8 % | 12,5 % |
+| 2026 | 91,6 % | 0,1 % | 8,3 % |
+
+Avant la relecture manuelle, la part reliée à l'ascenseur exact était de 16,7 % en 2013-2018.
 
 Les non reliés de 2019-2024 sont surtout des identifiants (`PMR 1067`, `545202 - ASC.PMR 4614`, `EQ11-A001-…`) absents de toutes les tables `scratch` : ni gare ni situation. Pistes testées sans résultat : numéro final de l'identifiant, préfixe à 6 chiffres, pannes simultanées pendant la bascule de juillet 2025.
 
 ## Relecture manuelle
 
-1. Lancer `scripts/load-dispotrains.sh`.
-2. Ouvrir `data/dispotrains/manual-review.csv` (344 ascenseurs, 882 lignes).
-3. Pour chaque ascenseur identifiable, copier `dispotrains_id,elevator_id` dans `manual-matches.csv`.
-4. Relancer le script : les paires passent en `manual`.
+Faite le 2026-12-05 par Claude (`reviewer = claude`), gare par gare, sur les 344 ascenseurs rattachés à la gare seulement. Ce n'est pas une validation humaine : les paires sont des estimations argumentées, à contrôler par échantillon.
+
+| Confiance | Paires | Critère |
+|---|---|---|
+| `high` | 187 | Quai, direction ou sortie concordent sans ambiguïté |
+| `medium` | 67 | Correspondance probable : par élimination, deux codes Dispotrains pour un ascenseur IDFM, ou libellés proches |
+| écartés | 90 | Descriptions insuffisantes ou ascenseurs jumeaux (Gare de Lyon, Montparnasse, Nation, Gif-sur-Yvette, Pontoise…) |
+
+Conventions utilisées : sur les RER A et B gérés par la RATP, « Quai 1 Est/Sud » = direction Marne-la-Vallée/Boissy ou Saint-Rémy, « Quai 2 Ouest/Nord » = direction Paris/Saint-Germain ou CDG. Sur la M14, Olympiades et Saint-Lazare sont les anciens terminus, prolongés vers Orly et Saint-Denis.
+
+Pour filtrer : `SELECT … FROM elevator_id_map JOIN dispotrains_manual_matches USING dispotrains_id WHERE confidence = 'high'`.
+
+Pour poursuivre : lancer `scripts/load-dispotrains.sh`, ouvrir `data/dispotrains/manual-review.csv` (90 ascenseurs restants), ajouter les paires dans `manual-matches.csv` avec `reviewer` = son nom, relancer le script.
 
 ## Points du ticket remis en question
 
@@ -63,13 +74,13 @@ Les non reliés de 2019-2024 sont surtout des identifiants (`PMR 1067`, `545202 
 
 ## Reste à faire
 
-1. Générer `manual-review.csv` (`scripts/load-dispotrains.sh`) et faire la relecture manuelle.
+1. Contrôler un échantillon des 67 paires `medium` ; traiter les 90 ascenseurs restants si besoin.
 2. Ouvrir la PR.
 3. Remettre `CLICKHOUSE_ALLOW_DROP=false` dans `.env.mcp` si l'écriture n'est plus nécessaire.
 
 ## Commentaire Linear
 
-Publié sur MIRA-22 le 2026-12-05, en anglais. Il donne les taux ci-dessus, les écarts avec le ticket et la liste des 553 ascenseurs non reliés, par cause :
+Publié sur MIRA-22 le 2026-12-05, en anglais, complété par un second commentaire après la relecture manuelle. Il donne les taux ci-dessus, les écarts avec le ticket et la liste des 553 ascenseurs non reliés, par cause :
 
 | Cause | Ascenseurs |
 |---|---|

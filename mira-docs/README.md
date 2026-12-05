@@ -17,7 +17,7 @@ Informations partagées entre les membres du projet sur les données ascenseurs 
 | `dispotrains_readings` | `default` | Relevés Dispotrains dédupliqués | MIRA-22 |
 | `elevator_id_map` | `default` | Correspondance Dispotrains → IDFM | MIRA-22 |
 | `dispotrains_match_candidates` (vue) | `default` | Candidats de correspondance par gare | MIRA-22 |
-| `dispotrains_manual_matches` | `default` | Correspondances relues à la main | MIRA-22 |
+| `dispotrains_manual_matches` | `default` | Correspondances relues (254 par Claude, avec niveau de confiance) | MIRA-22 |
 
 Mesures relevées le 2026-12-05. Les chiffres IDFM évoluent avec la collecte.
 
