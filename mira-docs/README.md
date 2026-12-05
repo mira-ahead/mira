@@ -14,6 +14,8 @@ Informations partagées entre les membres du projet sur les données ascenseurs 
 |---|---|---|---|
 | `lift_status_raw` | `default` | Export IDFM brut, alimenté par le cron `ingest` | MIRA-20 |
 | `dispotrains_statuses`, `dispotrains_daily_2008`, `dispotrains_stations` | `scratch` | Données Dispotrains brutes, chargées hors dépôt | inconnu |
+| `elevator_readings` (vue) | `default` | Relevés IDFM découpés en colonnes, un par ascenseur et par collecte | MIRA-21 |
+| `elevators` (vue) | `default` | Dernier relevé de chaque ascenseur IDFM | MIRA-21 |
 | `dispotrains_readings` | `default` | Relevés Dispotrains dédupliqués | MIRA-22 |
 | `elevator_id_map` | `default` | Correspondance Dispotrains → IDFM | MIRA-22 |
 | `dispotrains_match_candidates` (vue) | `default` | Candidats de correspondance par gare | MIRA-22 |
