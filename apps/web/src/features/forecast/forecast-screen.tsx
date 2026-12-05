@@ -12,46 +12,23 @@ import {
 } from "@/features/elevators/api/get-elevators";
 import { ELEVATOR_STATES } from "@/features/elevators/constants";
 
+import { forecastQueryOptions } from "./api/get-forecast";
+import { ForecastChart } from "./forecast-chart";
+import { daysFromToday, formatDay, formatPercent, formatTime } from "./format";
+
 // IDFM reason codes; any other code is shown as is.
 const REASONS: Record<string, string> = { liftFailure: "Breakdown" };
 
-const PARIS = { timeZone: "Europe/Paris" } as const;
-const timeFormat = new Intl.DateTimeFormat("en-GB", {
-	...PARIS,
-	hour: "numeric",
-	minute: "2-digit",
-});
-const dayFormat = new Intl.DateTimeFormat("en-GB", {
-	...PARIS,
-	weekday: "short",
-	day: "numeric",
-	month: "short",
-});
-const dayParts = new Intl.DateTimeFormat("en-GB", {
-	...PARIS,
-	year: "numeric",
-	month: "numeric",
-	day: "numeric",
-});
 // Same limit as the server: past it, the state becomes no_recent_data.
 const STALE_AFTER_MS = 24 * 60 * 60 * 1000;
 
-// The Paris calendar day of a date, as UTC midnight, so days subtract exactly.
-function parisDay(date: Date) {
-	const parts = dayParts.formatToParts(date);
-	const part = (type: Intl.DateTimeFormatPartTypes) =>
-		Number(parts.find((p) => p.type === type)?.value);
-	return Date.UTC(part("year"), part("month") - 1, part("day"));
-}
-
-// "at 13:56", "yesterday at 23:40" or "on Thu 3 Dec at 9:35", in Paris time.
+// "at 1:56 PM", "yesterday at 11:40 PM" or "on Thu 3 Dec at 9:35 AM", in Paris time.
 function whenLabel(iso: string) {
-	const date = new Date(iso);
-	const time = timeFormat.format(date);
-	const daysAgo = (parisDay(new Date()) - parisDay(date)) / 86_400_000;
-	if (daysAgo === 0) return `at ${time}`;
-	if (daysAgo === 1) return `yesterday at ${time}`;
-	return `on ${dayFormat.format(date)} at ${time}`;
+	const time = formatTime(iso);
+	const days = daysFromToday(iso);
+	if (days === 0) return `at ${time}`;
+	if (days === -1) return `yesterday at ${time}`;
+	return `on ${formatDay(iso)} at ${time}`;
 }
 
 function reportLine({ state, reportedAt }: Elevator) {
@@ -63,7 +40,33 @@ function reportLine({ state, reportedAt }: Elevator) {
 		: `Reported ${when} · Île-de-France Mobilités`;
 }
 
-export function ForecastScreen({ elevatorId }: { elevatorId: string }) {
+function dayPrefix(at: string) {
+	const days = daysFromToday(at);
+	if (days === 0) return "At";
+	if (days === 1) return "Tomorrow at";
+	return `${formatDay(at)} at`;
+}
+
+function issuedDay(madeAt: string) {
+	const days = daysFromToday(madeAt);
+	if (days === 0) return "Today";
+	if (days === -1) return "Yesterday";
+	return formatDay(madeAt);
+}
+
+const LABELS = {
+	likely_available: { label: "Likely available", tone: "text-success" },
+	uncertain: { label: "Uncertain", tone: "text-warning" },
+	unavailable: { label: "Unavailable", tone: "text-danger" },
+} as const;
+
+export function ForecastScreen({
+	elevatorId,
+	at,
+}: {
+	elevatorId: string;
+	at?: string;
+}) {
 	const {
 		data: elevator,
 		isPending,
@@ -87,7 +90,7 @@ export function ForecastScreen({ elevatorId }: { elevatorId: string }) {
 			{isPending ? (
 				<ForecastSkeleton />
 			) : elevator ? (
-				<ElevatorDetails elevator={elevator} />
+				<ElevatorDetails elevator={elevator} at={at} />
 			) : isError ? (
 				<div className="grid justify-items-start gap-4 px-5">
 					<p role="alert" className="text-caption text-danger">
@@ -118,7 +121,13 @@ export function ForecastScreen({ elevatorId }: { elevatorId: string }) {
 	);
 }
 
-function ElevatorDetails({ elevator }: { elevator: Elevator }) {
+function ElevatorDetails({
+	elevator,
+	at,
+}: {
+	elevator: Elevator;
+	at?: string;
+}) {
 	const state = ELEVATOR_STATES[elevator.state];
 
 	return (
@@ -152,6 +161,7 @@ function ElevatorDetails({ elevator }: { elevator: Elevator }) {
 					</p>
 				)}
 			</section>
+			<ExpectedAvailability elevatorId={elevator.id} at={at} />
 			<section aria-labelledby="where-title" className="px-5 pt-5">
 				<h2
 					id="where-title"
@@ -164,6 +174,185 @@ function ElevatorDetails({ elevator }: { elevator: Elevator }) {
 				</p>
 			</section>
 		</>
+	);
+}
+
+// What Mira expects at `at`, kept apart from the latest report: an estimate, never a certainty.
+function ExpectedAvailability({
+	elevatorId,
+	at,
+}: {
+	elevatorId: string;
+	at?: string;
+}) {
+	const {
+		data: forecast,
+		isPending,
+		isError,
+		isFetching,
+		refetch,
+	} = useQuery(forecastQueryOptions(elevatorId, at));
+	const ready = forecast && !("error" in forecast) ? forecast : undefined;
+
+	return (
+		<>
+			<section
+				aria-labelledby="expected-title"
+				aria-busy={isPending}
+				aria-live="polite"
+				className="rounded-panel ui-card mx-4 mt-3 px-4 py-4"
+			>
+				<h2
+					id="expected-title"
+					className="text-caption text-muted-foreground font-semibold"
+				>
+					{ready
+						? `${dayPrefix(ready.at)} ${formatTime(ready.at)}`
+						: "Forecast"}
+				</h2>
+				{ready ? (
+					<>
+						<p className="tabular mt-2 flex flex-wrap items-baseline gap-x-2">
+							<span className="text-[2rem] leading-9 font-semibold tracking-[-0.02em]">
+								{formatPercent(ready.median)}
+							</span>
+							<span className="text-[1rem] font-medium">
+								estimated availability
+							</span>
+						</p>
+						<p
+							className={cn(
+								"mt-1 flex items-center gap-1.5 text-[0.9375rem] font-semibold",
+								LABELS[ready.label].tone,
+							)}
+						>
+							<ForecastGlyph label={ready.label} median={ready.median} />
+							{LABELS[ready.label].label}
+						</p>
+						<dl className="border-border/60 mt-4 grid grid-cols-2 gap-3 border-t pt-3 text-[0.9375rem]">
+							<div>
+								<dt className="text-caption text-muted-foreground">
+									Likely range
+								</dt>
+								<dd className="tabular font-semibold">
+									Between {formatPercent(ready.low)} and{" "}
+									{formatPercent(ready.high)}
+								</dd>
+							</div>
+							<div>
+								<dt className="text-caption text-muted-foreground">
+									Forecast issued
+								</dt>
+								<dd className="tabular font-semibold">
+									{issuedDay(ready.madeAt)}, {formatTime(ready.madeAt)}
+								</dd>
+							</div>
+						</dl>
+					</>
+				) : isPending ? (
+					<div className="mt-2 space-y-2">
+						<span className="sr-only">Loading the forecast</span>
+						<Skeleton className="h-8 w-32" />
+						<Skeleton className="h-4 w-48" />
+					</div>
+				) : isError ? (
+					<div className="mt-1 grid justify-items-start gap-3">
+						<p className="text-danger text-[0.9375rem]">
+							We couldn't load the forecast.
+						</p>
+						<Button
+							variant="outline"
+							disabled={isFetching}
+							onClick={() => refetch()}
+						>
+							Try again
+						</Button>
+					</div>
+				) : (
+					<p className="mt-1 text-[0.9375rem]">
+						{forecast &&
+						"error" in forecast &&
+						forecast.error === "forecast_not_found"
+							? "No forecast for this elevator yet."
+							: "No forecast for this time. Forecasts cover the next 24 hours."}
+					</p>
+				)}
+			</section>
+			{ready && (
+				<div className="px-5 pt-5">
+					<ForecastChart forecast={ready} />
+				</div>
+			)}
+		</>
+	);
+}
+
+// The prototype's forecast glyph: a ring whose arc is the median, with the label's mark inside.
+function ForecastGlyph({
+	label,
+	median,
+}: {
+	label: keyof typeof LABELS;
+	median: number;
+}) {
+	const circumference = 2 * Math.PI * 8;
+	return (
+		<svg
+			viewBox="0 0 20 20"
+			width={18}
+			height={18}
+			className="shrink-0"
+			aria-hidden
+		>
+			<circle
+				cx="10"
+				cy="10"
+				r="8"
+				fill="var(--surface)"
+				stroke="var(--track)"
+				strokeWidth="2.6"
+			/>
+			<circle
+				cx="10"
+				cy="10"
+				r="8"
+				fill="none"
+				stroke="currentColor"
+				strokeWidth="2.6"
+				strokeDasharray={`${circumference * Math.max(0.04, Math.min(1, median))} ${circumference}`}
+				strokeLinecap="round"
+				transform="rotate(-90 10 10)"
+			/>
+			{label === "likely_available" && (
+				<path
+					d="M6.2 10.3l2.5 2.4 5.1-5.2"
+					fill="none"
+					stroke="currentColor"
+					strokeWidth="2"
+					strokeLinecap="round"
+					strokeLinejoin="round"
+				/>
+			)}
+			{label === "uncertain" && (
+				<>
+					<path
+						d="M10 5.6v5.2"
+						stroke="currentColor"
+						strokeWidth="2.1"
+						strokeLinecap="round"
+					/>
+					<circle cx="10" cy="14" r="1.25" fill="currentColor" />
+				</>
+			)}
+			{label === "unavailable" && (
+				<path
+					d="M7.1 7.1l5.8 5.8M12.9 7.1l-5.8 5.8"
+					stroke="currentColor"
+					strokeWidth="2"
+					strokeLinecap="round"
+				/>
+			)}
+		</svg>
 	);
 }
 
