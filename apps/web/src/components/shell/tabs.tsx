@@ -94,27 +94,3 @@ export function TabBar({ className }: { className?: string }) {
 		</nav>
 	);
 }
-
-export function SegmentedNav({ className }: { className?: string }) {
-	return (
-		<nav aria-label="Main" className={className}>
-			<ul className="ui-track grid grid-cols-3 gap-1 rounded-full p-1">
-				{TABS.map((tab) => (
-					<li key={tab.to}>
-						<Link
-							to={tab.to}
-							className="pressable text-caption text-muted-foreground hover:text-foreground data-[status=active]:ui-thumb data-[status=active]:text-foreground flex h-10 items-center justify-center gap-1.5 rounded-full border border-transparent font-semibold"
-						>
-							{({ isActive }) => (
-								<>
-									{tab.icon({ active: isActive, className: "size-4" })}
-									{tab.label}
-								</>
-							)}
-						</Link>
-					</li>
-				))}
-			</ul>
-		</nav>
-	);
-}
