@@ -6,6 +6,7 @@ Informations partagées entre les membres du projet sur les données ascenseurs 
 |---|---|
 | [donnees.md](donnees.md) | Sources ClickHouse, champs, couverture temporelle, qualité |
 | [acces-clickhouse.md](acces-clickhouse.md) | Accès au ClickHouse depuis Claude Code (MCP), droits du compte |
+| [mira-28.md](mira-28.md) | Série horaire `elevator_availability_hourly` : lecture, décisions, vérifications |
 | [mira-22.md](mira-22.md) | Chargement Dispotrains et correspondance avec IDFM : tables, règles, résultats, relecture |
 
 ## Tables ClickHouse du projet
