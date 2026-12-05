@@ -66,3 +66,7 @@ export const parisInstant = (date: string, time: string) => {
 	// 02:30 reads as 03:30, like the clocks did.
 	return new Date(wall - before);
 };
+
+/** A plan date from the URL, kept only when it is today or tomorrow in Paris. */
+export const planDate = (date: string | undefined, today: string) =>
+	date === nextDay(today) ? date : today;

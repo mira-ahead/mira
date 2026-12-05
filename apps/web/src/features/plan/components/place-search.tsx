@@ -9,7 +9,7 @@ import {
 	XIcon,
 } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { placesQueryOptions } from "../api/search-places";
 
@@ -41,6 +41,15 @@ export function PlaceSearch({
 	const [active, setActive] = useState(0);
 	const [locating, setLocating] = useState(false);
 	const [locationError, setLocationError] = useState("");
+	const input = useRef<HTMLInputElement>(null);
+	// A location answer can arrive after Cancel: ignore it then.
+	const closed = useRef(false);
+	useEffect(() => {
+		closed.current = false;
+		return () => {
+			closed.current = true;
+		};
+	}, []);
 
 	// Wait for a pause in typing before asking PRIM.
 	useEffect(() => {
@@ -70,8 +79,11 @@ export function PlaceSearch({
 		setLocating(true);
 		setLocationError("");
 		navigator.geolocation.getCurrentPosition(
-			({ coords }) => onPick(currentLocation(coords)),
+			({ coords }) => {
+				if (!closed.current) onPick(currentLocation(coords));
+			},
 			(error) => {
+				if (closed.current) return;
 				setLocating(false);
 				setLocationError(
 					error.code === error.PERMISSION_DENIED
@@ -105,6 +117,7 @@ export function PlaceSearch({
 					<input
 						// biome-ignore lint/a11y/noAutofocus: the search view opens because the user asked to type a place.
 						autoFocus
+						ref={input}
 						role="combobox"
 						aria-expanded={shown.length > 0}
 						aria-controls={listId}
@@ -149,7 +162,10 @@ export function PlaceSearch({
 						<button
 							type="button"
 							aria-label="Clear search"
-							onClick={() => setQuery("")}
+							onClick={() => {
+								setQuery("");
+								input.current?.focus();
+							}}
 							className="hover:bg-surface -mr-2 flex size-10 items-center justify-center rounded-full"
 						>
 							<XIcon aria-hidden className="size-4" />

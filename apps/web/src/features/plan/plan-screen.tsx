@@ -12,7 +12,7 @@ import {
 	type PlaceChoice,
 	PlaceSearch,
 } from "./components/place-search";
-import { nextDay, parisInstant, parisNow } from "./paris-time";
+import { nextDay, parisInstant, parisNow, planDate } from "./paris-time";
 
 type Field = "from" | "to";
 
@@ -39,10 +39,10 @@ export function PlanScreen() {
 		search.to ? null : "to",
 	);
 	const [mode, setMode] = useState(search.mode ?? "departAt");
-	// A Paris date, so "Tomorrow" stays the same day across midnight. A date
-	// already gone (an old URL) falls back to today.
+	// A Paris date, so "Tomorrow" stays the same day across midnight. Any
+	// other date (an old or hand-made URL) falls back to today.
 	const [chosenDate, setDate] = useState(search.date);
-	const date = chosenDate && chosenDate >= today ? chosenDate : today;
+	const date = planDate(chosenDate, today);
 	// null until the user picks a time: it then means "now", read when "Find
 	// routes" is pressed, so a long search never leaves it in the past.
 	const [time, setTime] = useState<string | null>(search.time ?? null);

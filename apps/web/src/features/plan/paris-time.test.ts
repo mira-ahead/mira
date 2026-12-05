@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { nextDay, parisInstant, parisNow, TIME } from "./paris-time";
+import { nextDay, parisInstant, parisNow, planDate, TIME } from "./paris-time";
 
 // vitest.config.ts runs the tests with TZ=Europe/London, a device one hour behind Paris.
 describe("paris time", () => {
@@ -50,5 +50,13 @@ describe("paris time", () => {
 		expect(
 			["", "8:30", "24:00", "99:99", "12:60"].some((t) => TIME.test(t)),
 		).toBe(false);
+	});
+
+	it("keeps a URL date only when it is today or tomorrow", () => {
+		expect(planDate("2026-12-06", "2026-12-05")).toBe("2026-12-06");
+		expect(planDate("2026-12-05", "2026-12-05")).toBe("2026-12-05");
+		expect(planDate(undefined, "2026-12-05")).toBe("2026-12-05");
+		for (const far of ["2026-12-04", "2099-01-01", "2026-02-30", "2026-13-45"])
+			expect(planDate(far, "2026-12-05")).toBe("2026-12-05");
 	});
 });
