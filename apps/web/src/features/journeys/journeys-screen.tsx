@@ -33,6 +33,7 @@ import {
 	WatchState,
 } from "@/features/routes/route-strip";
 import { greeting } from "./greeting";
+import { JourneyAlert } from "./journey-alert";
 import { deleteJourney, type SavedJourney, useJourneys } from "./store";
 
 // ponytail: the journey details route lands in its own PR, so this path is not typed yet.
@@ -161,7 +162,10 @@ export function JourneysScreen() {
 				trailing={<ProfileButton />}
 				className="min-h-[248px]"
 			/>
-			<div className="relative -mt-6 px-4 pb-6">
+			<div className="relative -mt-6 space-y-3 px-4 pb-6">
+				{journeys.map((journey) => (
+					<JourneyAlert key={journey.id} journey={journey} />
+				))}
 				{next ? (
 					<NextJourney journey={next} elevators={elevators} />
 				) : (
@@ -172,7 +176,7 @@ export function JourneysScreen() {
 						</p>
 					</section>
 				)}
-				<div className="mt-3 grid grid-cols-2 gap-2">
+				<div className="grid grid-cols-2 gap-2">
 					<Link to="/plan" className={buttonVariants({ variant: "default" })}>
 						<PlusIcon aria-hidden className="mr-1.5 size-5" />
 						Plan a journey
