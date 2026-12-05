@@ -19,7 +19,7 @@ function RoutesScreen() {
 			title="Routes"
 			heading="Step-free routes"
 			description="The route list is coming soon."
-			backTo="/journeys"
+			backTo="/plan"
 		/>
 	);
 }

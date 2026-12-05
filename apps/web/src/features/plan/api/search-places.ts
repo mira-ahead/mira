@@ -20,5 +20,7 @@ export const placesQueryOptions = (q: string) =>
 			return (await response.json()).places;
 		},
 		enabled: q.length >= 2,
+		// An API answer will not change on retry: only retry when the network failed.
+		retry: (failures, error) => error instanceof TypeError && failures < 2,
 		staleTime: 5 * 60_000,
 	});

@@ -3,15 +3,21 @@ import { Switch } from "@mira/ui/components/switch";
 import { ToggleGroup, ToggleGroupItem } from "@mira/ui/components/toggle-group";
 import { cn } from "@mira/ui/lib/utils";
 import { ArrowsDownUpIcon, MapPinIcon } from "@phosphor-icons/react";
-import { useNavigate } from "@tanstack/react-router";
-import { type ReactNode, useEffect, useState } from "react";
+import { useNavigate, useSearch } from "@tanstack/react-router";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { ScreenHeader } from "@/components/shell/screen-header";
-import { PlaceSearch } from "./components/place-search";
+import {
+	CURRENT_LOCATION,
+	type PlaceChoice,
+	PlaceSearch,
+} from "./components/place-search";
+import { nextDay, parisInstant, parisNow } from "./paris-time";
 
-type PlaceChoice = { id: string; name: string };
+type Field = "from" | "to";
 
-const nowTime = () => new Date().toTimeString().slice(0, 5);
+const place = (id?: string, name?: string): PlaceChoice | null =>
+	id && name ? { id, name } : null;
 
 function SectionTitle({ children }: { children: ReactNode }) {
 	return (
@@ -21,33 +27,80 @@ function SectionTitle({ children }: { children: ReactNode }) {
 
 export function PlanScreen() {
 	const navigate = useNavigate();
-	const [from, setFrom] = useState<PlaceChoice | null>(null);
-	const [to, setTo] = useState<PlaceChoice | null>(null);
-	const [editing, setEditing] = useState<"from" | "to" | null>("to");
-	const [mode, setMode] = useState<"departAt" | "arriveBy">("departAt");
-	const [day, setDay] = useState(0);
-	const [time, setTime] = useState(nowTime);
+	const search = useSearch({ from: "/_app/plan" });
+	const now = parisNow();
+	const today = now.date;
+	const tomorrow = nextDay(today);
+
+	// Seeded from the URL, so Back from /routes brings the plan back.
+	const [from, setFrom] = useState(() => place(search.from, search.fromName));
+	const [to, setTo] = useState(() => place(search.to, search.toName));
+	const [editing, setEditing] = useState<Field | null>(() =>
+		search.to ? null : "to",
+	);
+	const [mode, setMode] = useState(search.mode ?? "departAt");
+	const [day, setDay] = useState(search.date === tomorrow ? 1 : 0);
+	const [time, setTime] = useState(search.time ?? now.time);
+	const date = day ? tomorrow : today;
 
 	useEffect(() => {
-		navigator.geolocation?.getCurrentPosition(({ coords }) =>
-			setFrom(
-				(current) =>
-					current ?? {
-						// Navitia takes "lon;lat" as a place id.
-						id: `${coords.longitude};${coords.latitude}`,
-						name: "Current location",
-					},
-			),
-		);
-	}, []);
+		void navigate({
+			to: "/plan",
+			replace: true,
+			search: {
+				from: from?.id,
+				fromName: from?.name,
+				to: to?.id,
+				toName: to?.name,
+				mode,
+				date,
+				time,
+			},
+		});
+	}, [navigate, from, to, mode, date, time]);
+
+	// Fill "Current location" only when the browser already allows it: the
+	// permission prompt waits until the user picks it in the From search.
+	useEffect(() => {
+		if (search.from) return;
+		void navigator.permissions
+			?.query({ name: "geolocation" })
+			.then(({ state }) => {
+				if (state !== "granted") return;
+				navigator.geolocation.getCurrentPosition(({ coords }) =>
+					setFrom(
+						(current) =>
+							current ?? {
+								id: `${coords.longitude};${coords.latitude}`,
+								name: CURRENT_LOCATION,
+							},
+					),
+				);
+			})
+			.catch(() => {});
+	}, [search.from]);
+
+	// Give the focus back to the field the search was opened from.
+	const fieldButtons = useRef<Partial<Record<Field, HTMLButtonElement | null>>>(
+		{},
+	);
+	const lastEdited = useRef<Field | null>(editing);
+	useEffect(() => {
+		if (editing) lastEdited.current = editing;
+		else if (lastEdited.current)
+			fieldButtons.current[lastEdited.current]?.focus();
+	}, [editing]);
 
 	if (editing) {
 		return (
 			<div className="min-h-0 flex-1 overflow-y-auto">
 				<PlaceSearch
 					field={editing}
-					onPick={(place) => {
-						(editing === "from" ? setFrom : setTo)(place);
+					onPick={(picked) => {
+						(editing === "from" ? setFrom : setTo)({
+							id: picked.id,
+							name: picked.name,
+						});
 						setEditing(null);
 					}}
 					onClose={() => setEditing(null)}
@@ -56,14 +109,14 @@ export function PlanScreen() {
 		);
 	}
 
+	const at = parisInstant(date, time);
 	const samePlace = from && to && from.id === to.id;
-	const ready = from && to && !samePlace && time;
+	// The time input works to the minute, so "now" is still bookable.
+	const past = time && at.getTime() < Date.now() - 60_000;
+	const ready = from && to && !samePlace && time && !past;
 
 	const findRoutes = () => {
 		if (!from || !to) return;
-		const at = new Date();
-		at.setDate(at.getDate() + day);
-		at.setHours(Number(time.slice(0, 2)), Number(time.slice(3, 5)), 0, 0);
 		void navigate({
 			to: "/routes",
 			search:
@@ -95,6 +148,9 @@ export function PlanScreen() {
 					).map(([field, label, place, placeholder]) => (
 						<button
 							key={field}
+							ref={(button) => {
+								fieldButtons.current[field] = button;
+							}}
 							type="button"
 							onClick={() => setEditing(field)}
 							className="flex h-14 w-full flex-col justify-center px-2 text-left"
@@ -192,9 +248,11 @@ export function PlanScreen() {
 				>
 					Find routes
 				</Button>
-				{samePlace && (
+				{(samePlace || past) && (
 					<p className="text-caption text-danger mt-2 text-center">
-						Start and destination are the same.
+						{samePlace
+							? "Start and destination are the same."
+							: "This time has passed. Pick a later time or Tomorrow."}
 					</p>
 				)}
 			</div>

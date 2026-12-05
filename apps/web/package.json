@@ -11,7 +11,8 @@
 		"check-types": "vite build && tsc --noEmit",
 		"generate-pwa-assets": "pwa-assets-generator",
 		"env:generate": "varlock codegen",
-		"deploy": "wrangler deploy"
+		"deploy": "wrangler deploy",
+		"test": "TZ=Europe/London vitest run"
 	},
 	"dependencies": {
 		"@ai-sdk/react": "^4.0.174",
@@ -48,6 +49,7 @@
 		"tailwindcss": "catalog:",
 		"typescript": "catalog:",
 		"vite": "^8.3.8",
+		"vitest": "^5.1.1",
 		"wrangler": "4.166.0"
 	}
 }

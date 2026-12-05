@@ -1,0 +1,40 @@
+import { describe, expect, it } from "vitest";
+
+import { nextDay, parisInstant, parisNow } from "./paris-time";
+
+// The test script runs with TZ=Europe/London, a device one hour behind Paris.
+describe("paris time", () => {
+	it("runs on a device outside Paris", () => {
+		expect(new Date(2026, 11, 5).getTimezoneOffset()).toBe(0);
+	});
+
+	it("reads a Paris time in winter and in summer", () => {
+		expect(parisInstant("2026-12-05", "08:30").toISOString()).toBe(
+			"2026-12-05T07:30:00.000Z",
+		);
+		expect(parisInstant("2026-07-01", "08:30").toISOString()).toBe(
+			"2026-07-01T06:30:00.000Z",
+		);
+	});
+
+	it("moves a time in the spring gap forward by an hour", () => {
+		// Clocks go from 02:00 to 03:00 on 2027-03-28: 02:30 reads as 03:30.
+		expect(parisInstant("2027-03-28", "02:30").toISOString()).toBe(
+			"2027-03-28T01:30:00.000Z",
+		);
+	});
+
+	it("takes the first 02:30 of the autumn fold", () => {
+		expect(parisInstant("2027-10-31", "02:30").toISOString()).toBe(
+			"2027-10-31T00:30:00.000Z",
+		);
+	});
+
+	it("gives today and tomorrow in Paris, not on the device", () => {
+		// 23:30 in London is already 00:30 the next day in Paris.
+		const now = parisNow(new Date("2026-12-05T23:30:00Z"));
+		expect(now).toEqual({ date: "2026-12-06", time: "00:30" });
+		expect(nextDay(now.date)).toBe("2026-12-07");
+		expect(nextDay("2027-03-27")).toBe("2027-03-28");
+	});
+});
