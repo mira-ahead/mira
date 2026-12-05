@@ -54,7 +54,7 @@ function issuedDay(madeAt: string) {
 	return formatDay(madeAt);
 }
 
-const LABELS = {
+export const LABELS = {
 	likely_available: { label: "Likely available", tone: "text-success" },
 	uncertain: { label: "Uncertain", tone: "text-warning" },
 	unavailable: { label: "Unavailable", tone: "text-danger" },
@@ -288,7 +288,7 @@ function ExpectedAvailability({
 }
 
 // The prototype's forecast glyph: a ring whose arc is the median, with the label's mark inside.
-function ForecastGlyph({
+export function ForecastGlyph({
 	label,
 	median,
 }: {
