@@ -10,12 +10,7 @@ import {
 	type Elevator,
 	elevatorQueryOptions,
 } from "@/features/elevators/api/get-elevators";
-
-const STATES = {
-	working: { label: "Working", tone: "text-success" },
-	out_of_service: { label: "Out of service", tone: "text-danger" },
-	no_recent_data: { label: "No recent data", tone: "text-unknown" },
-} as const;
+import { ELEVATOR_STATES } from "@/features/elevators/constants";
 
 // IDFM reason codes; any other code is shown as is.
 const REASONS: Record<string, string> = { liftFailure: "Breakdown" };
@@ -31,17 +26,21 @@ const dayFormat = new Intl.DateTimeFormat("en-GB", {
 	weekday: "short",
 	day: "numeric",
 	month: "short",
-	year: "numeric",
 });
+// en-CA formats a Paris date as YYYY-MM-DD, which Date.parse reads as UTC midnight.
+const dateKey = new Intl.DateTimeFormat("en-CA", PARIS);
 
 function reportedAtLabel(reportedAt: string) {
 	const date = new Date(reportedAt);
 	const time = timeFormat.format(date);
-	const day = dayFormat.format(date);
+	const daysAgo =
+		(Date.parse(dateKey.format(new Date())) -
+			Date.parse(dateKey.format(date))) /
+		86_400_000;
 	// An older report gets its day, so "No recent data" never reads like a fresh time.
-	return day === dayFormat.format(new Date())
-		? `Reported at ${time}`
-		: `Reported on ${day} at ${time}`;
+	if (daysAgo === 0) return `Reported at ${time}`;
+	if (daysAgo === 1) return `Reported yesterday at ${time}`;
+	return `Reported on ${dayFormat.format(date)} at ${time}`;
 }
 
 export function ForecastScreen({ elevatorId }: { elevatorId: string }) {
@@ -63,19 +62,20 @@ export function ForecastScreen({ elevatorId }: { elevatorId: string }) {
 				}
 				subtitle={elevator?.direction}
 			/>
+			{/* Data first: a failed background refetch keeps the data and sets isError. */}
 			{isPending ? (
 				<ForecastSkeleton />
+			) : elevator ? (
+				<ElevatorDetails elevator={elevator} />
 			) : isError ? (
 				<div className="grid justify-items-start gap-4 px-5">
-					<p className="text-caption text-danger">
+					<p role="alert" className="text-caption text-danger">
 						We couldn't load this elevator.
 					</p>
 					<Button variant="outline" onClick={() => refetch()}>
 						Try again
 					</Button>
 				</div>
-			) : elevator ? (
-				<ElevatorDetails elevator={elevator} />
 			) : (
 				<div className="grid justify-items-start gap-4 px-5">
 					<p className="text-caption text-muted-foreground">
@@ -94,7 +94,7 @@ export function ForecastScreen({ elevatorId }: { elevatorId: string }) {
 }
 
 function ElevatorDetails({ elevator }: { elevator: Elevator }) {
-	const state = STATES[elevator.state];
+	const state = ELEVATOR_STATES[elevator.state];
 
 	return (
 		<>
@@ -111,7 +111,7 @@ function ElevatorDetails({ elevator }: { elevator: Elevator }) {
 				<p
 					className={cn(
 						"mt-1.5 flex items-center gap-1.5 text-[1.25rem] leading-7 font-semibold",
-						state.tone,
+						state.text,
 					)}
 				>
 					<StatusGlyph state={elevator.state} />
@@ -123,7 +123,8 @@ function ElevatorDetails({ elevator }: { elevator: Elevator }) {
 					</time>{" "}
 					· Île-de-France Mobilités
 				</p>
-				{elevator.reason && (
+				{/* A stale report keeps its old reason, which would read as a current breakdown. */}
+				{elevator.state === "out_of_service" && elevator.reason && (
 					<p className="text-caption text-danger mt-0.5 font-semibold">
 						{REASONS[elevator.reason] ?? elevator.reason}
 					</p>

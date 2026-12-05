@@ -22,7 +22,7 @@ export const elevatorQueryOptions = (id: string) =>
 		queryKey: ["elevators", id],
 		queryFn: async ({ signal }) => {
 			const response = await api.elevators[":id"].$get(
-				{ param: { id } },
+				{ param: { id: encodeURIComponent(id) } },
 				{ init: { signal } },
 			);
 			if (response.ok) return response.json();
