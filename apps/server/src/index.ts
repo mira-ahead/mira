@@ -11,10 +11,12 @@ import { cors } from "hono/cors";
 import { logger } from "hono/logger";
 
 import { isClickHouseReachable } from "./clickhouse";
+import { DEMO_ROUTES } from "./demo-routes";
 import { findElevator, listElevators } from "./elevators";
 import { ENV } from "./env.server";
 import { flushTraces } from "./langfuse";
 import { searchPlaces } from "./prim";
+import { findRoutes, toTimeQuery } from "./transit";
 
 const mistral = createMistral({
 	apiKey: ENV.MISTRAL_API_KEY,
@@ -44,6 +46,28 @@ const app = new Hono()
 			return c.json({ error: "places_unavailable" }, 503);
 		}
 		return c.json({ places: await searchPlaces(q, ENV.PRIM_API_KEY) }, 200);
+	})
+	.get("/routes", async (c) => {
+		const from = c.req.query("from");
+		const to = c.req.query("to");
+		if (!from || !to) {
+			return c.json({ error: "invalid_place" as const }, 400);
+		}
+		const time = toTimeQuery(c.req.query("departAt"), c.req.query("arriveBy"));
+		if (!time) {
+			return c.json({ error: "invalid_time" as const }, 400);
+		}
+		if (!ENV.PRIM_API_KEY) {
+			return c.json({ error: "routes_unavailable" as const }, 503);
+		}
+		const routes = await findRoutes(
+			from,
+			to,
+			time,
+			ENV.PRIM_API_KEY,
+			DEMO_ROUTES,
+		);
+		return c.json({ routes }, 200);
 	})
 	.get("/elevators", async (c) =>
 		c.json({ elevators: await listElevators(new Date()) }, 200),

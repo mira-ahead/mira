@@ -275,3 +275,126 @@ describe("GET /places", () => {
 		);
 	});
 });
+
+describe("GET /routes", () => {
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
+	const m14Journey = {
+		departure_date_time: "20261206T080114",
+		arrival_date_time: "20261206T080401",
+		duration: 167,
+		sections: [
+			{
+				type: "public_transport",
+				duration: 167,
+				departure_date_time: "20261206T080114",
+				arrival_date_time: "20261206T080401",
+				from: {
+					name: "Châtelet (Paris)",
+					stop_point: { stop_area: { id: "stop_area:IDFM:71264" } },
+				},
+				to: {
+					name: "Gare de Lyon (Paris)",
+					stop_point: { stop_area: { id: "stop_area:IDFM:73626" } },
+				},
+				display_informations: { code: "14" },
+			},
+		],
+	};
+
+	const stubPrimAndClickHouse = (prim: unknown, primStatus = 200) => {
+		const fetchMock = vi.fn(async (input: URL | string) => {
+			const url = new URL(input.toString());
+			if (url.hostname.startsWith("prim.")) {
+				return Response.json(prim, { status: primStatus });
+			}
+			return new Response(
+				[
+					{ station_id: "71264", id: "chatelet-1", description: "Ligne M14" },
+					{
+						station_id: "73626",
+						id: "gdl-1",
+						description: "Quais de la ligne 14",
+					},
+					{
+						station_id: "73626",
+						id: "gdl-2",
+						description: "Ligne RER A - Ligne M14",
+					},
+					{
+						station_id: "73626",
+						id: "gdl-hall",
+						description: "Hall 3 / depose minute",
+					},
+				]
+					.map((row) => `${JSON.stringify(row)}\n`)
+					.join(""),
+			);
+		});
+		vi.stubGlobal("fetch", fetchMock);
+		return fetchMock;
+	};
+
+	it.each([
+		["/routes?to=b&departAt=2026-12-06T08:00:00Z", "invalid_place"],
+		["/routes?from=a&to=b", "invalid_time"],
+		[
+			"/routes?from=a&to=b&departAt=2026-12-06T08:00:00Z&arriveBy=2026-12-06T09:00:00Z",
+			"invalid_time",
+		],
+		["/routes?from=a&to=b&departAt=tomorrow", "invalid_time"],
+	])("returns 400 for %s", async (path, error) => {
+		const fetchMock = stubPrimAndClickHouse({ journeys: [] });
+
+		const res = await app.request(path);
+
+		expect(res.status).toBe(400);
+		expect(await res.json()).toEqual({ error });
+		expect(fetchMock).not.toHaveBeenCalled();
+	});
+
+	it("asks PRIM for wheelchair routes at the Paris local time", async () => {
+		const fetchMock = stubPrimAndClickHouse({ journeys: [m14Journey] });
+
+		const res = await app.request(
+			"/routes?from=stop_area:IDFM:71264&to=stop_area:IDFM:73626&arriveBy=2026-12-06T08:00:00Z",
+		);
+
+		expect(res.status).toBe(200);
+		const primUrl = new URL(String(fetchMock.mock.calls[0]?.[0]));
+		expect(primUrl.searchParams.get("wheelchair")).toBe("true");
+		expect(primUrl.searchParams.get("datetime")).toBe("20261206T090000");
+		expect(primUrl.searchParams.get("datetime_represents")).toBe("arrival");
+	});
+
+	it("returns the routes with the elevators of their stations", async () => {
+		stubPrimAndClickHouse({ journeys: [m14Journey] });
+
+		const res = await app.request(
+			"/routes?from=stop_area:IDFM:71264&to=stop_area:IDFM:73626&departAt=2026-12-06T08:00:00%2B01:00",
+		);
+		const { routes } = (await res.json()) as {
+			routes: { id: string; elevators: string[]; departAt: string }[];
+		};
+
+		expect(routes).toHaveLength(1);
+		expect(routes[0]).toMatchObject({
+			id: "14-20261206T080114",
+			departAt: "2026-12-06T07:01:14.000Z",
+			elevators: ["chatelet-1", "gdl-1", "gdl-2"],
+		});
+	});
+
+	it("returns no route when PRIM finds no solution", async () => {
+		stubPrimAndClickHouse({ error: { id: "no_solution" } }, 404);
+
+		const res = await app.request(
+			"/routes?from=a&to=b&departAt=2026-12-06T08:00:00Z",
+		);
+
+		expect(res.status).toBe(200);
+		expect(await res.json()).toEqual({ routes: [] });
+	});
+});
