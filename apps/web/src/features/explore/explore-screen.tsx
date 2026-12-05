@@ -159,8 +159,11 @@ function MapMarker({
 	// One marker for the component's life: a refetch moves it, never rebuilds it.
 	const [marker] = useState(() => {
 		const element = document.createElement("div");
-		// A double click on a pin opens it, it must not zoom the map too.
-		element.addEventListener("dblclick", (event) => event.stopPropagation());
+		// A double click or double tap on a pin opens it, it must not zoom the
+		// map too. ponytail: a pan can no longer start on a pin.
+		for (const type of ["dblclick", "touchstart", "touchend"]) {
+			element.addEventListener(type, (event) => event.stopPropagation());
+		}
 		return new maplibregl.Marker({ element });
 	});
 	const [lng, lat] = position;
@@ -381,9 +384,9 @@ export function ExploreScreen() {
 			warmUpStyle(instance);
 			// maplibre opens the compact attribution until the first drag; on a
 			// phone it covers two lines of map, so start on the (i) button.
-			element
-				.querySelector(".maplibregl-compact-show")
-				?.classList.remove("maplibregl-compact-show");
+			const credit = element.querySelector(".maplibregl-compact-show");
+			credit?.classList.remove("maplibregl-compact-show");
+			credit?.removeAttribute("open");
 		});
 		const showLabels = () => {
 			element.setAttribute(
@@ -456,7 +459,13 @@ export function ExploreScreen() {
 						Where to?
 					</Link>
 				</div>
-				<ElevatorConditions elevators={inView} isPending={isPending} />
+				<ElevatorConditions
+					// A new view starts on the first rows again.
+					key={bounds?.toString()}
+					elevators={inView}
+					isPending={isPending}
+					isError={isError}
+				/>
 			</section>
 
 			<div className="relative order-1 grid min-h-0 flex-1">

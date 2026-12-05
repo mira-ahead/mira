@@ -27,9 +27,11 @@ function summary(elevators: Elevator[]) {
 export function ElevatorConditions({
 	elevators,
 	isPending,
+	isError,
 }: {
 	elevators: Elevator[];
 	isPending: boolean;
+	isError: boolean;
 }) {
 	const [showAll, setShowAll] = useState(false);
 	const shown = showAll ? elevators : elevators.slice(0, FIRST_ROWS);
@@ -42,12 +44,12 @@ export function ElevatorConditions({
 			>
 				Elevator conditions
 			</h2>
-			<p
-				aria-live="polite"
-				className="text-caption text-muted-foreground -mt-2 px-5 pb-3"
-			>
-				{isPending ? "Loading the latest reports…" : summary(elevators)}
-			</p>
+			{/* The sheet already says the request failed. */}
+			{!isError && (
+				<p className="text-caption text-muted-foreground -mt-2 px-5 pb-3">
+					{isPending ? "Loading the latest reports…" : summary(elevators)}
+				</p>
+			)}
 			<ul
 				aria-labelledby="elevators-title"
 				className="flex flex-col gap-2.5 px-4"

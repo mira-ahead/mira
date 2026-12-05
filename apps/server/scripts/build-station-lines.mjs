@@ -54,17 +54,12 @@ const stations = {};
 for (const { id, stop_id, shortname, mode } of stopLines) {
 	const zdcid = zdcByStop.get(stop_id);
 	const color = colorsById.get(id);
-	if (
-		!zdcid ||
-		!HEX.test(color?.colourweb_hexa) ||
-		!HEX.test(color?.textcolourweb_hexa)
-	)
-		continue;
+	if (!zdcid || !HEX.test(color?.colourweb_hexa)) continue;
 	lines[id] = {
 		mode: MODES[mode],
 		code: shortname,
 		color: `#${color.colourweb_hexa}`,
-		textColor: `#${color.textcolourweb_hexa}`,
+		textColor: `#${HEX.test(color.textcolourweb_hexa) ? color.textcolourweb_hexa : "FFFFFF"}`,
 	};
 	stations[zdcid] = [...new Set([...(stations[zdcid] ?? []), id])];
 }
