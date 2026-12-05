@@ -15,6 +15,7 @@ import { DEMO_ROUTES } from "./demo-routes";
 import { findElevator, listElevators } from "./elevators";
 import { ENV } from "./env.server";
 import { findLatestRun, isWithinNext24Hours, toForecast } from "./forecasts";
+import { assessJourney, horizonFor, journeyRequest } from "./journeys";
 import { flushTraces } from "./langfuse";
 import { searchPlaces } from "./prim";
 import { findRoutes, toTimeQuery } from "./transit";
@@ -92,6 +93,27 @@ const app = new Hono()
 		return forecast
 			? c.json(forecast, 200)
 			: c.json({ error: "at_out_of_range" as const }, 400);
+	})
+	.post("/journeys/risk", async (c) => {
+		const parsed = journeyRequest.safeParse(
+			await c.req.json().catch(() => undefined),
+		);
+		if (!parsed.success) {
+			return c.json({ error: "invalid_request" as const }, 400);
+		}
+		const now = new Date();
+		const at = new Date(parsed.data.at);
+		const horizon = horizonFor(at, now);
+		if (horizon === undefined) {
+			return c.json({ error: "at_out_of_range" as const }, 400);
+		}
+		try {
+			const ids = [...new Set(parsed.data.elevatorIds)];
+			return c.json(await assessJourney(ids, at, now, horizon), 200);
+		} catch (error) {
+			console.error("Journey risk failed", error);
+			return c.json({ error: "forecast_unavailable" as const }, 502);
+		}
 	})
 	.post("/ai", async (c) => {
 		const body = await c.req.json();
