@@ -1,7 +1,13 @@
+export type DemoPassage = {
+	stationId: string;
+	elevatorIds: string[];
+	via?: string;
+};
+
 export type DemoRoute = {
 	stations: string[];
 	lines: string[];
-	passages: { stationId: string; elevatorIds: string[] }[];
+	passages: DemoPassage[];
 };
 
 export const DEMO_ROUTES: DemoRoute[] = [
@@ -23,6 +29,11 @@ export const DEMO_ROUTES: DemoRoute[] = [
 					"RATP:LiftEquipment:136021-SY-ASC-PBS_1:LOC",
 					"RATP:LiftEquipment:136021-SY-ASC-PBS_2:LOC",
 				],
+			},
+			{
+				stationId: "73626",
+				elevatorIds: ["fadb10ad-6e8d-4aa0-9662-1e8ac3fb2c7f"],
+				via: "access_point:IDFM:StopPlaceEntrance:50148653",
 			},
 		],
 	},

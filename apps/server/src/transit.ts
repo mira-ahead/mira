@@ -1,5 +1,5 @@
 import { clickhouse } from "./clickhouse";
-import type { DemoRoute } from "./demo-routes";
+import type { DemoPassage, DemoRoute } from "./demo-routes";
 
 const PRIM_JOURNEYS_URL =
 	"https://prim.iledefrance-mobilites.fr/marketplace/v2/navitia/journeys";
@@ -41,7 +41,7 @@ export type NavitiaSection = {
 	to?: NavitiaPlace;
 	display_informations?: { code?: string };
 	path?: { instruction?: string }[];
-	vias?: { pathway_mode?: number }[];
+	vias?: { id?: string; pathway_mode?: number }[];
 };
 
 export type NavitiaJourney = {
@@ -144,12 +144,26 @@ const linesOf = (journey: NavitiaJourney) =>
 const sameList = (a: string[], b: string[]) =>
 	a.length === b.length && a.every((value, i) => value === b[i]);
 
+const viasOf = (journey: NavitiaJourney) =>
+	new Set(
+		journey.sections.flatMap((section) =>
+			(section.vias ?? []).map((via) => via.id ?? ""),
+		),
+	);
+
+const passagesFor = (demo: DemoRoute, journey: NavitiaJourney) => {
+	const vias = viasOf(journey);
+	return demo.passages.filter(
+		(passage) => passage.via === undefined || vias.has(passage.via),
+	);
+};
+
 const elevatorSteps = (
-	demo: DemoRoute | undefined,
+	passages: DemoPassage[] | undefined,
 	stationId: string,
 	at: string,
 ): Step[] =>
-	(demo?.passages ?? [])
+	(passages ?? [])
 		.filter((passage) => passage.stationId === stationId)
 		.map((passage) => ({
 			type: "elevator",
@@ -159,7 +173,7 @@ const elevatorSteps = (
 			elevatorId: passage.elevatorIds[0] ?? "",
 		}));
 
-const toSteps = (journey: NavitiaJourney, demo?: DemoRoute): Step[] => {
+const toSteps = (journey: NavitiaJourney, passages?: DemoPassage[]): Step[] => {
 	const lastRide = rides(journey).at(-1);
 	return journey.sections.flatMap((section): Step[] => {
 		const from = section.from?.name ?? "";
@@ -167,7 +181,7 @@ const toSteps = (journey: NavitiaJourney, demo?: DemoRoute): Step[] => {
 		const at = fromNavitiaDatetime(section.departure_date_time);
 		if (section.type === "public_transport") {
 			return [
-				...elevatorSteps(demo, stationOf(section.from), at),
+				...elevatorSteps(passages, stationOf(section.from), at),
 				{
 					type: "ride",
 					from,
@@ -177,7 +191,7 @@ const toSteps = (journey: NavitiaJourney, demo?: DemoRoute): Step[] => {
 				},
 				...(section === lastRide
 					? elevatorSteps(
-							demo,
+							passages,
 							stationOf(section.to),
 							fromNavitiaDatetime(section.arrival_date_time),
 						)
@@ -242,14 +256,15 @@ export const buildRoutes = (
 				(route) =>
 					sameList(route.stations, stations) && sameList(route.lines, lines),
 			);
+			const passages = demo ? passagesFor(demo, journey) : undefined;
 			return {
 				id: `${lines.join("+")}-${journey.departure_date_time}`,
 				departAt: fromNavitiaDatetime(journey.departure_date_time),
 				arriveAt: fromNavitiaDatetime(journey.arrival_date_time),
 				durationMin: Math.round(journey.duration / 60),
-				steps: toSteps(journey, demo),
-				elevators: demo
-					? demo.passages.flatMap((passage) => passage.elevatorIds)
+				steps: toSteps(journey, passages),
+				elevators: passages
+					? passages.flatMap((passage) => passage.elevatorIds)
 					: [
 							...new Set(
 								stations.flatMap((station) =>

@@ -161,6 +161,32 @@ describe("buildRoutes", () => {
 		expect(route?.steps[3]?.at).toBe("2026-12-06T07:04:01.000Z");
 	});
 
+	it("counts an exit elevator only when the route leaves through its access", () => {
+		const exit = "access_point:IDFM:StopPlaceEntrance:50148653";
+		const demo: DemoRoute = {
+			stations: ["71264", "73626"],
+			lines: ["14"],
+			passages: [
+				{ stationId: "73626", elevatorIds: ["gdl-2"] },
+				{ stationId: "73626", elevatorIds: ["gdl-exit"], via: exit },
+			],
+		};
+		const toStreet = journey([
+			ride(chatelet, gareDeLyon, "14"),
+			walk({
+				from: stop(...gareDeLyon),
+				to: { name: "96 Allée de Bercy (Paris)" },
+				vias: [{ id: exit, pathway_mode: 1 }],
+			}),
+		]);
+
+		const [street] = buildRoutes([toStreet], stationElevators, [demo]);
+		const [station] = buildRoutes([m14], stationElevators, [demo]);
+
+		expect(street?.elevators).toEqual(["gdl-2", "gdl-exit"]);
+		expect(station?.elevators).toEqual(["gdl-2"]);
+	});
+
 	it("keeps the station rule for a route that matches no demo route", () => {
 		const demo: DemoRoute = {
 			stations: ["71264", "73626"],
