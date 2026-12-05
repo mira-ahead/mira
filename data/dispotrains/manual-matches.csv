@@ -1,0 +1,255 @@
+dispotrains_id,elevator_id,confidence,reviewer,note
+1002,d70fd0a6-ce10-4dbc-a314-1b31a6f858d3,medium,claude,Quai Chelles
+1004,a6449b39-dd88-46d9-b616-cb6ef85d618c,medium,claude,Passerelle supérieure / intermédiaire
+1008,069dffac-a5d4-43bf-b6ae-ada2af04e5c1,high,claude,Terrasse - quais 32/34
+1009,dff4d049-9066-474e-82d1-f245be3252cb,high,claude,Terrasse - voies 31/33
+1011,d0408557-dc41-4dfb-8d17-7bc52f29bc5c,high,claude,"Voies 52/54, passerelle intermédiaire"
+1022,64cf87db-389a-44ac-8048-c35229ca0864,high,claude,Paris
+1023,78db552e-5f96-4be7-a04d-f887c0d40cd9,high,claude,Tournan
+1024,ef3cf025-fcca-4e8b-a810-80a23724314d,high,claude,Paris
+1025,0a7d1bae-47e7-4ccc-bb9c-def43379c4d6,high,claude,Tournan
+1026,0ebce5e8-747e-4459-a10e-369878ee185f,high,claude,Paris
+1027,35f5137b-cdc4-4a7a-ae6b-c5ab545a623f,high,claude,Villiers / Tournan
+1028,561ed5ca-9487-4707-ab7e-5c7857bc0ca6,high,claude,Quai Paris
+1029,4359f8a6-80a4-4e34-ae44-545e3ce1b529,high,claude,Quai Province
+1036,bb48236f-acbc-4e49-a8b9-dd7628ad990e,high,claude,Paris
+1037,a699d6ea-b624-4bb4-b626-058693e93ceb,high,claude,Meaux
+1041,ff6b1399-5254-405e-8e1c-74a1acf97820,medium,claude,Quai 1 Meaux (deux codes Dispotrains pour un ascenseur IDFM)
+1042,595918d7-a241-4594-929c-29a630665c58,medium,claude,Quai 2 Paris (deux codes Dispotrains pour un ascenseur IDFM)
+1043,ff6b1399-5254-405e-8e1c-74a1acf97820,medium,claude,Quai 1 Meaux (deux codes Dispotrains pour un ascenseur IDFM)
+1044,595918d7-a241-4594-929c-29a630665c58,medium,claude,Quai 2 Paris (deux codes Dispotrains pour un ascenseur IDFM)
+1053,7918139b-badb-4802-99ba-6f43339c4ea9,high,claude,Tournan
+1054,855e9f43-f378-43c7-bf35-c13090d1bb5a,high,claude,Paris
+1056,ff9068f0-809c-44d9-a109-fa5ec16e3c91,high,claude,Voie A Province
+1057,3423622b-0215-4fe1-a53e-35c73fc62ca0,high,claude,Voie B Paris
+1061,93774af7-601e-4480-8c8c-d9803d90fabe,high,claude,Tram-Train
+1082,d259cee9-00a9-4034-8959-b4ede61d02b3,high,claude,Voies A et B Paris
+1646/07/1,RATP:LiftEquipment:136029-SY-ASC-ASC_1:LOC,high,claude,Quai 1 Boissy
+1647/07/1,RATP:LiftEquipment:136029-SY-ASC-ASC_2:LOC,high,claude,Quai 2 Paris
+2004,27fec391-7c0f-4f63-b75d-48aa32fae014,high,claude,Quai 1 Province (Creil)
+2006,a4f46115-03b6-47df-ac04-b244217ab452,medium,claude,Voie 1 Paris
+2008,e9b268e0-b261-4abf-8069-dbeb5c8a0294,high,claude,Quai 1 Aéroport CDG / Mitry
+2009,9b401ca1-632e-4d24-be89-35b77916746c,high,claude,Quai 2 Paris / RER B Sud
+2010,94c3514c-df51-4e5a-8bd6-d217107d689f,high,claude,Voie 1 Aéroport CDG
+2014,3a2ef96a-f879-4a7f-aa68-709bde18d80b,high,claude,Aéroport CDG
+2021,caecf996-e61e-4eae-bfb2-220bc661b6ed,medium,claude,"Quai 2 Paris, seul ascenseur IDFM"
+2023,9bf4d2b8-c415-4d56-9bbd-6233561d530c,medium,claude,Quai A Pontoise
+2032,33b3f154-c401-40b5-8e86-2f927b475417,high,claude,Voie 2 Province
+2104,a969e9ed-862d-4cac-af01-546d8a6499b1,high,claude,"RER B/D Nord, voies 41 et 43"
+2105,84c7d32b-629d-4145-ad80-2ab48d7be21b,high,claude,"RER B/D Sud, voies 42 et 44"
+2202,172cf9dc-c3de-4a42-9e95-4016f3d25cb9,high,claude,Voies 3/4 Paris (Mitry)
+2204,50f67ebc-62cb-4da7-a1d7-6316c75975b0,high,claude,Accès gare routière
+2207,cd9c806f-ddca-4220-b626-6e7fad686cf2,high,claude,Quai 1 voie 2 Paris
+2208,84230b29-9077-4766-b7e0-c35aa572f192,high,claude,Quai 2 voies 1 / 2bis
+2209,b3b40ba6-8116-461e-afcc-c2afc318c007,high,claude,Quai 3 voie 1bis
+2503,72a07fcd-86f7-4402-a67c-6ef32a068fee,high,claude,Quai Pontoise
+2504,a7aa877f-0e6d-417e-b94f-23ff085574ce,medium,claude,Extérieur - souterrain côté Paris
+2511,204ea7cf-58af-403c-8485-e11be6e607da,high,claude,Hall - bureau de vente - toutes directions
+2512,6d530b9b-525c-474c-96de-f6570bf43a9e,high,claude,Quai 1 Pontoise
+3001,c7a90533-6abd-40c9-a2c8-229d15722323,medium,claude,Paris / Cormeilles
+3003,a7fc210b-bb5c-42e1-924b-db3eecc31714,medium,claude,"Paris Trains Omnibus / Cormeilles, libellé identique"
+3004,eeb3ebff-27c5-42bb-be56-7b891b0cddf6,high,claude,Nanterre / Maisons-Laffitte
+3005,db0fd92e-ba86-4e96-bc8c-9db17fd85196,high,claude,Paris / Versailles Rive Droite
+3006,ee495aa7-e20f-416e-af67-d458528bafd4,high,claude,Versailles Rive Droite
+3054,4d56a5c3-2c5a-422e-97d1-222e697f8141,medium,claude,Mantes-la-Jolie
+3055,dc5c6984-2b6d-42b6-af53-cc54ed92e08f,medium,claude,Voirie vers quais RER A = accès gare haute ligne A
+3058,582344f8-ddf6-46e3-891a-c86b60d30448,high,claude,Quai A Paris
+3059,c49d8267-4c21-4d1c-992a-efb1996c97de,high,claude,Saint-Nom-la-Bretèche
+3062,2f36d461-ee07-4e5f-a71b-96958de84b43,high,claude,Voie 1 Banlieue
+3063,41fa8f5a-82b8-488a-a2b6-696ac73d451d,high,claude,Voie 2 Paris
+3066,dfb69cd4-c8f1-4bed-88ae-42c1ea8e9d99,high,claude,Voie 1 Versailles
+3071,e999b45a-9d94-4d04-96d4-c4665701813b,medium,claude,Quai ligne A = quai RER A
+3081,e7e30db3-a14b-4411-9e8f-b168e30f1156,high,claude,"Voies 1 et 3, mêmes destinations"
+3202,dbcd86c3-784e-4628-9f40-e0048c8d94c9,medium,claude,Voie 2 Paris Saint-Lazare
+3203,ddbd0207-ff47-40cc-90fa-d3b0c2597e93,high,claude,Voie 1 Saint-Cloud
+3204,bf14e70f-b2c7-46ae-832e-727ea754e14b,high,claude,Voies 2 et C Paris / Saint-Cloud
+3205,c9592de8-e480-4fdb-91a1-20b24f67aad3,high,claude,Côté ville - bâtiment voyageurs
+3206,f1858caa-c396-47bc-8601-ceefcc1afd17,medium,claude,Accès parking
+3509,c5fd4c0a-d3aa-4cd2-8d05-513ebaf85ad7,high,claude,"Seul ascenseur, Paris / Cormeilles"
+3515,340a822d-9b22-43f5-a53a-138c5d860c39,high,claude,Paris
+3516,c9c14727-e668-4df8-aeb5-13890bf0ff46,high,claude,Mantes
+3521,77a3fe8e-4934-40be-9ca3-82f6410e22c8,high,claude,Voie 1B Ermont
+3522,d1285fce-82e2-46a9-8d47-85ad67366352,high,claude,Voie 2B Paris
+3561,a42a52e8-6ed8-4441-ab48-cf884c1ada8b,medium,claude,"Paris / Pontoise / Boissy / Gisors, sans Mantes"
+3562,717f3d8b-e997-4a01-a106-060430ac328d,medium,claude,Paris / Pontoise / Boissy / Gisors / Mantes
+3565,0bc9128d-eb1b-4f65-82f7-0f084f62cfdd,medium,claude,Quai Mantes = voie A Mantes-la-Jolie
+3566,97e1fdfc-8e3c-42a4-a49b-fe61a75dafdd,medium,claude,Quai Paris = voie B Paris
+3567,212984bb-b15a-48ad-bbd8-4d4194cf59c7,medium,claude,Quais Saint-Lazare = voie B Saint-Lazare
+3570,dc4e81ac-9649-4052-9e2b-2fcfba210bfb,high,claude,Voies A et B Paris
+3571,659111c6-da4e-4aa9-83ba-64ea79d4f4f6,high,claude,Voies C et D Paris / Province
+4050,26f4fa47-166a-4d85-8230-4dc9275db65a,high,claude,Dreux
+4051,feeeca8f-dab0-4339-b18b-fe25393f1d6b,high,claude,Paris
+4052,cbe5543c-f3e5-4a96-acc0-cb57b27d9c09,high,claude,Dreux
+4053,fc171a90-fcc2-4c7e-99cd-217450e5617a,high,claude,Paris
+4054,526a8765-3bb1-4b33-b160-305a02df74f8,high,claude,Voies B et C / hall
+4057,444eccd1-f075-4fae-80f2-97a95a93848c,high,claude,Voies H et J / hall
+4201,a38c8676-ca9c-4d16-931c-8d42cdff9f82,high,claude,Voie 5 Province
+4202,b583af00-f773-496f-915a-946048f45562,high,claude,Voies 1/3 Province
+4503,a83a149c-680e-4e69-9ccd-1d6091f5a64e,high,claude,"Seul ascenseur, mêmes directions"
+4504,253642da-0777-4b29-9e84-96602f1fd03e,high,claude,Pontoise / Argenteuil
+4509,f1b8fe7d-d4aa-44d7-b361-03ec57f278c6,high,claude,Pontoise / Argenteuil
+4510,22a9224d-5590-4bbb-9d83-37a8d1494e06,high,claude,Invalides / Brétigny / Massy / Rungis
+4514,7b4f582e-860f-4118-aeed-06dc78575ed6,high,claude,Massy / Rungis / Dourdan
+4516,2ea3d15a-0bdf-47c7-b195-9bb04afcd20b,high,claude,Quai A Saint-Quentin / Pontoise / Argenteuil
+4518,93aae948-42e3-4021-9a84-55ae5ee1fc3a,high,claude,Salle d'accès - hall
+4519,78776853-a8c1-41d2-9533-fa8a13ea47b2,high,claude,Versailles RG / Saint-Quentin / Chaville-Vélizy
+4522,c1a7e836-b650-4e40-989b-93232e5baebb,high,claude,Saint-Quentin / Pontoise / Argenteuil
+4523,d114adde-06af-4a47-86bf-b9b0f2ccb905,high,claude,Massy / Rungis / Dourdan / Étampes
+4524,5b4a5a9f-4ca9-4fbe-97a3-b80fc957ee1e,high,claude,Grandes lignes
+4525,98b5c3f6-0936-410c-bab5-d65fade28162,high,claude,Pontoise / Argenteuil
+4551,dbc0565a-f6d5-4db3-9ce1-7a7691c96756,medium,claude,Saint-Quentin / Versailles RG
+4552,cd654615-d950-4c2d-87b0-93615eddd3c5,high,claude,Austerlitz / Saint-Quentin / Étampes
+4553,5ac71eb5-e5e4-4343-8064-958378aa061b,high,claude,Versailles Chantiers / Dourdan / Étampes
+4556,63cd6c0d-e13d-4375-bfec-3888eaad6f65,high,claude,Creil / Melun Malesherbes
+5003,e1a48b95-3eac-4a10-a205-608acb29e0db,medium,claude,Voies 1 et 3 RER D
+5008,736c5b4d-acb0-4dbd-a637-a5ab8f4d7a81,high,claude,Voie 2 Paris
+5009,d7312c7c-47ba-410e-a031-c015b6a308ba,medium,claude,"Voies 1 et 1bis, passerelle, Melun"
+APMR2,RATP:LiftEquipment:113077-SY-ASC-ASC_2:LOC,high,claude,Quai direction Châtillon
+AQ-AUBPMR1,RATP:LiftEquipment:137025-SY-ASC-ASC_1:LOC,high,claude,Quai 1 Est = direction Marne-la-Vallée/Boissy
+AQ-AUBPMR2,RATP:LiftEquipment:137025-SY-ASC-ASC_2:LOC,high,claude,Quai 2 Ouest = direction Saint-Germain
+AQ-BUSSY1,RATP:LiftEquipment:146049-SY-ASC-ASC_1:LOC,high,claude,Quai 1 Est = direction Marne-la-Vallée
+AQ-BUSSY2,RATP:LiftEquipment:146049-SY-ASC-ASC_2:LOC,high,claude,Quai 2 Ouest = direction Paris
+AQ-CHESSY1,RATP:LiftEquipment:146053-SY-ASC-PBS1:LOC,medium,claude,Seul ascenseur RATP de la gare
+AQ-CLHPMR1,RATP:LiftEquipment:137023-SY-ASC-PBS8:LOC,high,claude,Quais RER A Est et RER B Sud
+AQ-CLHPMR2,RATP:LiftEquipment:137023-SY-ASC-PBS_2:LOC,high,claude,Quais RER A Ouest et RER B Nord
+AQ-CLHPMR3,RATP:LiftEquipment:137023-SY-ASC-PBS_3:LOC,high,claude,Voie 3 RER D Nord
+AQ-CLHPMR4,RATP:LiftEquipment:137023-SY-ASC-PBS_4:LOC,medium,claude,Voie 4 RER D
+AQ-DEFPMR1,RATP:LiftEquipment:137029-SY-ASC-ASC01:LOC,high,claude,Queue quai voie A direction Boissy/Marne-la-Vallée
+AQ-DEFPMR2,RATP:LiftEquipment:137029-SY-ASC-ASC02:LOC,high,claude,Tête quai voie B direction Saint-Germain
+AQ-ETLPMR1,RATP:LiftEquipment:137027-SY-ASC-ASC_1:LOC,high,claude,Quai 1 Est = direction Boissy/Marne-la-Vallée
+AQ-ETLPMR2,RATP:LiftEquipment:137027-SY-ASC-ASC_2:LOC,high,claude,Quai 2 Ouest = direction Saint-Germain/Cergy
+AQ-ETLPMR3,RATP:LiftEquipment:137027-SY-ASC-ASC_3:LOC,high,claude,Rue Carnot = sortie 5 avenue Carnot
+AQ-ETLPMR4,RATP:LiftEquipment:137027-SY-ASC-ASC_4:LOC,medium,claude,Salle d'échange
+AQ-FTYQ1,RATP:LiftEquipment:136027-SY-ASC-ASC_1:LOC,high,claude,Quai 1 Est = direction Boissy
+AQ-FTYQ2,RATP:LiftEquipment:136027-SY-ASC-ASC_2:LOC,high,claude,Quai 2 Ouest = direction Paris
+AQ-LVLP1 E1082/02/1,RATP:LiftEquipment:137043-SY-ASC-ASC_1:LOC,high,claude,Quai 1 Est = direction Marne-la-Vallée
+AQ-LVLP2 E1083/02/1,RATP:LiftEquipment:137043-SY-ASC-ASC_2:LOC,high,claude,Quai 2 Ouest = direction Saint-Germain
+AQ-LVLP3 E1084/02/1,RATP:LiftEquipment:137043-SY-ASC-ASC_3:LOC,medium,claude,Entrée - salle d'échange
+AQ-NANTV1,RATP:LiftEquipment:137035-SY-ASC-ASC_1:LOC,high,claude,Quai 1 Est = direction Marne-la-Vallée
+AQ-NANTV2,RATP:LiftEquipment:137035-SY-ASC-ASC_2:LOC,high,claude,Quai 2 Ouest = direction Saint-Germain
+AQ-RUMPMR1,RATP:LiftEquipment:137037-SY-ASC-ASC01:LOC,medium,claude,Extrémité des quais 1 et 2
+AQ-SGLPMR1,RATP:LiftEquipment:137045-SY-ASC-PBS_1_(Q1):LOC,high,claude,Quai 1
+AQ-SGLPMR2,RATP:LiftEquipment:137045-SY-ASC-PBS_2_(Q2 / 4):LOC,high,claude,Quais 2 / 4
+AQ-SGLPMR3,RATP:LiftEquipment:137045-SY-ASC-PBS_3_(VOIRIE):LOC,medium,claude,Voirie
+ASC 1 AQ-PORO1,RATP:LiftEquipment:138027-SY-ASC-PBS1:LOC,medium,claude,Quai 1 Sud = direction Saint-Rémy (PBS3 aussi possible)
+ASC 1 AQ-SMIB,RATP:LiftEquipment:138023-SY-ASC-ASC01:LOC,high,claude,"Rue Xavier Privas = sortie 6, quais RER B"
+ASC 2 AQ-PORO2,RATP:LiftEquipment:138027-SY-ASC-PBS2:LOC,high,claude,Quai 2 Nord = direction CDG
+ASC AQ-LGUPMR1,RATP:LiftEquipment:138063-SY-ASC-ASC_2:LOC,high,claude,Quai 1 Sud = direction Saint-Rémy
+ASC AQ-LGUPMR2,RATP:LiftEquipment:138063-SY-ASC-ASC_1:LOC,high,claude,Quai 2 Nord = direction CDG
+ASCENSEUR 1 AQ-TOR1,RATP:LiftEquipment:146045-SY-ASC-ASC01:LOC,high,claude,Quai 1 Est = direction Marne-la-Vallée
+ASCENSEUR PBS1,RATP:LiftEquipment:104037-SY-ASC-ASC_2:LOC,medium,claude,"Quai M2 direction Porte Dauphine, par élimination"
+ASCENSEUR PBS2,RATP:LiftEquipment:104037-SY-ASC-ASC_1:LOC,medium,claude,Quai M2 vers Jaurès = direction Nation
+BAG PBS 1,RATP:LiftEquipment:138039-SY-ASC-ASC_1:LOC,high,claude,Quai 1 Sud = direction Massy
+BAG PBS 2,RATP:LiftEquipment:138039-SY-ASC-ASC_2:LOC,high,claude,Quai 2 Nord = direction CDG
+BCY ASC_00001,RATP:LiftEquipment:118055-SY-ASC-ASC__6:LOC,medium,claude,Surface - salle d'échange = salle vers rue de Bercy
+BCY ASC_00002,RATP:LiftEquipment:118055-SY-ASC-ASC__5:LOC,medium,claude,"Quai 2 M14 nord (Saint-Lazare, prolongé Saint-Denis)"
+BCY ASC_00003,RATP:LiftEquipment:118055-SY-ASC-ASC__4:LOC,medium,claude,"Quai 1 M14 sud (Olympiades, prolongé Orly)"
+BIB ASC_00003,RATP:LiftEquipment:118059-SY-ASC-ASC03:LOC,high,claude,"Quai M14 sud (Olympiades, prolongé Orly)"
+BIB ASC_00004,RATP:LiftEquipment:118059-SY-ASC-ASC04:LOC,high,claude,"Quai M14 nord (Saint-Lazare, prolongé Saint-Denis)"
+BIRHAS1,RATP:LiftEquipment:106075-SY-ASC-ASC_1:LOC,high,claude,Quai direction Étoile
+BIRHAS2,RATP:LiftEquipment:106075-SY-ASC-ASC_2:LOC,high,claude,Quai direction Nation
+CHATOUPBS1,RATP:LiftEquipment:137039-SY-ASC-ASC_1:LOC,high,claude,Quai 1 Est = direction Marne-la-Vallée
+CHATOUPBS2,RATP:LiftEquipment:137039-SY-ASC-ASC_2:LOC,high,claude,Quai 2 Ouest = direction Saint-Germain
+CHL ASC_00001,RATP:LiftEquipment:118051-SY-ASC-ASC_1:LOC,high,claude,"Quai 1 M14 sud (Olympiades, prolongé Orly)"
+CHL ASC_00002,RATP:LiftEquipment:118051-SY-ASC-ASC_2:LOC,high,claude,"Quai 2 M14 nord (Saint-Lazare, prolongé Saint-Denis)"
+CPMR1,RATP:LiftEquipment:113079-SY-ASC-ASC_1:LOC,medium,claude,Quai terminus = quai direction Les Courtilles
+CPMR2,RATP:LiftEquipment:113079-SY-ASC-ASC_2:LOC,medium,claude,"Quai direction Châtillon, par élimination"
+Carillon,RATP:LiftEquipment:137031-SY-ASC-ASC01:LOC,high,claude,Sortie 1 Carillon
+DEFPMR3,RATP:LiftEquipment:137029-SY-ASC-AS03:LOC,high,claude,Parvis sortie A
+E 0082/07/1,RATP:LiftEquipment:136035-SY-ASC-ASC_1:LOC,high,claude,Quai 1 Est = direction Boissy
+E 0161/07/1,RATP:LiftEquipment:138043-SY-ASC-ASC_1:LOC,high,claude,Quai 1 Sud = direction Massy
+E 0162/07/1,RATP:LiftEquipment:138043-SY-ASC-ASC_2:LOC,high,claude,Quai 2 Nord = direction CDG
+E 0683/07/1,RATP:LiftEquipment:146043-SY-ASC-ASC_1:LOC,high,claude,Quai 1 Est = direction Marne-la-Vallée
+E 0684/07/1,RATP:LiftEquipment:146043-SY-ASC-ASC_2:LOC,high,claude,Quai 2 Ouest = direction Paris
+E 0834/07/1,RATP:LiftEquipment:138053-SY-ASC-ASC_2:LOC,high,claude,Quai 1 Sud = direction Saint-Rémy
+E 0835/07/1,RATP:LiftEquipment:138053-SY-ASC-ASC_1:LOC,high,claude,Quai 2 Nord = direction CDG
+E 0836/07/1,RATP:LiftEquipment:138053-SY-ASC-ASC_3:LOC,medium,claude,Souterrain = couloir d'échange
+E 1868/04/01,RATP:LiftEquipment:138035-SY-ASC-ASC_1:LOC,high,claude,Quai 1 Sud = direction Saint-Rémy
+E 1869/04/01,RATP:LiftEquipment:138035-SY-ASC-ASC_2:LOC,high,claude,Quai 2 Nord = direction CDG
+E 1981/07/1,RATP:LiftEquipment:136043-SY-ASC-ASC_1:LOC,medium,claude,"Salle d'échange ouest, par élimination"
+E 1982/07/1,RATP:LiftEquipment:136043-SY-ASC-ASC_2:LOC,high,claude,Quais 2-4
+E-0117/08,RATP:LiftEquipment:138073-SY-ASC-ASC_1:LOC,high,claude,Direction Saint-Rémy
+E-0118/08,RATP:LiftEquipment:138073-SY-ASC-ASC_2:LOC,high,claude,Direction Paris (Aulnay)
+E/1098/01-1/1 AQ - C,RATP:LiftEquipment:136037-SY-ASC-ASC_1:LOC,high,claude,"Seul ascenseur, quai central"
+E0032/08/1,RATP:LiftEquipment:146029-SY-ASC-ASC02:LOC,medium,claude,Quai 2 Paris
+E0033/08/1,RATP:LiftEquipment:146029-SY-ASC-ASC01:LOC,medium,claude,Quai 1 Chessy
+E0036/08/1,RATP:LiftEquipment:146029-SY-ASC-ASC03:LOC,high,claude,"Rue du Bois Galon = sortie 3, côté Chessy"
+E0158/07/01,RATP:LiftEquipment:138051-SY-ASC-ASC_1:LOC,high,claude,Quai 1 Sud = direction Saint-Rémy
+E0159/07/01,RATP:LiftEquipment:138051-SY-ASC-ASC_2:LOC,high,claude,Quai 2 Nord = direction CDG
+E1862/04/01,RATP:LiftEquipment:148043-SY-ASC-ASC01:LOC,high,claude,Quai Sud = direction Robinson
+E1863/04/01,RATP:LiftEquipment:148043-SY-ASC-ASC02:LOC,high,claude,Quai Nord = direction Mitry/CDG
+E1977/07/1,RATP:LiftEquipment:137037-SY-ASC-ASC02:LOC,high,claude,"Quai 2 Saint-Germain, sortie avenue Victor Hugo"
+E1978/07/1,RATP:LiftEquipment:137037-SY-ASC-ASC03:LOC,high,claude,Quai 1 direction Paris/Marne-la-Vallée
+EMI ASC_00001,RATP:LiftEquipment:118057-SY-ASC-ASC_1:LOC,high,claude,Surface - salle d'échange
+EMI ASC_00002,RATP:LiftEquipment:118057-SY-ASC-ASC_2:LOC,high,claude,"Quai M14 nord (Saint-Lazare, prolongé Saint-Denis)"
+EMI ASC_00003,RATP:LiftEquipment:118057-SY-ASC-ASC_3:LOC,medium,claude,"Quai M14 sud, par élimination"
+EO249/08/1,RATP:LiftEquipment:138059-SY-ASC-ASC01:LOC,medium,claude,Quai 1 Saint-Rémy (deux codes Dispotrains pour un ascenseur IDFM)
+EO251/08/1,RATP:LiftEquipment:138059-SY-ASC-ASC02:LOC,medium,claude,Quai 2 Paris (deux codes Dispotrains pour un ascenseur IDFM)
+FONTPBS1,RATP:LiftEquipment:148045-SY-ASC-ASC_1:LOC,high,claude,Quai 1 Sud = direction Robinson
+FONTPBS2,RATP:LiftEquipment:148045-SY-ASC-ASC_2:LOC,high,claude,Quai 2 Nord = direction CDG
+FRANCELIFT Ref E 2277/04,RATP:LiftEquipment:146033-SY-ASC-ASC_1:LOC,high,claude,Quai 1 Est = direction Marne-la-Vallée
+FRANCELIFT Ref E 2278/04,RATP:LiftEquipment:146033-SY-ASC-ASC_2:LOC,high,claude,Quai 2 Ouest = direction Paris
+LAZ ASC_00001,RATP:LiftEquipment:118045-SY-ASC-ASC02:LOC,high,claude,"Quai M14 sud (Olympiades, prolongé Orly)"
+LAZ ASC_00002,RATP:LiftEquipment:118045-SY-ASC-ASC01:LOC,medium,claude,"Quai M14 terminus nord à l'époque, prolongé Saint-Denis"
+LAZ ASC_00003,RATP:LiftEquipment:118045-SY-ASC-ASC03:LOC,high,claude,Sortie Cour de Rome
+LMPGAS1,RATP:LiftEquipment:110047-SY-ASC-ASC_1:LOC,high,claude,Quai direction Étoile
+LMPGAS2,RATP:LiftEquipment:110047-SY-ASC-ASC_2:LOC,medium,claude,"Quai direction Nation, par élimination"
+MAD ASC_00001,RATP:LiftEquipment:118047-SY-ASC-ASC_1:LOC,medium,claude,Surface = sortie 1 place de la Madeleine
+MAD ASC_00002,RATP:LiftEquipment:118047-SY-ASC-ASC_2:LOC,medium,claude,Salle d'échange vers M14
+MAD ASC_00003,RATP:LiftEquipment:118047-SY-ASC-ASC_3:LOC,high,claude,"Quai M14 sud (Olympiades, prolongé Orly)"
+MAD ASC_00004,RATP:LiftEquipment:118047-SY-ASC-ASC_4:LOC,high,claude,"Quai M14 nord (Saint-Lazare, prolongé Saint-Denis)"
+MPR3,RATP:LiftEquipment:108097-SY-ASC-ASC03:LOC,medium,claude,Voirie - salle d'échange
+NAP PBS5 (Sud),RATP:LiftEquipment:137031-SY-ASC-PBS3:LOC,medium,claude,Quai voie 2C Cergy/Poissy
+NAP PBS6 (Nord),RATP:LiftEquipment:137031-SY-ASC-ASC02:LOC,medium,claude,Quais voie 1 et 1C
+OLY ASC_0001,RATP:LiftEquipment:118061-SY-ASC-ASC01:LOC,high,claude,Surface = sortie 3
+OLY ASC_0002,RATP:LiftEquipment:118061-SY-ASC-ASC02:LOC,high,claude,"Quai M14 nord (Saint-Lazare, prolongé Saint-Denis)"
+OLY ASC_0003,RATP:LiftEquipment:118061-SY-ASC-ASC03:LOC,medium,claude,"Quai terminus à l'époque, prolongé Orly"
+PBS 1,RATP:LiftEquipment:138037-SY-ASC-ASC01:LOC,high,claude,Quai 1 Sud = direction Massy/Saint-Rémy
+PBS 1 (FRANCELIFT) N°E 1929/06/01,RATP:LiftEquipment:136039-SY-ASC-ASC_1:LOC,high,claude,Quai 1 Est = direction Boissy
+PBS 2,RATP:LiftEquipment:138037-SY-ASC-ASC02:LOC,high,claude,Quai 2 Nord = direction CDG
+PBS 2 (FRANCELIFT) N°E 1930/06/01,RATP:LiftEquipment:136039-SY-ASC-ASC_2:LOC,high,claude,Quai 2 Ouest = direction Saint-Germain
+PBS1 FRANCELIFT ref E2939/04/01,RATP:LiftEquipment:146031-SY-ASC-ASC_1:LOC,high,claude,Quai 1 Est = direction Marne-la-Vallée
+PBS2,RATP:LiftEquipment:138049-SY-ASC-ASC_2:LOC,high,claude,Quai 2 Roissy = direction CDG
+PBS2 FRANCELIFT ref E2940/04/01,RATP:LiftEquipment:146031-SY-ASC-ASC_2:LOC,high,claude,Quai 2 Ouest = direction Paris
+PBS3 (FRANCELIFT N°E 3057/04),RATP:LiftEquipment:136041-SY-ASC-ASC03:LOC,medium,claude,Salle d'échange - souterrain
+PBS3 FRANCELIFT E1094 01 1,RATP:LiftEquipment:136023-SY-ASC-ASC03:LOC,high,claude,Accès Bel Air = sortie 6 avenue du Bel Air
+PESARO,RATP:LiftEquipment:137031-SY-ASC-ASC05:LOC,high,claude,Voie 2C Cergy/Poissy vers sortie 3 boulevard de Pesaro
+PMR (ETNA-FAPEL) N°8-2973/94 MC 4455,RATP:LiftEquipment:136039-SY-ASC-ASC_2_(PMR)_Appeler_la_gare:LOC,medium,claude,Hall - couloir
+PMR 1 AQ-ANTPMR1,RATP:LiftEquipment:138047-SY-ASC-ASC_1:LOC,high,claude,Quai 1 Sud = direction Saint-Rémy
+PMR 1 AQ-BURYV1,RATP:LiftEquipment:138067-SY-ASC-ASC_1:LOC,medium,claude,Quai 1 Sud = direction Saint-Rémy
+PMR 1 AQ-CUNPMR1,RATP:LiftEquipment:138031-SY-ASC-ASC_1:LOC,high,claude,Quai 1 Sud = direction Saint-Rémy
+PMR 1 AQ-DEFESP1,RATP:LiftEquipment:101079-SY-ASC-PBS_1:LOC,high,claude,"Seul ascenseur, quai M1"
+PMR 1 AQ-DENPMR1,RATP:LiftEquipment:138029-SY-ASC-ASC_1:LOC,high,claude,Quai 1 Sud = direction Robinson/Saint-Rémy
+PMR 1 AQ-GEN1,RATP:LiftEquipment:138033-SY-ASC-ASC_2:LOC,high,claude,Quai 1 Sud = direction Massy
+PMR 1 AQ-JVLPMR1,RATP:LiftEquipment:136031-SY-ASC-ASC_1:LOC,high,claude,Quai 1 Est = direction Boissy
+PMR 1 AQ-LAHAQ1,RATP:LiftEquipment:138069-SY-ASC-ASC_1:LOC,high,claude,Quai 1 Sud = direction Saint-Rémy
+PMR 1 AQ-NCHPMR1,RATP:LiftEquipment:146039-SY-ASC-ASC_1:LOC,high,claude,Quai 1 Est = direction Marne-la-Vallée
+PMR 1 AQ-NSLPMR1,RATP:LiftEquipment:146041-SY-ASC-ASC_1:LOC,high,claude,Quai 1 Est = direction Marne-la-Vallée
+PMR 1 AQ-SRSPMR1,RATP:LiftEquipment:146051-SY-ASC-ASC_1:LOC,high,claude,Quai 1 Est = direction Marne-la-Vallée
+PMR 2 AQ-ANTPMR2,RATP:LiftEquipment:138047-SY-ASC-ASC_2:LOC,high,claude,Quai 2 Nord = direction CDG
+PMR 2 AQ-BURYV2,RATP:LiftEquipment:138067-SY-ASC-ASC_2:LOC,medium,claude,"Quai 2 Nord, par élimination"
+PMR 2 AQ-CUNPMR2,RATP:LiftEquipment:138031-SY-ASC-ASC_2:LOC,high,claude,Quai 2 Nord = direction CDG
+PMR 2 AQ-DENPMR2,RATP:LiftEquipment:138029-SY-ASC-ASC_2:LOC,high,claude,Quai 2 Nord = direction CDG
+PMR 2 AQ-GEN2,RATP:LiftEquipment:138033-SY-ASC-ASC_1:LOC,high,claude,Quai 2 Nord = direction CDG
+PMR 2 AQ-JVLPMR2,RATP:LiftEquipment:136031-SY-ASC-ASC_2:LOC,high,claude,Quai 2 Ouest = direction Paris
+PMR 2 AQ-LAHAQ2,RATP:LiftEquipment:138069-SY-ASC-ASC_2:LOC,high,claude,Quai 2 Nord = direction CDG
+PMR 2 AQ-NCHPMR2,RATP:LiftEquipment:146039-SY-ASC-ASC_2:LOC,high,claude,Quai 2 Ouest = direction Paris
+PMR 2 AQ-NSLPMR2,RATP:LiftEquipment:146041-SY-ASC-ASC_2:LOC,high,claude,Quai 2 Ouest = direction Paris
+PMR 2 AQ-SRSPMR2,RATP:LiftEquipment:146051-SY-ASC-ASC_2:LOC,high,claude,Quai 2 Ouest = direction Paris
+PMR 3 AQ-SMCPMR3,RATP:LiftEquipment:136033-SY-ASC-ASC_3:LOC,high,claude,Quai 1 Est = direction Boissy
+PMR 3 AQ-VINPMR3,RATP:LiftEquipment:136025-SY-ASC-PBS01:LOC,high,claude,Quai 1 Est = direction Marne-la-Vallée/Boissy
+PMR 4 AQ-SMCPMR4,RATP:LiftEquipment:136033-SY-ASC-ASC_4:LOC,high,claude,Quai 2 Ouest = direction Paris
+PMR 4 AQ-VINPMR4,RATP:LiftEquipment:136025-SY-ASC-PBS02:LOC,high,claude,Quai 2 Ouest = direction Paris
+PMR 6 AQ-DEFPMR6,RATP:LiftEquipment:137029-SY-ASC-ASC06:LOC,medium,claude,Gare routière
+PMR1 AQ-BOLR,RATP:LiftEquipment:138041-SY-ASC-ASC_1:LOC,medium,claude,Quai 1 Sud = direction Saint-Rémy
+PMR1 AQ-SDUN1,RATP:LiftEquipment:114083-SY-ASC-ASC_1:LOC,medium,claude,Quai d'arrivée = direction Saint-Denis Université
+PMR2,RATP:LiftEquipment:108097-SY-ASC-ASC02:LOC,high,claude,Quai direction Balard
+PMR2 AQ-SDUN2,RATP:LiftEquipment:114083-SY-ASC-ASC_2:LOC,high,claude,Quai de départ direction Châtillon
+PMR3 AQ-BOLR,RATP:LiftEquipment:138041-SY-ASC-ASC_3:LOC,medium,claude,Quai 2 bis Nord = direction CDG
+PMR4 AQ-DEFPMR4,RATP:LiftEquipment:137029-SY-ASC-ASC04:LOC,medium,claude,Vers métro ligne 1
+PV_PBS 1,RATP:LiftEquipment:138059-SY-ASC-ASC01:LOC,medium,claude,Quai 1 Sud (deux codes Dispotrains pour un ascenseur IDFM)
+PV_PBS 2,RATP:LiftEquipment:138059-SY-ASC-ASC02:LOC,medium,claude,Quai 2 Nord (deux codes Dispotrains pour un ascenseur IDFM)
+PYR ASC_00001,RATP:LiftEquipment:118049-SY-ASC-ASC01:LOC,medium,claude,Vers sorties 1 et 2
+PYR ASC_00002,RATP:LiftEquipment:118049-SY-ASC-ASC02:LOC,high,claude,"Quai M14 nord (Saint-Lazare, prolongé Saint-Denis)"
+PYR ASC_00003,RATP:LiftEquipment:118049-SY-ASC-ASC03:LOC,high,claude,"Quai M14 sud (Olympiades, prolongé Orly)"
+TORCY PMR3 FRANCELIFTE22,RATP:LiftEquipment:146045-SY-ASC-ASC03:LOC,medium,claude,"Voirie - couloir, sortie rue Léon Blum"
