@@ -135,10 +135,15 @@ export function PlanScreen() {
 		if (!from || !to || !at || isPast(at)) return rerender();
 		void navigate({
 			to: "/routes",
-			search:
-				mode === "departAt"
-					? { from: from.id, to: to.id, departAt: at.toISOString() }
-					: { from: from.id, to: to.id, arriveBy: at.toISOString() },
+			search: {
+				from: from.id,
+				fromName: from.name,
+				to: to.id,
+				toName: to.name,
+				...(mode === "departAt"
+					? { departAt: at.toISOString() }
+					: { arriveBy: at.toISOString() }),
+			},
 		});
 	};
 
