@@ -3,6 +3,27 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import app from "./index";
 import type { Place } from "./prim";
 
+// Fixed line data, so the tests do not change when the script regenerates the file.
+vi.mock("./station-lines.json", () => ({
+	default: {
+		lines: {
+			"IDFM:C01372": {
+				mode: "metro",
+				code: "2",
+				color: "#0055c8",
+				textColor: "#ffffff",
+			},
+			"IDFM:C01374": {
+				mode: "metro",
+				code: "4",
+				color: "#a0006e",
+				textColor: "#ffffff",
+			},
+		},
+		stations: { "71426": ["IDFM:C01372", "IDFM:C01374"] },
+	},
+}));
+
 describe("GET /health", () => {
 	it("returns 200 with status ok", async () => {
 		const res = await app.request("/health");
@@ -157,7 +178,8 @@ describe("elevator routes", () => {
 	});
 
 	it("GET /elevators gives no lines to a station missing from the IDFM line data", async () => {
-		stubRows([row({ station_id: "unknown-station" })]);
+		// "constructor" also checks that Object.prototype keys are not read as stations.
+		stubRows([row({ station_id: "constructor" })]);
 
 		const res = await app.request("/elevators");
 		const { elevators } = (await res.json()) as {

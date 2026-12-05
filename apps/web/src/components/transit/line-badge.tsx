@@ -22,7 +22,7 @@ export function LineBadge({ line }: { line: Line }) {
 				className="text-foreground inline-flex h-5 min-w-7 shrink-0 items-center justify-center border-y-[3px] px-1 text-[11px] font-bold"
 				style={{ borderColor: line.color }}
 			>
-				{line.code.toUpperCase()}
+				{line.code}
 			</span>
 		);
 	}

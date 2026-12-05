@@ -135,12 +135,15 @@ function warmUpStyle(map: maplibregl.Map) {
 	}
 }
 
-function centerOnUser(map: { current?: maplibregl.Map }, onError?: () => void) {
+// getMap answers undefined when the map is gone or the user moved on.
+function centerOnUser(
+	getMap: () => maplibregl.Map | undefined,
+	onError?: () => void,
+) {
 	if (!navigator.geolocation) return onError?.();
 	navigator.geolocation.getCurrentPosition(
-		// The map may be gone by the time the browser answers.
 		({ coords }) =>
-			map.current?.flyTo({
+			getMap()?.flyTo({
 				center: [coords.longitude, coords.latitude],
 				zoom: LABELS_MIN_ZOOM,
 			}),
@@ -161,17 +164,23 @@ function MapMarker({
 	zIndex: number;
 	children: ReactNode;
 }) {
-	const [element] = useState(() => document.createElement("div"));
-	element.style.zIndex = String(zIndex);
+	// One marker for the component's life: a refetch moves it, never rebuilds it.
+	const [marker] = useState(
+		() => new maplibregl.Marker({ element: document.createElement("div") }),
+	);
+	const [lng, lat] = position;
+	// Declared first: the marker needs a position before addTo.
 	useEffect(() => {
-		const marker = new maplibregl.Marker({ element })
-			.setLngLat(position)
-			.addTo(map);
+		marker.setLngLat([lng, lat]);
+	}, [marker, lng, lat]);
+	useEffect(() => {
+		marker.addTo(map);
 		return () => {
 			marker.remove();
 		};
-	}, [map, element, position]);
-	return createPortal(children, element);
+	}, [marker, map]);
+	marker.getElement().style.zIndex = String(zIndex);
+	return createPortal(children, marker.getElement());
 }
 
 function StationPin({
@@ -284,10 +293,18 @@ function StationPanel({
 							<span className="block text-[15px] leading-5 font-medium">
 								{elevator.direction || elevator.situation || "Elevator"}
 							</span>
+							{/* Tells apart elevators that share a direction. */}
+							{elevator.direction && elevator.situation && (
+								<span className="text-caption text-muted-foreground line-clamp-2">
+									{elevator.situation}
+								</span>
+							)}
 							<span
 								className={cn(
-									"text-caption block",
-									ELEVATOR_STATES[elevator.state].text,
+									"text-caption block font-medium",
+									elevator.state === "out_of_service"
+										? "text-danger"
+										: "text-muted-foreground",
 								)}
 							>
 								{ELEVATOR_STATES[elevator.state].label}
@@ -305,6 +322,8 @@ export function ExploreScreen() {
 	// The live map for async callbacks: undefined once the map is removed.
 	const mapRef = useRef<maplibregl.Map>(undefined);
 	const lastPin = useRef<HTMLButtonElement>(null);
+	// Set once the user pans or picks a station: a late location answer is then ignored.
+	const movedOn = useRef(false);
 	const [map, setMap] = useState<maplibregl.Map>();
 	const [selectedId, setSelectedId] = useState<string>();
 	const { data, isPending, isError } = useQuery(elevatorsQueryOptions);
@@ -313,6 +332,8 @@ export function ExploreScreen() {
 		[data?.elevators],
 	);
 	const selected = stations.find((station) => station.id === selectedId);
+	// A refetch can drop the open station.
+	if (selectedId && data && !selected) setSelectedId(undefined);
 
 	useEffect(() => {
 		const element = container.current;
@@ -324,9 +345,23 @@ export function ExploreScreen() {
 			zoom: LABELS_MIN_ZOOM,
 			dragRotate: false,
 			pitchWithRotate: false,
-			attributionControl: { compact: true },
+			touchPitch: false,
+			maxPitch: 0,
+			attributionControl: false,
 		});
+		// Bottom left, so it never runs under the locate button.
+		instance.addControl(
+			new maplibregl.AttributionControl({
+				compact: true,
+				customAttribution: "Île-de-France Mobilités",
+			}),
+			"bottom-left",
+		);
 		instance.touchZoomRotate.disableRotation();
+		instance.keyboard.disableRotation();
+		instance.on("movestart", (event) => {
+			if (event.originalEvent) movedOn.current = true;
+		});
 		instance.on("load", () => warmUpStyle(instance));
 		const showLabels = () => {
 			element.setAttribute(
@@ -339,7 +374,7 @@ export function ExploreScreen() {
 		mapRef.current = instance;
 		setMap(instance);
 		// Stays on Châtelet when location is refused or unavailable.
-		centerOnUser(mapRef);
+		centerOnUser(() => (movedOn.current ? undefined : mapRef.current));
 		return () => {
 			mapRef.current = undefined;
 			instance.remove();
@@ -396,11 +431,13 @@ export function ExploreScreen() {
 					<button
 						type="button"
 						aria-label="Center on my location"
-						onClick={() =>
-							centerOnUser(mapRef, () =>
-								toast.error("Your location is unavailable."),
-							)
-						}
+						onClick={() => {
+							movedOn.current = false;
+							centerOnUser(
+								() => (movedOn.current ? undefined : mapRef.current),
+								() => toast.error("Your location is unavailable."),
+							);
+						}}
 						className="pressable ui-raised text-foreground hover:bg-secondary absolute right-3 bottom-[66px] z-20 flex size-12 items-center justify-center rounded-full"
 					>
 						<CrosshairIcon aria-hidden className="size-[18px]" />
@@ -410,7 +447,7 @@ export function ExploreScreen() {
 				{/* The sheet covers the bottom 24 px of the map: lift the attribution above it. */}
 				<div
 					ref={container}
-					className="group/map [&_.maplibregl-ctrl-bottom-right]:mb-6"
+					className="group/map [&_.maplibregl-ctrl-bottom-left]:mb-6 [&_.maplibregl-ctrl-bottom-left]:max-w-[calc(100%-76px)]"
 				/>
 			</div>
 
@@ -427,6 +464,7 @@ export function ExploreScreen() {
 							selected={station.id === selectedId}
 							onOpen={(pin) => {
 								lastPin.current = pin;
+								movedOn.current = true;
 								setSelectedId(station.id);
 								// Keeps the pin in view once the panel makes the map shorter.
 								map.easeTo({ center: station.position });

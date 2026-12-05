@@ -77,7 +77,11 @@ const stationLines = stationLinesJson as {
 };
 
 const linesOf = (stationId: string): Line[] =>
-	(stationLines.stations[stationId] ?? []).flatMap((id) => {
+	// hasOwn: a stationId like "constructor" must not reach Object.prototype.
+	(Object.hasOwn(stationLines.stations, stationId)
+		? (stationLines.stations[stationId] ?? [])
+		: []
+	).flatMap((id) => {
 		const line = stationLines.lines[id];
 		return line ? [{ id, ...line }] : [];
 	});
