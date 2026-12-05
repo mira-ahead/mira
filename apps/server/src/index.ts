@@ -13,6 +13,7 @@ import { logger } from "hono/logger";
 import { isClickHouseReachable } from "./clickhouse";
 import { ENV } from "./env.server";
 import { flushTraces } from "./langfuse";
+import { searchPlaces } from "./prim";
 
 const mistral = createMistral({
 	apiKey: ENV.MISTRAL_API_KEY,
@@ -33,6 +34,16 @@ const app = new Hono()
 			? c.json({ status: "ok" }, 200)
 			: c.json({ status: "error" }, 503),
 	)
+	.get("/places", async (c) => {
+		const q = (c.req.query("q") ?? "").trim();
+		if (q.length < 2) {
+			return c.json({ error: "query_too_short" }, 400);
+		}
+		if (!ENV.PRIM_API_KEY) {
+			return c.json({ error: "places_unavailable" }, 503);
+		}
+		return c.json({ places: await searchPlaces(q, ENV.PRIM_API_KEY) }, 200);
+	})
 	.post("/ai", async (c) => {
 		const body = await c.req.json();
 		const uiMessages = body.messages || [];
