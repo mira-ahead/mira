@@ -7,7 +7,7 @@
 | `scratch.dispotrains_daily_2008` | Un statut par ascenseur et par jour | 2008-01-02 → 2012-09-15 | 497 k | 473 |
 | `scratch.dispotrains_statuses` | Relevés horodatés Dispotrains | 2013-01-16 → 2026-11-24 | 23,5 M | 1 913 |
 | `scratch.dispotrains_stations` | Référentiel gares et ascenseurs (JSON) | instantané 2026 | 311 gares | 1 002 |
-| `default.lift_status_raw` | Export IDFM brut (JSON), cron `ingest` | 2026-11-23 → 2026-11-25 | 4 982 | 999 |
+| `default.lift_status_raw` | Export IDFM brut (JSON), script de collecte puis cron `ingest` | 2026-11-23 → 2026-12-05 après import | 4 982 avant import, 21 980 après | 1 000 |
 
 Aucun fichier source ni script de chargement des tables `scratch.*` n'existe dans le dépôt.
 
@@ -63,7 +63,22 @@ Périodes exploitables pour une série continue : 2014 à 2018, 2021 à 2022, 20
 
 ### IDFM
 
-5 collectes entre le 2026-11-23 10:47 et le 2026-11-25 00:44. Au 2026-12-05, toujours aucune ligne après le 25/11 dans cette instance, alors que MIRA-20 (cron `ingest`, 3 collectes par jour) est terminé. Soit le cron ne tourne pas, soit il écrit ailleurs : à vérifier en priorité, l'objectif du projet est une collecte sans trou.
+Deux sources alimentent `lift_status_raw` :
+
+| Source | Relevés | Format du `payload` |
+|---|---|---|
+| Script de collecte, dépôt privé `eliott-colin/data-scrapping-idfm`, dossier `data/raw` | 20 relevés du 2026-11-23 10:47 au 2026-12-05 02:06 UTC, 986 à 1 000 ascenseurs chacun | JSON compact, accents en clair |
+| Cron `ingest` (MIRA-20) | 2026-11-24 23:30 et 2026-11-25 00:44, des essais | JSON avec espaces, accents échappés (`\u00e9`) |
+
+Les deux formats se lisent de la même façon avec `JSONExtract*`.
+
+`scripts/import-idfm-history.py <dossier data/raw> [--dry-run]` importe les relevés du script qui manquent, avec les identifiants de `apps/ingest/.env`. Il saute tout relevé dont le `fetched_at` (à la seconde) est déjà en base : les 3 premiers y étaient déjà.
+
+Cadence du script : 1 à 2 relevés par jour à heures variables (souvent vers 2 h et 18 h UTC), aucun le 2026-12-01. L'objectif de 3 collectes par jour n'est pas tenu sur cette période.
+
+Jusqu'au 2026-12-05, la collecte tournait dans GitHub Actions, sur le dépôt `data-scrapping-idfm`, qui enregistrait chaque relevé en JSON. Elle passe au cron `ingest` sur Cloudflare (MIRA-20), qui écrit directement dans `lift_status_raw`. Les deux lignes du cron des 24 et 25/11 sont des essais.
+
+**La nuit fausse les statuts.** Vers 2 h UTC, environ 33 % des ascenseurs sont `notavailable` avec `liftreason = liftFailure`, contre 5 à 7 % en journée (relevés du 26/11 : 327 la nuit, 52 à 18 h 40). Il s'agit très probablement de la fermeture nocturne des stations, pas de pannes (hypothèse). La série horaire de MIRA-28 doit en tenir compte.
 
 Dispotrains et IDFM se recouvrent les 23 et 24 novembre 2026 : fenêtre utile pour valider la correspondance des statuts.
 
