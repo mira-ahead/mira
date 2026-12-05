@@ -27,20 +27,40 @@ const dayFormat = new Intl.DateTimeFormat("en-GB", {
 	day: "numeric",
 	month: "short",
 });
-// en-CA formats a Paris date as YYYY-MM-DD, which Date.parse reads as UTC midnight.
-const dateKey = new Intl.DateTimeFormat("en-CA", PARIS);
+const dayParts = new Intl.DateTimeFormat("en-GB", {
+	...PARIS,
+	year: "numeric",
+	month: "numeric",
+	day: "numeric",
+});
+// Same limit as the server: past it, the state becomes no_recent_data.
+const STALE_AFTER_MS = 24 * 60 * 60 * 1000;
 
-function reportedAtLabel(reportedAt: string) {
-	const date = new Date(reportedAt);
+// The Paris calendar day of a date, as UTC midnight, so days subtract exactly.
+function parisDay(date: Date) {
+	const parts = dayParts.formatToParts(date);
+	const part = (type: Intl.DateTimeFormatPartTypes) =>
+		Number(parts.find((p) => p.type === type)?.value);
+	return Date.UTC(part("year"), part("month") - 1, part("day"));
+}
+
+// "at 13:56", "yesterday at 23:40" or "on Thu 3 Dec at 9:35", in Paris time.
+function whenLabel(iso: string) {
+	const date = new Date(iso);
 	const time = timeFormat.format(date);
-	const daysAgo =
-		(Date.parse(dateKey.format(new Date())) -
-			Date.parse(dateKey.format(date))) /
-		86_400_000;
-	// An older report gets its day, so "No recent data" never reads like a fresh time.
-	if (daysAgo === 0) return `Reported at ${time}`;
-	if (daysAgo === 1) return `Reported yesterday at ${time}`;
-	return `Reported on ${dayFormat.format(date)} at ${time}`;
+	const daysAgo = (parisDay(new Date()) - parisDay(date)) / 86_400_000;
+	if (daysAgo === 0) return `at ${time}`;
+	if (daysAgo === 1) return `yesterday at ${time}`;
+	return `on ${dayFormat.format(date)} at ${time}`;
+}
+
+function reportLine({ state, reportedAt }: Elevator) {
+	const when = whenLabel(reportedAt);
+	// no_recent_data on a fresh reading means IDFM sent no usable status, not a missing report.
+	const fresh = Date.now() - Date.parse(reportedAt) <= STALE_AFTER_MS;
+	return state === "no_recent_data" && fresh
+		? `Île-de-France Mobilités gave no status ${when}`
+		: `Reported ${when} · Île-de-France Mobilités`;
 }
 
 export function ForecastScreen({ elevatorId }: { elevatorId: string }) {
@@ -48,6 +68,7 @@ export function ForecastScreen({ elevatorId }: { elevatorId: string }) {
 		data: elevator,
 		isPending,
 		isError,
+		isFetching,
 		refetch,
 	} = useQuery(elevatorQueryOptions(elevatorId));
 	const notFound = elevator === null;
@@ -72,7 +93,11 @@ export function ForecastScreen({ elevatorId }: { elevatorId: string }) {
 					<p role="alert" className="text-caption text-danger">
 						We couldn't load this elevator.
 					</p>
-					<Button variant="outline" onClick={() => refetch()}>
+					<Button
+						variant="outline"
+						disabled={isFetching}
+						onClick={() => refetch()}
+					>
 						Try again
 					</Button>
 				</div>
@@ -118,10 +143,7 @@ function ElevatorDetails({ elevator }: { elevator: Elevator }) {
 					{state.label}
 				</p>
 				<p className="text-caption text-muted-foreground tabular mt-1">
-					<time dateTime={elevator.reportedAt}>
-						{reportedAtLabel(elevator.reportedAt)}
-					</time>{" "}
-					· Île-de-France Mobilités
+					<time dateTime={elevator.reportedAt}>{reportLine(elevator)}</time>
 				</p>
 				{/* A stale report keeps its old reason, which would read as a current breakdown. */}
 				{elevator.state === "out_of_service" && elevator.reason && (
@@ -147,7 +169,7 @@ function ElevatorDetails({ elevator }: { elevator: Elevator }) {
 
 function ForecastSkeleton() {
 	return (
-		<div aria-busy>
+		<div role="status" aria-busy>
 			<span className="sr-only">Loading the elevator</span>
 			<div className="rounded-panel ui-card mx-4 grid gap-2 px-4 py-4">
 				<Skeleton className="h-4 w-24" />
