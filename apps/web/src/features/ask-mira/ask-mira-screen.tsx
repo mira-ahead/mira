@@ -9,7 +9,6 @@ import {
 } from "@mira/ui/components/message-scroller";
 import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react";
 
-import { MiraAvatar } from "@/components/brand/mira-avatar";
 import { ScreenHeader } from "@/components/shell/screen-header";
 import { useApiStatus } from "./api/get-api-status";
 import { CHAT_STATUS } from "./chat-status";
@@ -20,10 +19,8 @@ import {
 	TypingIndicator,
 	UserMessage,
 } from "./components/chat-messages";
-import { ConnectionStatus } from "./components/connection-status";
+import { ChatSuggestions } from "./components/chat-suggestions";
 import { messageText, useMiraChat } from "./hooks/use-mira-chat";
-
-const WELCOME = "Hi, I'm Mira. Ask me anything about getting around Paris.";
 
 export function AskMiraScreen() {
 	const chat = useMiraChat();
@@ -45,9 +42,7 @@ export function AskMiraScreen() {
 	return (
 		<div className="flex min-h-0 flex-1 flex-col">
 			<ScreenHeader
-				leading={<MiraAvatar className="size-9" />}
-				title="Mira"
-				subtitle={<ConnectionStatus status={apiStatus} />}
+				title="Ask Mira"
 				actions={
 					chat.messages.length > 0 && (
 						<Button
@@ -68,11 +63,13 @@ export function AskMiraScreen() {
 						<MessageScrollerContent
 							aria-label="Conversation with Mira"
 							aria-live="off"
-							className="gap-6 px-5 py-5"
+							className="gap-5 px-5 pt-4 pb-5"
 						>
-							<MessageScrollerItem>
-								<AssistantMessage withAvatar>{WELCOME}</AssistantMessage>
-							</MessageScrollerItem>
+							{chat.messages.length === 0 && (
+								<MessageScrollerItem>
+									<ChatSuggestions onPick={(text) => void chat.send(text)} />
+								</MessageScrollerItem>
+							)}
 
 							{chat.messages.map((message) => {
 								const text = messageText(message);
@@ -123,16 +120,13 @@ export function AskMiraScreen() {
 				{announcement}
 			</p>
 
-			<div className="shrink-0 px-4 pt-2 pb-3">
+			<div className="shrink-0 px-4 pt-1 pb-3">
 				<ChatComposer
 					isBusy={chat.isBusy}
-					placeholder="Ask Mira anything"
+					placeholder="Ask Mira anything…"
 					onSend={(text) => void chat.send(text)}
 					onStop={() => void chat.stop()}
 				/>
-				<p className="text-caption text-muted-foreground mt-2 text-center">
-					Mira can make mistakes.
-				</p>
 			</div>
 		</div>
 	);

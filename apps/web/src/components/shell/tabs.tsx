@@ -1,6 +1,10 @@
 import { cn } from "@mira/ui/lib/utils";
-import { CalendarDotsIcon, GlobeIcon, type Icon } from "@phosphor-icons/react";
-import { Link } from "@tanstack/react-router";
+import {
+	CalendarBlankIcon,
+	type Icon,
+	MapTrifoldIcon,
+} from "@phosphor-icons/react";
+import { Link, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
 import { MiraAvatar } from "@/components/brand/mira-avatar";
@@ -24,45 +28,69 @@ const glyph =
 	);
 
 const TABS: readonly Tab[] = [
-	{ to: "/journeys", label: "Journeys", icon: glyph(CalendarDotsIcon) },
-	{ to: "/explore", label: "Explore", icon: glyph(GlobeIcon) },
+	{ to: "/journeys", label: "Journeys", icon: glyph(CalendarBlankIcon) },
+	{ to: "/explore", label: "Explore", icon: glyph(MapTrifoldIcon) },
 	{
 		to: "/ask",
 		label: "Ask Mira",
 		icon: ({ active, className }) => (
 			<MiraAvatar
-				className={cn(className, !active && "opacity-90 grayscale-[35%]")}
+				className={cn(
+					className,
+					"border-0",
+					active && "ring-primary ring-surface ring-2 ring-offset-1",
+				)}
 			/>
 		),
 	},
 ];
 
 export function TabBar({ className }: { className?: string }) {
+	const pathname = useRouterState({
+		select: (state) => state.location.pathname,
+	});
+	const activeIndex = Math.max(
+		0,
+		TABS.findIndex((tab) => pathname.startsWith(tab.to)),
+	);
+
 	return (
 		<nav
 			aria-label="Main"
 			className={cn(
-				"border-border shrink-0 border-t bg-[linear-gradient(180deg,#fffdf9_0%,#f8f1e8_100%)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] shadow-[inset_0_1px_0_rgb(255_255_255/0.9)]",
+				"shrink-0 px-4 pr-[max(1rem,env(safe-area-inset-right))] pb-[calc(16px+env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))]",
 				className,
 			)}
 		>
-			<ul className="mx-auto flex h-[60px] max-w-md">
-				{TABS.map((tab) => (
-					<li key={tab.to} className="flex-1">
-						<Link
-							to={tab.to}
-							className="group/tab pressable text-muted-foreground data-[status=active]:text-foreground flex h-full items-center justify-center text-[11px] font-medium focus-visible:outline-none"
-						>
-							{({ isActive }) => (
-								<span className="group-focus-visible/tab:outline-ring flex flex-col items-center gap-0.5 rounded-xl px-3 py-1 group-focus-visible/tab:outline-3 group-focus-visible/tab:outline-solid">
-									{tab.icon({ active: isActive, className: "size-[22px]" })}
-									{tab.label}
-								</span>
-							)}
-						</Link>
-					</li>
-				))}
-			</ul>
+			<div className="ui-raised shadow-float mx-auto flex max-w-[400px] items-center rounded-full p-1.5">
+				<ul className="relative flex w-full items-center">
+					<span
+						aria-hidden
+						className="bg-primary/10 pointer-events-none absolute top-1/2 left-0 z-0 h-[60px] w-1/3 rounded-full transition-transform duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+						style={{ transform: `translate3d(${activeIndex * 100}%, -50%, 0)` }}
+					/>
+					{TABS.map((tab) => (
+						<li key={tab.to} className="relative z-10 min-w-0 flex-1">
+							<Link
+								to={tab.to}
+								className="group/tab pressable text-muted-foreground data-[status=active]:text-primary flex min-h-[60px] w-full flex-col items-center justify-center gap-0.5 rounded-full px-1 text-xs leading-4 font-semibold transition-colors focus-visible:outline-none"
+							>
+								{({ isActive }) => (
+									<>
+										<span className="group-focus-visible/tab:outline-ring flex h-7 shrink-0 items-center justify-center rounded-full group-focus-visible/tab:outline-3 group-focus-visible/tab:outline-solid">
+											{tab.icon({
+												active: isActive,
+												className: tab.to === "/ask" ? "size-7" : "size-[22px]",
+											})}
+										</span>
+										<span>{tab.label}</span>
+									</>
+								)}
+							</Link>
+						</li>
+					))}
+				</ul>
+			</div>
 		</nav>
 	);
 }
