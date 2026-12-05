@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 
+import { DATE, TIME } from "@/features/plan/paris-time";
 import { PlanScreen } from "@/features/plan/plan-screen";
 
 // The plan lives in the URL, so Back from /routes finds it as it was.
@@ -14,8 +15,8 @@ export const Route = createFileRoute("/_app/plan")({
 		to: optional(z.string()),
 		toName: optional(z.string()),
 		mode: optional(z.enum(["departAt", "arriveBy"])),
-		date: optional(z.string().regex(/^\d{4}-\d\d-\d\d$/)),
-		time: optional(z.string().regex(/^\d\d:\d\d$/)),
+		date: optional(z.string().regex(DATE)),
+		time: optional(z.string().regex(TIME)),
 	}),
 	head: () => ({ meta: [{ title: "Plan a journey - Mira" }] }),
 	component: PlanScreen,

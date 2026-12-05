@@ -12,7 +12,7 @@
 		"generate-pwa-assets": "pwa-assets-generator",
 		"env:generate": "varlock codegen",
 		"deploy": "wrangler deploy",
-		"test": "TZ=Europe/London vitest run"
+		"test": "vitest run"
 	},
 	"dependencies": {
 		"@ai-sdk/react": "^4.0.174",

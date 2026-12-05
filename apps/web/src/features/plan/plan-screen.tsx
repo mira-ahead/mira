@@ -4,11 +4,11 @@ import { ToggleGroup, ToggleGroupItem } from "@mira/ui/components/toggle-group";
 import { cn } from "@mira/ui/lib/utils";
 import { ArrowsDownUpIcon, MapPinIcon } from "@phosphor-icons/react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useReducer, useRef, useState } from "react";
 
 import { ScreenHeader } from "@/components/shell/screen-header";
 import {
-	CURRENT_LOCATION,
+	currentLocation,
 	type PlaceChoice,
 	PlaceSearch,
 } from "./components/place-search";
@@ -39,9 +39,20 @@ export function PlanScreen() {
 		search.to ? null : "to",
 	);
 	const [mode, setMode] = useState(search.mode ?? "departAt");
-	const [day, setDay] = useState(search.date === tomorrow ? 1 : 0);
-	const [time, setTime] = useState(search.time ?? now.time);
-	const date = day ? tomorrow : today;
+	// A Paris date, so "Tomorrow" stays the same day across midnight. A date
+	// already gone (an old URL) falls back to today.
+	const [chosenDate, setDate] = useState(search.date);
+	const date = chosenDate && chosenDate >= today ? chosenDate : today;
+	// null until the user picks a time: it then means "now", read when "Find
+	// routes" is pressed, so a long search never leaves it in the past.
+	const [time, setTime] = useState<string | null>(search.time ?? null);
+	const [, rerender] = useReducer((n: number) => n + 1, 0);
+	// Keep the "now" shown in the time input current.
+	useEffect(() => {
+		if (time !== null) return;
+		const id = setInterval(rerender, 30_000);
+		return () => clearInterval(id);
+	}, [time]);
 
 	useEffect(() => {
 		void navigate({
@@ -54,27 +65,23 @@ export function PlanScreen() {
 				toName: to?.name,
 				mode,
 				date,
-				time,
+				time: time || undefined,
 			},
 		});
 	}, [navigate, from, to, mode, date, time]);
 
 	// Fill "Current location" only when the browser already allows it: the
 	// permission prompt waits until the user picks it in the From search.
+	const prefilled = useRef(false);
 	useEffect(() => {
-		if (search.from) return;
+		if (prefilled.current || search.from) return;
+		prefilled.current = true;
 		void navigator.permissions
 			?.query({ name: "geolocation" })
 			.then(({ state }) => {
 				if (state !== "granted") return;
 				navigator.geolocation.getCurrentPosition(({ coords }) =>
-					setFrom(
-						(current) =>
-							current ?? {
-								id: `${coords.longitude};${coords.latitude}`,
-								name: CURRENT_LOCATION,
-							},
-					),
+					setFrom((current) => current ?? currentLocation(coords)),
 				);
 			})
 			.catch(() => {});
@@ -109,14 +116,23 @@ export function PlanScreen() {
 		);
 	}
 
-	const at = parisInstant(date, time);
+	// The time input works to the minute, so the current minute is still bookable.
+	const isPast = (instant: Date) => instant.getTime() < Date.now() - 60_000;
+	const instant = () => parisInstant(date, time ?? parisNow().time);
+	const at = instant();
 	const samePlace = from && to && from.id === to.id;
-	// The time input works to the minute, so "now" is still bookable.
-	const past = time && at.getTime() < Date.now() - 60_000;
-	const ready = from && to && !samePlace && time && !past;
+	const past = at && isPast(at);
+	const ready = from && to && !samePlace && at && !past;
+	let reason = "";
+	if (samePlace) reason = "Start and destination are the same.";
+	else if (!at) reason = "Pick a time.";
+	else if (past)
+		reason = "This time has passed. Pick a later time or Tomorrow.";
 
 	const findRoutes = () => {
-		if (!from || !to) return;
+		const at = instant();
+		// The screen may have sat open since its last render: check again.
+		if (!from || !to || !at || isPast(at)) return rerender();
 		void navigate({
 			to: "/routes",
 			search:
@@ -198,15 +214,20 @@ export function PlanScreen() {
 					</ToggleGroupItem>
 				</ToggleGroup>
 				<div className="flex gap-2">
-					{["Today", "Tomorrow"].map((label, offset) => (
+					{(
+						[
+							["Today", today],
+							["Tomorrow", tomorrow],
+						] as const
+					).map(([label, day]) => (
 						<button
 							key={label}
 							type="button"
-							aria-pressed={day === offset}
-							onClick={() => setDay(offset)}
+							aria-pressed={date === day}
+							onClick={() => setDate(day)}
 							className={cn(
 								"text-caption h-12 flex-1 rounded-full border font-semibold",
-								day === offset ? "ui-dark" : "btn-outline",
+								date === day ? "ui-dark" : "btn-outline",
 							)}
 						>
 							{label}
@@ -217,7 +238,7 @@ export function PlanScreen() {
 						<input
 							type="time"
 							required
-							value={time}
+							value={time ?? now.time}
 							onChange={(event) => setTime(event.target.value)}
 							className="text-body tabular min-w-0 flex-1 bg-transparent font-semibold outline-none"
 						/>
@@ -248,12 +269,8 @@ export function PlanScreen() {
 				>
 					Find routes
 				</Button>
-				{(samePlace || past) && (
-					<p className="text-caption text-danger mt-2 text-center">
-						{samePlace
-							? "Start and destination are the same."
-							: "This time has passed. Pick a later time or Tomorrow."}
-					</p>
+				{reason && (
+					<p className="text-caption text-danger mt-2 text-center">{reason}</p>
 				)}
 			</div>
 		</div>

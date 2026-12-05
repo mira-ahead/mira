@@ -17,6 +17,15 @@ export type PlaceChoice = { id: string; name: string };
 
 export const CURRENT_LOCATION = "Current location";
 
+/** Navitia takes "lon;lat" as a place id: 5 decimals is about a metre. */
+export const currentLocation = ({
+	longitude,
+	latitude,
+}: GeolocationCoordinates): PlaceChoice => ({
+	id: `${longitude.toFixed(5)};${latitude.toFixed(5)}`,
+	name: CURRENT_LOCATION,
+});
+
 export function PlaceSearch({
 	field,
 	onPick,
@@ -35,18 +44,19 @@ export function PlaceSearch({
 
 	// Wait for a pause in typing before asking PRIM.
 	useEffect(() => {
-		const timeout = setTimeout(() => {
-			setQ(query.trim());
-			setActive(0);
-		}, 250);
+		const timeout = setTimeout(() => setQ(query.trim()), 250);
 		return () => clearTimeout(timeout);
 	}, [query]);
 
-	const {
-		data: results = [],
-		isFetching,
-		isError,
-	} = useQuery(placesQueryOptions(q));
+	const { data, isFetching, isError } = useQuery(placesQueryOptions(q));
+	const results = data ?? [];
+
+	// A new list starts on its first option.
+	const [listShown, setListShown] = useState(data);
+	if (data !== listShown) {
+		setListShown(data);
+		setActive(0);
+	}
 	const searching = q.length >= 2;
 	const shown = searching ? results : [];
 	// The list matches what is typed, so Enter picks what you see.
@@ -60,12 +70,7 @@ export function PlaceSearch({
 		setLocating(true);
 		setLocationError("");
 		navigator.geolocation.getCurrentPosition(
-			({ coords }) =>
-				// Navitia takes "lon;lat" as a place id.
-				onPick({
-					id: `${coords.longitude};${coords.latitude}`,
-					name: CURRENT_LOCATION,
-				}),
+			({ coords }) => onPick(currentLocation(coords)),
 			(error) => {
 				setLocating(false);
 				setLocationError(
@@ -86,7 +91,7 @@ export function PlaceSearch({
 		status = `No places match “${q}”.`;
 	const count =
 		searching && settled && results.length > 0
-			? `${results.length} places found.`
+			? `${results.length} ${results.length === 1 ? "place" : "places"} found.`
 			: "";
 
 	return (
@@ -114,12 +119,17 @@ export function PlaceSearch({
 						placeholder={field === "from" ? "Starting point" : "Where to?"}
 						autoComplete="off"
 						value={query}
-						onChange={(event) => setQuery(event.target.value)}
+						onChange={(event) => {
+							setQuery(event.target.value);
+							setLocationError("");
+						}}
 						onKeyDown={(event) => {
 							if (event.nativeEvent.isComposing) return;
 							if (event.key === "ArrowDown") {
 								event.preventDefault();
-								setActive((i) => Math.min(i + 1, shown.length - 1));
+								setActive((i) =>
+									Math.max(0, Math.min(i + 1, shown.length - 1)),
+								);
 							} else if (event.key === "ArrowUp") {
 								event.preventDefault();
 								setActive((i) => Math.max(i - 1, 0));

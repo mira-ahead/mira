@@ -43,9 +43,16 @@ export const nextDay = (date: string) =>
 		.toISOString()
 		.slice(0, 10);
 
-/** The instant a Paris date and time stand for. */
+/** "HH:mm" on a 24-hour clock. */
+export const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+/** "YYYY-MM-DD". */
+export const DATE = /^\d{4}-\d\d-\d\d$/;
+
+/** The instant a Paris date and time stand for, or null when they are not valid. */
 export const parisInstant = (date: string, time: string) => {
+	if (!DATE.test(date) || !TIME.test(time)) return null;
 	const wall = Date.parse(`${date}T${time}:00Z`);
+	if (Number.isNaN(wall)) return null;
 	// The offset can only change once around a given day: try the offset from
 	// half a day before and after, and keep the ones that read back as `wall`.
 	const before = offsetAt(wall - 43_200_000);
