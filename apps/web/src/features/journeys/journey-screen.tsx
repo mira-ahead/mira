@@ -1,0 +1,398 @@
+import { buttonVariants } from "@mira/ui/components/button";
+import { cn } from "@mira/ui/lib/utils";
+import { CaretRightIcon } from "@phosphor-icons/react";
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import type { InferResponseType } from "hono/client";
+
+import { ScreenHeader } from "@/components/shell/screen-header";
+import { LineBadge } from "@/components/transit/line-badge";
+import { StatusGlyph } from "@/components/transit/status-glyph";
+import {
+	type Elevator,
+	elevatorsQueryOptions,
+} from "@/features/elevators/api/get-elevators";
+import { ELEVATOR_STATES } from "@/features/elevators/constants";
+import { forecastQueryOptions } from "@/features/forecast/api/get-forecast";
+import { ForecastGlyph, LABELS } from "@/features/forecast/forecast-screen";
+import {
+	daysFromToday,
+	formatDay,
+	formatPercent,
+	formatTime,
+} from "@/features/forecast/format";
+import type { api } from "@/lib/api-client";
+
+import { type SavedJourney, useJourneys } from "./store";
+import { watchLog } from "./watch-log";
+
+type Route = InferResponseType<
+	(typeof api.routes)["$get"],
+	200
+>["routes"][number];
+type Step = Route["steps"][number];
+type Line = Elevator["lines"][number];
+
+const minutesBetween = (a: string, b: string) =>
+	Math.max(0, Math.round((Date.parse(b) - Date.parse(a)) / 60_000));
+
+function dayLabel(iso: string) {
+	const days = daysFromToday(iso);
+	if (days === 0) return "Today";
+	if (days === 1) return "Tomorrow";
+	if (days === -1) return "Yesterday";
+	return formatDay(iso);
+}
+
+export function JourneyScreen({ journeyId }: { journeyId: string }) {
+	const journey = useJourneys().find((j) => j.id === journeyId);
+
+	if (!journey) {
+		return (
+			<div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-8">
+				<ScreenHeader backTo="/journeys" title="Journey not found" />
+				<div className="grid justify-items-start gap-4 px-5">
+					<p className="text-caption text-muted-foreground">
+						This journey no longer exists on this device.
+					</p>
+					<Link
+						to="/journeys"
+						className={buttonVariants({ variant: "outline" })}
+					>
+						Back to Journeys
+					</Link>
+				</div>
+			</div>
+		);
+	}
+	return <JourneyDetails journey={journey} />;
+}
+
+function JourneyDetails({ journey }: { journey: SavedJourney }) {
+	// Saved as returned by GET /routes.
+	const route = journey.route as Route;
+	const { data } = useQuery(elevatorsQueryOptions);
+	const byId = new Map(data?.elevators.map((e) => [e.id, e]));
+	// The elevators the user passes, not the station's spares in route.elevators.
+	const elevatorIds = route.steps.flatMap((s) =>
+		s.type === "elevator" && s.elevatorId ? [s.elevatorId] : [],
+	);
+	const elevators = elevatorIds.flatMap((id) => byId.get(id) ?? []);
+	const lines = elevators.flatMap((e) => e.lines);
+	const duration = minutesBetween(journey.departAt, journey.arriveAt);
+	const rideLines = route.steps.flatMap((s) =>
+		s.type === "ride" && s.line ? [s.line] : [],
+	);
+
+	return (
+		<div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-8">
+			<ScreenHeader
+				backTo="/journeys"
+				title={journey.to.name}
+				subtitle={dayLabel(journey.departAt)}
+			/>
+
+			<section aria-label="Times" className="px-5">
+				<div className="grid grid-cols-2 gap-4">
+					<Time
+						label="Leave"
+						iso={journey.departAt}
+						place={journey.from.name}
+					/>
+					<Time
+						label="Arrive"
+						iso={journey.arriveAt}
+						place={journey.to.name}
+						end
+					/>
+				</div>
+				<p className="text-caption text-muted-foreground mt-4 flex flex-wrap items-center gap-x-2 gap-y-1">
+					<span className="flex gap-1">
+						{rideLines.map((code, i) => (
+							<RideBadge key={`${code}-${i}`} code={code} lines={lines} />
+						))}
+					</span>
+					{duration} min · Step-free ·{" "}
+					{elevatorIds.length
+						? `${elevatorIds.length} elevator${elevatorIds.length > 1 ? "s" : ""}`
+						: "no elevator"}
+				</p>
+			</section>
+
+			<section aria-labelledby="journey-title">
+				<h2
+					id="journey-title"
+					className="font-display px-5 pt-9 text-[1.1875rem]"
+				>
+					Your journey
+				</h2>
+				<p className="text-caption text-muted-foreground px-5 pt-1 pb-4">
+					Elevator estimates are for the moment you reach each one, not for now.
+				</p>
+				<ol className="px-4">
+					<Row
+						time={journey.departAt}
+						title={journey.from.name}
+						detail="Start"
+					/>
+					{route.steps.map((step, i) => (
+						<StepRows
+							key={i}
+							step={step}
+							next={route.steps[i + 1]?.at ?? journey.arriveAt}
+							elevator={step.elevatorId ? byId.get(step.elevatorId) : undefined}
+							lines={lines}
+						/>
+					))}
+					<Row
+						time={journey.arriveAt}
+						title={journey.to.name}
+						detail="Arrive"
+					/>
+				</ol>
+			</section>
+
+			<WatchLog journey={journey} elevators={elevators} />
+		</div>
+	);
+}
+
+function Time({
+	label,
+	iso,
+	place,
+	end,
+}: {
+	label: string;
+	iso: string;
+	place: string;
+	end?: boolean;
+}) {
+	return (
+		<div className={cn("min-w-0", end && "text-right")}>
+			<p className="text-caption text-muted-foreground">{label}</p>
+			<p className="tabular text-[2.5rem] leading-none font-semibold tracking-[-0.035em]">
+				<span aria-hidden>{formatTime(iso).replace(/ (AM|PM)$/, "")}</span>
+				<span className="sr-only">{formatTime(iso)}</span>
+			</p>
+			<p
+				className={cn(
+					"mt-2 truncate text-[15px]",
+					end ? "font-medium" : "text-muted-foreground",
+				)}
+			>
+				{place}
+			</p>
+		</div>
+	);
+}
+
+// The ride only has the line code: take its colors from an elevator on the route that serves it.
+function RideBadge({ code, lines }: { code: string; lines: Line[] }) {
+	const line = lines.find((l) => l.code === code);
+	return line ? (
+		<LineBadge line={line} />
+	) : (
+		<span className="bg-secondary inline-flex h-5 min-w-5 items-center justify-center rounded-[6px] px-1 text-[11px] font-bold">
+			{code}
+		</span>
+	);
+}
+
+function Row({
+	time,
+	title,
+	detail,
+	children,
+}: {
+	time?: string;
+	title?: string;
+	detail?: string;
+	children?: React.ReactNode;
+}) {
+	return (
+		<li className="grid grid-cols-[4.25rem_1fr] gap-x-2 py-1.5">
+			<span className="tabular pt-0.5 text-[13px] font-semibold">
+				{time && formatTime(time)}
+			</span>
+			<div className="min-w-0">
+				{title && <p className="text-[15px] font-semibold">{title}</p>}
+				{detail && (
+					<p className="text-caption text-muted-foreground">{detail}</p>
+				)}
+				{children}
+			</div>
+		</li>
+	);
+}
+
+function StepRows({
+	step,
+	next,
+	elevator,
+	lines,
+}: {
+	step: Step;
+	next: string;
+	elevator?: Elevator;
+	lines: Line[];
+}) {
+	if (step.type === "walk") {
+		return (
+			<Row
+				time={step.at}
+				title={step.from}
+				detail={`${minutesBetween(step.at, next)} min step-free walk to ${step.to}`}
+			/>
+		);
+	}
+	if (step.type === "elevator" && step.elevatorId) {
+		return (
+			<Row>
+				<ElevatorCard
+					elevatorId={step.elevatorId}
+					at={step.at}
+					elevator={elevator}
+				/>
+			</Row>
+		);
+	}
+	if (step.type === "ride") {
+		return (
+			<>
+				<Row time={step.at} title={step.from} detail="Board">
+					<p className="ui-card mt-2 flex items-center gap-2 rounded-[18px] px-4 py-3 text-[15px] font-semibold">
+						{step.line && <RideBadge code={step.line} lines={lines} />}
+						to {step.to}
+						<span className="text-caption text-muted-foreground font-normal">
+							· {minutesBetween(step.at, next)} min
+						</span>
+					</p>
+				</Row>
+				<Row time={next} title={step.to} detail="Get off" />
+			</>
+		);
+	}
+	return null;
+}
+
+function reportedWhen(iso: string) {
+	const days = daysFromToday(iso);
+	const day = days === 0 ? "today" : days === -1 ? "yesterday" : formatDay(iso);
+	return `${day} ${formatTime(iso)}`;
+}
+
+function ElevatorCard({
+	elevatorId,
+	at,
+	elevator,
+}: {
+	elevatorId: string;
+	at: string;
+	elevator?: Elevator;
+}) {
+	const { data: forecast, isPending } = useQuery(
+		forecastQueryOptions(elevatorId, at),
+	);
+	const ready = forecast && !("error" in forecast) ? forecast : undefined;
+
+	return (
+		<Link
+			to="/forecast/$elevatorId"
+			params={{ elevatorId }}
+			search={{ at }}
+			className="pressable ui-card flex items-center gap-3 rounded-[18px] px-4 py-3 hover:bg-white"
+		>
+			<span className="min-w-0 flex-1">
+				<span className="block text-[15px] font-semibold">
+					{elevator?.stationName ?? "Station"} elevator
+				</span>
+				<span
+					className={cn(
+						"text-caption mt-0.5 flex items-center gap-1.5",
+						ready ? "font-semibold" : "text-muted-foreground",
+					)}
+				>
+					{ready ? (
+						<>
+							<span className={LABELS[ready.label].tone}>
+								<ForecastGlyph label={ready.label} median={ready.median} />
+							</span>
+							{LABELS[ready.label].label} · {formatPercent(ready.median)} at{" "}
+							{formatTime(at)}
+						</>
+					) : isPending ? (
+						"Loading the forecast…"
+					) : (
+						`No forecast for ${formatTime(at)}`
+					)}
+				</span>
+				{elevator && (
+					<span className="text-caption text-muted-foreground mt-0.5 flex items-center gap-1.5">
+						<StatusGlyph state={elevator.state} size={16} />
+						{ELEVATOR_STATES[elevator.state].label} · reported{" "}
+						{reportedWhen(elevator.reportedAt)}
+					</span>
+				)}
+			</span>
+			<CaretRightIcon
+				aria-hidden
+				className="text-muted-foreground size-4 shrink-0"
+			/>
+		</Link>
+	);
+}
+
+function WatchLog({
+	journey,
+	elevators,
+}: {
+	journey: SavedJourney;
+	elevators: Elevator[];
+}) {
+	const log = watchLog(journey, elevators, new Date());
+	return (
+		<section aria-labelledby="watch-log-title">
+			<h2
+				id="watch-log-title"
+				className="font-display px-5 pt-9 pb-3 text-[1.1875rem]"
+			>
+				Mira's watch log
+			</h2>
+			<ol className="px-4">
+				{log.map((entry) => (
+					<li
+						key={`${entry.kind}-${entry.at}`}
+						className="grid grid-cols-[4.25rem_1fr] gap-x-2 py-1.5"
+					>
+						<time
+							dateTime={entry.at}
+							className="tabular pt-0.5 text-[13px] font-semibold"
+						>
+							{formatTime(entry.at)}
+						</time>
+						<div className="min-w-0">
+							<p
+								className={cn(
+									"text-[15px] font-semibold",
+									entry.kind === "watching" && "text-primary",
+								)}
+							>
+								{entry.title}
+								{entry.kind !== "watching" && (
+									<span className="text-caption text-muted-foreground font-normal">
+										{" "}
+										· {dayLabel(entry.at)}
+									</span>
+								)}
+							</p>
+							<p className="text-caption text-muted-foreground">
+								{entry.detail}
+							</p>
+						</div>
+					</li>
+				))}
+			</ol>
+		</section>
+	);
+}
