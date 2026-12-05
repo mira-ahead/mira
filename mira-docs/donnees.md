@@ -76,7 +76,7 @@ Les deux formats se lisent de la même façon avec `JSONExtract*`.
 
 Cadence du script : 1 à 2 relevés par jour à heures variables (souvent vers 2 h et 18 h UTC), aucun le 2026-12-01. L'objectif de 3 collectes par jour n'est pas tenu sur cette période.
 
-Au 2026-12-05, aucune ligne du cron après le 25/11, alors que MIRA-20 est terminé. Soit le cron ne tourne pas, soit il écrit ailleurs : à vérifier en priorité.
+Jusqu'au 2026-12-05, la collecte tournait dans GitHub Actions, sur le dépôt `data-scrapping-idfm`, qui enregistrait chaque relevé en JSON. Elle passe au cron `ingest` sur Cloudflare (MIRA-20), qui écrit directement dans `lift_status_raw`. Les deux lignes du cron des 24 et 25/11 sont des essais.
 
 **La nuit fausse les statuts.** Vers 2 h UTC, environ 33 % des ascenseurs sont `notavailable` avec `liftreason = liftFailure`, contre 5 à 7 % en journée (relevés du 26/11 : 327 la nuit, 52 à 18 h 40). Il s'agit très probablement de la fermeture nocturne des stations, pas de pannes (hypothèse). La série horaire de MIRA-28 doit en tenir compte.
 
