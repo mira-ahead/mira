@@ -11,6 +11,7 @@ import { cors } from "hono/cors";
 import { logger } from "hono/logger";
 
 import { isClickHouseReachable } from "./clickhouse";
+import { findElevator, listElevators } from "./elevators";
 import { ENV } from "./env.server";
 import { flushTraces } from "./langfuse";
 import { searchPlaces } from "./prim";
@@ -43,6 +44,15 @@ const app = new Hono()
 			return c.json({ error: "places_unavailable" }, 503);
 		}
 		return c.json({ places: await searchPlaces(q, ENV.PRIM_API_KEY) }, 200);
+	})
+	.get("/elevators", async (c) =>
+		c.json({ elevators: await listElevators(new Date()) }, 200),
+	)
+	.get("/elevators/:id", async (c) => {
+		const elevator = await findElevator(c.req.param("id"), new Date());
+		return elevator
+			? c.json(elevator, 200)
+			: c.json({ error: "elevator_not_found" as const }, 404);
 	})
 	.post("/ai", async (c) => {
 		const body = await c.req.json();
