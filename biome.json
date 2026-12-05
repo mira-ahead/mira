@@ -18,6 +18,7 @@
 			"!**/.zed",
 			"!**/.vscode",
 			"!**/routeTree.gen.ts",
+			"!apps/server/src/station-lines.json",
 			"!apps/*/src/env.ts",
 			"!**/src-tauri",
 			"!**/.nuxt",

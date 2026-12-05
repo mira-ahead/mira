@@ -133,11 +133,38 @@ describe("elevator routes", () => {
 			situation: "Quai ligne 2",
 			direction: "Porte Dauphine",
 			location: { lat: 48.88, lon: 2.35 },
+			lines: [
+				{
+					id: "IDFM:C01372",
+					mode: "metro",
+					code: "2",
+					color: "#0055c8",
+					textColor: "#ffffff",
+				},
+				{
+					id: "IDFM:C01374",
+					mode: "metro",
+					code: "4",
+					color: "#a0006e",
+					textColor: "#ffffff",
+				},
+			],
 			state: "working",
 			reason: null,
 			stateSince: "2026-12-05T07:00:00.000Z",
 			reportedAt: "2026-12-05T11:00:00.000Z",
 		});
+	});
+
+	it("GET /elevators gives no lines to a station missing from the IDFM line data", async () => {
+		stubRows([row({ station_id: "unknown-station" })]);
+
+		const res = await app.request("/elevators");
+		const { elevators } = (await res.json()) as {
+			elevators: { lines: unknown[] }[];
+		};
+
+		expect(elevators[0]?.lines).toEqual([]);
 	});
 
 	it("GET /elevators/:id passes an id with slashes and spaces as a query parameter", async () => {

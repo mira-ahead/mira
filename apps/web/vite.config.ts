@@ -22,7 +22,7 @@ export default defineConfig({
 		react(),
 		VitePWA({
 			registerType: "autoUpdate",
-			workbox: { globPatterns: ["**/*.{js,css,html,png,svg,ico}"] },
+			workbox: { globPatterns: ["**/*.{js,mjs,css,html,png,svg,ico}"] },
 			manifest: {
 				name: "mira",
 				short_name: "mira",
