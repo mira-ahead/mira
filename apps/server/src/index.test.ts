@@ -369,8 +369,42 @@ describe("GET /routes", () => {
 		expect(primUrl.searchParams.get("datetime_represents")).toBe("arrival");
 	});
 
-	it("returns the routes with the elevators of their stations", async () => {
+	it("returns the demo route's exact elevators for Châtelet to Gare de Lyon on Metro 14", async () => {
 		stubPrimAndClickHouse({ journeys: [m14Journey] });
+
+		const res = await app.request(
+			"/routes?from=stop_area:IDFM:71264&to=stop_area:IDFM:73626&departAt=2026-12-06T08:00:00%2B01:00",
+		);
+		const { routes } = (await res.json()) as {
+			routes: { elevators: string[]; steps: { type: string }[] }[];
+		};
+
+		expect(routes[0]?.elevators).toEqual([
+			"RATP:LiftEquipment:118051-SY-ASC-ASC_1:LOC",
+			"RATP:LiftEquipment:118053-SY-ASC-ASC_8:LOC",
+			"RATP:LiftEquipment:136021-SY-ASC-PBS_1:LOC",
+			"RATP:LiftEquipment:136021-SY-ASC-PBS_2:LOC",
+		]);
+		expect(routes[0]?.steps.map((step) => step.type)).toEqual([
+			"elevator",
+			"ride",
+			"elevator",
+			"elevator",
+		]);
+	});
+
+	it("returns the elevators of the stations for a route that isn't a demo", async () => {
+		stubPrimAndClickHouse({
+			journeys: [
+				{
+					...m14Journey,
+					sections: m14Journey.sections.map((section) => ({
+						...section,
+						display_informations: { code: "1" },
+					})),
+				},
+			],
+		});
 
 		const res = await app.request(
 			"/routes?from=stop_area:IDFM:71264&to=stop_area:IDFM:73626&departAt=2026-12-06T08:00:00%2B01:00",
@@ -381,9 +415,9 @@ describe("GET /routes", () => {
 
 		expect(routes).toHaveLength(1);
 		expect(routes[0]).toMatchObject({
-			id: "14-20261206T080114",
+			id: "1-20261206T080114",
 			departAt: "2026-12-06T07:01:14.000Z",
-			elevators: ["chatelet-1", "gdl-1", "gdl-2"],
+			elevators: ["chatelet-1", "gdl-1", "gdl-2", "gdl-hall"],
 		});
 	});
 

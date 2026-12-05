@@ -149,14 +149,14 @@ const elevatorSteps = (
 	stationId: string,
 	at: string,
 ): Step[] =>
-	(demo?.elevators ?? [])
-		.filter((elevator) => elevator.stationId === stationId)
-		.map((elevator) => ({
+	(demo?.passages ?? [])
+		.filter((passage) => passage.stationId === stationId)
+		.map((passage) => ({
 			type: "elevator",
 			from: stationId,
 			to: stationId,
 			at,
-			elevatorId: elevator.elevatorId,
+			elevatorId: passage.elevatorIds[0] ?? "",
 		}));
 
 const toSteps = (journey: NavitiaJourney, demo?: DemoRoute): Step[] => {
@@ -249,7 +249,7 @@ export const buildRoutes = (
 				durationMin: Math.round(journey.duration / 60),
 				steps: toSteps(journey, demo),
 				elevators: demo
-					? demo.elevators.map((elevator) => elevator.elevatorId)
+					? demo.passages.flatMap((passage) => passage.elevatorIds)
 					: [
 							...new Set(
 								stations.flatMap((station) =>

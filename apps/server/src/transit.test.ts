@@ -132,26 +132,46 @@ describe("buildRoutes", () => {
 		expect(buildRoutes([journey([walk()])], stationElevators, [])).toEqual([]);
 	});
 
-	it("uses the exact elevators of a demo route, with elevator steps", () => {
+	it("uses the exact elevators of a demo route, one step per passage", () => {
 		const demo: DemoRoute = {
 			stations: ["71264", "73626"],
 			lines: ["14"],
-			elevators: [
-				{ stationId: "71264", elevatorId: "chatelet-1" },
-				{ stationId: "73626", elevatorId: "gdl-2" },
+			passages: [
+				{ stationId: "71264", elevatorIds: ["chatelet-1"] },
+				{ stationId: "73626", elevatorIds: ["gdl-2"] },
+				{ stationId: "73626", elevatorIds: ["gdl-twin-a", "gdl-twin-b"] },
 			],
 		};
 
 		const [route] = buildRoutes([m14], stationElevators, [demo]);
 
-		expect(route?.elevators).toEqual(["chatelet-1", "gdl-2"]);
+		expect(route?.elevators).toEqual([
+			"chatelet-1",
+			"gdl-2",
+			"gdl-twin-a",
+			"gdl-twin-b",
+		]);
 		expect(route?.steps.map((step) => [step.type, step.elevatorId])).toEqual([
 			["walk", undefined],
 			["elevator", "chatelet-1"],
 			["ride", undefined],
 			["elevator", "gdl-2"],
+			["elevator", "gdl-twin-a"],
 		]);
 		expect(route?.steps[3]?.at).toBe("2026-12-06T07:04:01.000Z");
+	});
+
+	it("keeps the station rule for a route that matches no demo route", () => {
+		const demo: DemoRoute = {
+			stations: ["71264", "73626"],
+			lines: ["A"],
+			passages: [{ stationId: "71264", elevatorIds: ["chatelet-1"] }],
+		};
+
+		const [route] = buildRoutes([m14], stationElevators, [demo]);
+
+		expect(route?.elevators).toHaveLength(5);
+		expect(route?.steps.some((step) => step.type === "elevator")).toBe(false);
 	});
 });
 
