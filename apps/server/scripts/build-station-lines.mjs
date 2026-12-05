@@ -16,6 +16,8 @@ const MODES = {
 	Tramway: "tram",
 };
 const MODE_ORDER = Object.values(MODES);
+// A line without a valid color would be written as "#null".
+const HEX = /^[0-9a-f]{6}$/i;
 
 const exportJson = async (dataset, params) => {
 	const url = `${API}/${dataset}/exports/json?${new URLSearchParams(params)}`;
@@ -52,12 +54,12 @@ const stations = {};
 for (const { id, stop_id, shortname, mode } of stopLines) {
 	const zdcid = zdcByStop.get(stop_id);
 	const color = colorsById.get(id);
-	if (!zdcid || !color) continue;
+	if (!zdcid || !HEX.test(color?.colourweb_hexa)) continue;
 	lines[id] = {
 		mode: MODES[mode],
 		code: shortname,
 		color: `#${color.colourweb_hexa}`,
-		textColor: `#${color.textcolourweb_hexa}`,
+		textColor: `#${HEX.test(color.textcolourweb_hexa) ? color.textcolourweb_hexa : "FFFFFF"}`,
 	};
 	stations[zdcid] = [...new Set([...(stations[zdcid] ?? []), id])];
 }

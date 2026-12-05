@@ -12,3 +12,10 @@ export const ELEVATOR_STATES = {
 export const ELEVATOR_STATES_WORST_FIRST = Object.keys(
 	ELEVATOR_STATES,
 ) as ElevatorState[];
+
+export const byUrgency = (
+	a: { state: ElevatorState },
+	b: { state: ElevatorState },
+) =>
+	ELEVATOR_STATES_WORST_FIRST.indexOf(a.state) -
+	ELEVATOR_STATES_WORST_FIRST.indexOf(b.state);
