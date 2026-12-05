@@ -1,25 +1,26 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 
-import { PlaceholderScreen } from "@/components/shell/placeholder-screen";
+import { RoutesScreen } from "@/features/routes/routes-screen";
 
-// ponytail: placeholder so the planner has a typed target, the route list comes in its own ticket.
+// Names only label the screen and the saved journey: a bad one is dropped, not an error.
+const names = {
+	from: z.string(),
+	to: z.string(),
+	fromName: z.string().optional().catch(undefined),
+	toName: z.string().optional().catch(undefined),
+};
+
 export const Route = createFileRoute("/_app/routes")({
 	validateSearch: z.union([
-		z.object({ from: z.string(), to: z.string(), departAt: z.string() }),
-		z.object({ from: z.string(), to: z.string(), arriveBy: z.string() }),
+		z.object({ ...names, departAt: z.string() }),
+		z.object({ ...names, arriveBy: z.string() }),
 	]),
 	head: () => ({ meta: [{ title: "Routes - Mira" }] }),
-	component: RoutesScreen,
+	component: RoutesRoute,
 });
 
-function RoutesScreen() {
-	return (
-		<PlaceholderScreen
-			title="Routes"
-			heading="Step-free routes"
-			description="The route list is coming soon."
-			backTo="/plan"
-		/>
-	);
+function RoutesRoute() {
+	const { fromName, toName, ...query } = Route.useSearch();
+	return <RoutesScreen query={query} fromName={fromName} toName={toName} />;
 }
