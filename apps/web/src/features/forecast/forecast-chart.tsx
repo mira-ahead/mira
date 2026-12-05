@@ -37,6 +37,10 @@ export function ForecastChart({ forecast }: { forecast: Forecast }) {
 		.map((h) => `L${point(h.hour, h.low)}`)
 		.join(" ")} Z`;
 
+	const lowest = hours.reduce((min, h) => (h.median < min.median ? h : min), {
+		hour: at,
+		median: forecast.median,
+	});
 	const tx = x(Date.parse(at));
 	const ty = y(forecast.median);
 	const now = Date.now();
@@ -72,7 +76,7 @@ export function ForecastChart({ forecast }: { forecast: Forecast }) {
 			>
 				<title id={titleId}>Estimated elevator availability over time</title>
 				<desc id={descId}>
-					{`Predicted for ${formatTime(at)}: ${formatPercent(forecast.median)} estimated availability, likely range ${formatPercent(forecast.low)} to ${formatPercent(forecast.high)}.`}
+					{`Predicted for ${formatTime(at)}: ${formatPercent(forecast.median)} estimated availability, likely range ${formatPercent(forecast.low)} to ${formatPercent(forecast.high)}. Lowest estimate: ${formatPercent(lowest.median)} at ${formatTime(lowest.hour)}.`}
 				</desc>
 				{[0, 0.5, 1].map((g) => (
 					<g key={g}>
@@ -154,7 +158,7 @@ export function ForecastChart({ forecast }: { forecast: Forecast }) {
 				>
 					{formatPercent(forecast.median)}
 				</text>
-				{ticks.map((tick, i) => {
+				{ticks.map((tick) => {
 					const tickX = x(Date.parse(tick.iso));
 					return (
 						<text
@@ -162,7 +166,7 @@ export function ForecastChart({ forecast }: { forecast: Forecast }) {
 							x={tickX}
 							y={188}
 							textAnchor={
-								i === 0 && !tick.strong
+								tick.iso === first && !tick.strong
 									? "start"
 									: tick.strong && tickX > 300
 										? "end"

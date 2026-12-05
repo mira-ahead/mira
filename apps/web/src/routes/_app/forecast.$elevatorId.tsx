@@ -4,12 +4,6 @@ import { elevatorQueryOptions } from "@/features/elevators/api/get-elevators";
 import { forecastQueryOptions } from "@/features/forecast/api/get-forecast";
 import { ForecastScreen } from "@/features/forecast/forecast-screen";
 
-function nextHour() {
-	const date = new Date();
-	date.setMinutes(60, 0, 0);
-	return date.toISOString();
-}
-
 export const Route = createFileRoute("/_app/forecast/$elevatorId")({
 	// An invalid `at` is dropped rather than sent: the server would answer 400.
 	validateSearch: (search: { at?: unknown }): { at?: string } => ({
@@ -18,8 +12,7 @@ export const Route = createFileRoute("/_app/forecast/$elevatorId")({
 				? search.at
 				: undefined,
 	}),
-	// Without `at`, the forecast is for the next hour.
-	loaderDeps: ({ search }) => ({ at: search.at ?? nextHour() }),
+	loaderDeps: ({ search }) => ({ at: search.at }),
 	loader: ({ context: { queryClient }, params, deps }) => {
 		queryClient.prefetchQuery(elevatorQueryOptions(params.elevatorId));
 		queryClient.prefetchQuery(forecastQueryOptions(params.elevatorId, deps.at));

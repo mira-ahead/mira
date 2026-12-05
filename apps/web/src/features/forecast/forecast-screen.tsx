@@ -40,6 +40,13 @@ function reportLine({ state, reportedAt }: Elevator) {
 		: `Reported ${when} · Île-de-France Mobilités`;
 }
 
+function dayPrefix(at: string) {
+	const days = daysFromToday(at);
+	if (days === 0) return "At";
+	if (days === 1) return "Tomorrow at";
+	return `${formatDay(at)} at`;
+}
+
 function issuedDay(madeAt: string) {
 	const days = daysFromToday(madeAt);
 	if (days === 0) return "Today";
@@ -58,7 +65,7 @@ export function ForecastScreen({
 	at,
 }: {
 	elevatorId: string;
-	at: string;
+	at?: string;
 }) {
 	const {
 		data: elevator,
@@ -114,7 +121,13 @@ export function ForecastScreen({
 	);
 }
 
-function ElevatorDetails({ elevator, at }: { elevator: Elevator; at: string }) {
+function ElevatorDetails({
+	elevator,
+	at,
+}: {
+	elevator: Elevator;
+	at?: string;
+}) {
 	const state = ELEVATOR_STATES[elevator.state];
 
 	return (
@@ -170,7 +183,7 @@ function ExpectedAvailability({
 	at,
 }: {
 	elevatorId: string;
-	at: string;
+	at?: string;
 }) {
 	const {
 		data: forecast,
@@ -194,7 +207,7 @@ function ExpectedAvailability({
 					className="text-caption text-muted-foreground font-semibold"
 				>
 					{ready
-						? `${daysFromToday(ready.at) === 0 ? "At" : "Tomorrow at"} ${formatTime(ready.at)}`
+						? `${dayPrefix(ready.at)} ${formatTime(ready.at)}`
 						: "Forecast"}
 				</h2>
 				{ready ? (
