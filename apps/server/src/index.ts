@@ -13,6 +13,7 @@ import { logger } from "hono/logger";
 import { isClickHouseReachable } from "./clickhouse";
 import { findElevator, listElevators } from "./elevators";
 import { ENV } from "./env.server";
+import { findLatestRun, isWithinNext24Hours, toForecast } from "./forecasts";
 import { flushTraces } from "./langfuse";
 
 const mistral = createMistral({
@@ -42,6 +43,20 @@ const app = new Hono()
 		return elevator
 			? c.json(elevator, 200)
 			: c.json({ error: "elevator_not_found" as const }, 404);
+	})
+	.get("/elevators/:id/forecast", async (c) => {
+		const id = c.req.param("id");
+		const now = new Date();
+		const at = new Date(c.req.query("at") ?? now);
+		if (!isWithinNext24Hours(at, now)) {
+			return c.json({ error: "at_out_of_range" as const }, 400);
+		}
+		const run = await findLatestRun(id);
+		if (!run) return c.json({ error: "forecast_not_found" as const }, 404);
+		const forecast = toForecast(id, run, at);
+		return forecast
+			? c.json(forecast, 200)
+			: c.json({ error: "at_out_of_range" as const }, 400);
 	})
 	.post("/ai", async (c) => {
 		const body = await c.req.json();
