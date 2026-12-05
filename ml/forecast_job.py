@@ -37,6 +37,7 @@ def ask_timestral(items, horizon=24):
 
 
 DAYS = 14
+NIGHT_END_HOUR = 6
 
 
 def connect():
@@ -55,8 +56,9 @@ def read_readings(client, now_ts):
         "SELECT elevator_id, toUnixTimestamp(fetched_at) AS ts, status "
         "FROM default.elevator_readings "
         "WHERE ts >= {since:UInt32} AND status != 'unknown' "
+        "AND toHour(fetched_at, 'Europe/Paris') >= {night_end:UInt8} "
         "ORDER BY elevator_id, ts",
-        parameters={"since": since},
+        parameters={"since": since, "night_end": NIGHT_END_HOUR},
     ).result_rows
     readings = {}
     for elevator_id, ts, status in rows:
