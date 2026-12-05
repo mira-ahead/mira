@@ -9,7 +9,7 @@ export function PlaceholderScreen({
 	title: string;
 	heading: string;
 	description: string;
-	backTo?: "/journeys" | "/explore" | "/ask";
+	backTo?: "/journeys" | "/explore" | "/ask" | "/plan";
 }) {
 	return (
 		<div className="flex min-h-0 flex-1 flex-col overflow-y-auto">

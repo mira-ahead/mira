@@ -7,7 +7,7 @@ export function BackButton({
 	label = "Back",
 	className,
 }: {
-	to: "/journeys" | "/explore" | "/ask";
+	to: "/journeys" | "/explore" | "/ask" | "/plan";
 	label?: string;
 	className?: string;
 }) {

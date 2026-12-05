@@ -14,7 +14,7 @@ export function ScreenHeader({
 	title: ReactNode;
 	subtitle?: ReactNode;
 	leading?: ReactNode;
-	backTo?: "/journeys" | "/explore" | "/ask";
+	backTo?: "/journeys" | "/explore" | "/ask" | "/plan";
 	actions?: ReactNode;
 	className?: string;
 }) {
