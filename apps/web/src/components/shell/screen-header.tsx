@@ -24,7 +24,7 @@ export function ScreenHeader({
 			<div className="flex min-w-0 flex-1 items-center gap-2.5 py-2 pl-3">
 				{leading}
 				<div className="min-w-0">
-					<h1 className="truncate text-[17px] leading-6 font-semibold tracking-[-0.01em]">
+					<h1 className="font-display truncate text-[17px] leading-6">
 						{title}
 					</h1>
 					{subtitle && (
