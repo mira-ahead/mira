@@ -2,6 +2,7 @@ import { Button } from "@mira/ui/components/button";
 import { Skeleton } from "@mira/ui/components/skeleton";
 import { cn } from "@mira/ui/lib/utils";
 import {
+	CaretDownIcon,
 	CaretRightIcon,
 	CheckCircleIcon,
 	WarningCircleIcon,
@@ -249,10 +250,14 @@ function Reasons({
 		checkedAt,
 	);
 	return (
-		<section aria-labelledby="why-title" className="mt-5 px-1">
-			<h2 id="why-title" className="font-display text-[1.1875rem]">
-				Why Mira suggests it
-			</h2>
+		<details open className="group mt-4 px-1">
+			<summary className="text-primary flex min-h-11 cursor-pointer list-none items-center gap-1 text-[0.9375rem] font-semibold">
+				Why does Mira suggest this?
+				<CaretDownIcon
+					aria-hidden
+					className="size-4 transition-transform group-open:rotate-180"
+				/>
+			</summary>
 			<ul className="mt-2 list-disc space-y-1.5 pl-5 text-[0.9375rem]">
 				<li>
 					On {routeName(planned)}, the {risk.elevator?.stationName} elevator is{" "}
@@ -273,7 +278,7 @@ function Reasons({
 					</li>
 				)}
 			</ul>
-		</section>
+		</details>
 	);
 }
 
@@ -362,7 +367,6 @@ function Recommendation({
 				)}
 				<Chip>{`${gain.charAt(0).toUpperCase()}${gain.slice(1)}`}</Chip>
 			</ul>
-			<Reasons watch={watch} better={better} advantage={advantage} />
 			<div className="mt-5 space-y-3">
 				<RouteCard
 					title="Recommended"
@@ -378,8 +382,13 @@ function Recommendation({
 					now={checkedAt}
 				/>
 			</div>
+			<p className="text-caption text-muted-foreground mt-3 px-1">
+				Estimates for the time you reach each elevator.
+			</p>
+			<Reasons watch={watch} better={better} advantage={advantage} />
 			<Links risk={risk} />
-			<div className="mt-auto space-y-1 pt-4">
+			<MonitoringLimits className="text-caption text-muted-foreground mt-2 px-1" />
+			<div className="bg-background border-border sticky bottom-0 -mx-4 mt-auto space-y-1 border-t px-4 pt-3 pb-2">
 				<Button
 					className="w-full"
 					aria-describedby="choice-note"
@@ -401,7 +410,6 @@ function Recommendation({
 				>
 					Nothing changes until you choose, last check {formatTime(checkedAt)}
 				</p>
-				<MonitoringLimits className="text-caption text-muted-foreground text-center" />
 			</div>
 		</div>
 	);
