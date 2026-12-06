@@ -1,6 +1,12 @@
 import { Button, buttonVariants } from "@mira/ui/components/button";
+import {
+	Collapsible,
+	CollapsibleContent,
+	CollapsibleTrigger,
+} from "@mira/ui/components/collapsible";
 import { Skeleton } from "@mira/ui/components/skeleton";
 import { cn } from "@mira/ui/lib/utils";
+import { CaretDownIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 
@@ -132,9 +138,10 @@ function ElevatorDetails({
 
 	return (
 		<>
+			<ExpectedAvailability elevatorId={elevator.id} at={at} />
 			<section
 				aria-labelledby="reported-title"
-				className="rounded-panel ui-card mx-4 px-4 py-4"
+				className="rounded-panel ui-card mx-4 mt-3 px-4 py-4"
 			>
 				<h2
 					id="reported-title"
@@ -161,7 +168,6 @@ function ElevatorDetails({
 					</p>
 				)}
 			</section>
-			<ExpectedAvailability elevatorId={elevator.id} at={at} />
 			<section aria-labelledby="where-title" className="px-5 pt-5">
 				<h2
 					id="where-title"
@@ -195,95 +201,94 @@ function ExpectedAvailability({
 	const ready = forecast && !("error" in forecast) ? forecast : undefined;
 
 	return (
-		<>
-			<section
-				aria-labelledby="expected-title"
-				aria-busy={isPending}
-				aria-live="polite"
-				className="rounded-panel ui-card mx-4 mt-3 px-4 py-4"
+		<section
+			aria-labelledby="expected-title"
+			aria-busy={isPending}
+			aria-live="polite"
+			className="rounded-panel ui-card mx-4 px-4 py-4"
+		>
+			<h2
+				id="expected-title"
+				className="text-caption text-muted-foreground font-semibold"
 			>
-				<h2
-					id="expected-title"
-					className="text-caption text-muted-foreground font-semibold"
-				>
-					{ready
-						? `${dayPrefix(ready.at)} ${formatTime(ready.at)}`
-						: "Forecast"}
-				</h2>
-				{ready ? (
-					<>
-						<p className="tabular mt-2 flex flex-wrap items-baseline gap-x-2">
-							<span className="text-[2rem] leading-9 font-semibold tracking-[-0.02em]">
-								{formatPercent(ready.median)}
-							</span>
-							<span className="text-[1rem] font-medium">
-								estimated availability
-							</span>
-						</p>
-						<p
-							className={cn(
-								"mt-1 flex items-center gap-1.5 text-[0.9375rem] font-semibold",
-								LABELS[ready.label].tone,
-							)}
-						>
-							<ForecastGlyph label={ready.label} median={ready.median} />
-							{LABELS[ready.label].label}
-						</p>
-						<dl className="border-border/60 mt-4 grid grid-cols-2 gap-3 border-t pt-3 text-[0.9375rem]">
-							<div>
-								<dt className="text-caption text-muted-foreground">
-									Likely range
-								</dt>
-								<dd className="tabular font-semibold">
-									Between {formatPercent(ready.low)} and{" "}
-									{formatPercent(ready.high)}
-								</dd>
-							</div>
-							<div>
-								<dt className="text-caption text-muted-foreground">
-									Forecast issued
-								</dt>
-								<dd className="tabular font-semibold">
-									{issuedDay(ready.madeAt)}, {formatTime(ready.madeAt)}
-								</dd>
-							</div>
-						</dl>
-					</>
-				) : isPending ? (
-					<div className="mt-2 space-y-2">
-						<span className="sr-only">Loading the forecast</span>
-						<Skeleton className="h-8 w-32" />
-						<Skeleton className="h-4 w-48" />
-					</div>
-				) : isError ? (
-					<div className="mt-1 grid justify-items-start gap-3">
-						<p className="text-danger text-[0.9375rem]">
-							We couldn't load the forecast.
-						</p>
-						<Button
-							variant="outline"
-							disabled={isFetching}
-							onClick={() => refetch()}
-						>
-							Try again
-						</Button>
-					</div>
-				) : (
-					<p className="mt-1 text-[0.9375rem]">
-						{forecast &&
-						"error" in forecast &&
-						forecast.error === "forecast_not_found"
-							? "No forecast for this elevator yet."
-							: "No forecast for this time. Forecasts cover the next 24 hours."}
+				{ready ? `${dayPrefix(ready.at)} ${formatTime(ready.at)}` : "Forecast"}
+			</h2>
+			{ready ? (
+				<>
+					<p className="tabular mt-2 flex flex-wrap items-baseline gap-x-2">
+						<span className="text-[2rem] leading-9 font-semibold tracking-[-0.02em]">
+							{formatPercent(ready.median)}
+						</span>
+						<span className="text-[1rem] font-medium">
+							estimated availability
+						</span>
 					</p>
-				)}
-			</section>
-			{ready && (
-				<div className="px-5 pt-5">
-					<ForecastChart forecast={ready} />
+					<p
+						className={cn(
+							"mt-1 flex items-center gap-1.5 text-[0.9375rem] font-semibold",
+							LABELS[ready.label].tone,
+						)}
+					>
+						<ForecastGlyph label={ready.label} median={ready.median} />
+						{LABELS[ready.label].label}
+					</p>
+					<dl className="mt-3 grid gap-1 text-[0.9375rem]">
+						<div className="flex flex-wrap gap-x-2">
+							<dt className="text-muted-foreground">Likely range</dt>
+							<dd className="tabular font-semibold">
+								Between {formatPercent(ready.low)} and{" "}
+								{formatPercent(ready.high)}
+							</dd>
+						</div>
+						<div className="flex flex-wrap gap-x-2">
+							<dt className="text-muted-foreground">Forecast updated</dt>
+							<dd className="tabular font-semibold">
+								{issuedDay(ready.madeAt)}, {formatTime(ready.madeAt)}
+							</dd>
+						</div>
+					</dl>
+					<Collapsible className="border-border/60 mt-3 border-t">
+						<CollapsibleTrigger className="group pressable text-caption flex min-h-11 w-full items-center gap-1.5 font-semibold">
+							Hourly chart
+							<CaretDownIcon
+								aria-hidden
+								className="ml-auto size-4 transition-transform duration-200 group-data-[panel-open]:rotate-180"
+							/>
+						</CollapsibleTrigger>
+						<CollapsibleContent className="pt-1">
+							<ForecastChart forecast={ready} />
+						</CollapsibleContent>
+					</Collapsible>
+				</>
+			) : isPending ? (
+				<div className="mt-2 space-y-2">
+					<span className="sr-only">Loading the forecast</span>
+					<Skeleton className="h-8 w-32" />
+					<Skeleton className="h-4 w-48" />
 				</div>
+			) : isError ? (
+				<div className="mt-1 grid justify-items-start gap-3">
+					<p className="text-danger text-[0.9375rem]">
+						We couldn't load the forecast.
+					</p>
+					<Button
+						variant="outline"
+						disabled={isFetching}
+						onClick={() => refetch()}
+					>
+						Try again
+					</Button>
+				</div>
+			) : (
+				<p className="mt-1 text-[0.9375rem]">
+					{forecast &&
+					"error" in forecast &&
+					forecast.error === "forecast_not_found"
+						? "No forecast for this elevator yet."
+						: "No forecast for this time. Forecasts cover the next 24 hours."}
+				</p>
 			)}
-		</>
+		</section>
 	);
 }
 
