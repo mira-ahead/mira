@@ -176,14 +176,23 @@ export function JourneysScreen() {
 						</p>
 					</section>
 				)}
-				<div className="grid grid-cols-2 gap-2">
-					<Link to="/plan" className={buttonVariants({ variant: "default" })}>
+				<div className="space-y-2">
+					<Link
+						to="/plan"
+						className={buttonVariants({
+							variant: "default",
+							className: "w-full",
+						})}
+					>
 						<PlusIcon aria-hidden className="mr-1.5 size-5" />
 						Plan a journey
 					</Link>
-					<Link to="/ask" className={buttonVariants({ variant: "outline" })}>
-						Ask Mira to plan
-					</Link>
+					<p className="text-caption text-muted-foreground text-center">
+						Questions about an elevator or a route?{" "}
+						<Link to="/ask" className="text-brand font-semibold underline">
+							Ask Mira
+						</Link>
+					</p>
 				</div>
 				{upcoming.length > 0 && (
 					<section className="mt-8">
