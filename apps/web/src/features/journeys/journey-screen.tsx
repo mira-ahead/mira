@@ -69,9 +69,7 @@ export function JourneyScreen({ journeyId }: { journeyId: string }) {
 	return <JourneyDetails journey={journey} />;
 }
 
-function JourneyDetails({ journey }: { journey: SavedJourney }) {
-	// Saved as returned by GET /routes.
-	const route = journey.route as Route;
+function useRouteElevators(route: Route) {
 	const { data } = useQuery(elevatorsQueryOptions);
 	const byId = new Map(data?.elevators.map((e) => [e.id, e]));
 	// The elevators the user passes, not the station's spares in route.elevators.
@@ -79,20 +77,30 @@ function JourneyDetails({ journey }: { journey: SavedJourney }) {
 		s.type === "elevator" && s.elevatorId ? [s.elevatorId] : [],
 	);
 	const elevators = elevatorIds.flatMap((id) => byId.get(id) ?? []);
-	const lines = elevators.flatMap((e) => e.lines);
+	return {
+		byId,
+		elevatorIds,
+		elevators,
+		lines: elevators.flatMap((e) => e.lines),
+	};
+}
+
+type Itinerary = Pick<
+	SavedJourney,
+	"from" | "to" | "departAt" | "arriveAt" | "route"
+>;
+
+export function JourneyItinerary({ journey }: { journey: Itinerary }) {
+	// Saved as returned by GET /routes.
+	const route = journey.route as Route;
+	const { byId, elevatorIds, lines } = useRouteElevators(route);
 	const duration = minutesBetween(journey.departAt, journey.arriveAt);
 	const rideLines = route.steps.flatMap((s) =>
 		s.type === "ride" && s.line ? [s.line] : [],
 	);
 
 	return (
-		<div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-8">
-			<ScreenHeader
-				backTo="/journeys"
-				title={journey.to.name}
-				subtitle={dayLabel(journey.departAt)}
-			/>
-
+		<>
 			<section aria-label="Times" className="px-5">
 				<div className="grid grid-cols-2 gap-4">
 					<Time
@@ -152,6 +160,22 @@ function JourneyDetails({ journey }: { journey: SavedJourney }) {
 					/>
 				</ol>
 			</section>
+		</>
+	);
+}
+
+function JourneyDetails({ journey }: { journey: SavedJourney }) {
+	const { elevators } = useRouteElevators(journey.route as Route);
+
+	return (
+		<div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-8">
+			<ScreenHeader
+				backTo="/journeys"
+				title={journey.to.name}
+				subtitle={dayLabel(journey.departAt)}
+			/>
+
+			<JourneyItinerary journey={journey} />
 
 			<WatchStatus journey={journey} />
 
