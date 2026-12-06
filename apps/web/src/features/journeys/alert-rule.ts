@@ -3,6 +3,8 @@ import type { InferResponseType } from "hono/client";
 import type { Elevator } from "@/features/elevators/api/get-elevators";
 import type { api } from "@/lib/api-client";
 
+import { elevatorDependencies } from "../routes/dependencies";
+
 export type Route = InferResponseType<
 	typeof api.routes.$get,
 	200
@@ -85,7 +87,19 @@ export const routeName = (route: Route) =>
 const riskCount = (checks: ElevatorCheck[]) =>
 	checks.filter((check) => check.risky).length;
 
-/** Fewest risky elevators first, then the latest departure. */
+export const hasEvidence = (check: ElevatorCheck) =>
+	check.reportedAt !== null || check.madeAt !== null;
+
+export function hasVerifiedDependencies(route: Route, checks: ElevatorCheck[]) {
+	const dependencies = elevatorDependencies(route);
+	return (
+		dependencies.verified &&
+		dependencies.elevatorIds.every((id) =>
+			checks.some((check) => check.elevatorId === id && hasEvidence(check)),
+		)
+	);
+}
+
 export function pickBetter(
 	planned: { route: Route; checks: ElevatorCheck[] },
 	alternatives: { route: Route; checks: ElevatorCheck[] }[],
@@ -93,9 +107,10 @@ export function pickBetter(
 	const plannedLines = routeLines(planned.route).join("+");
 	const [best] = alternatives
 		.filter(
-			({ route }) =>
+			({ route, checks }) =>
 				route.id !== planned.route.id &&
-				routeLines(route).join("+") !== plannedLines,
+				routeLines(route).join("+") !== plannedLines &&
+				hasVerifiedDependencies(route, checks),
 		)
 		.sort(
 			(a, b) =>

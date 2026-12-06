@@ -2,33 +2,57 @@ import { Button } from "@mira/ui/components/button";
 import { Skeleton } from "@mira/ui/components/skeleton";
 import { cn } from "@mira/ui/lib/utils";
 import {
+	CaretDownIcon,
 	CaretRightIcon,
-	CheckCircleIcon,
+	EyeIcon,
+	WarningCircleIcon,
 	WarningIcon,
 } from "@phosphor-icons/react";
+import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
+import { type ReactNode, useState } from "react";
 
+import { MiraAvatar } from "@/components/brand/mira-avatar";
+import { BackButton } from "@/components/shell/back-button";
 import { ScreenHeader } from "@/components/shell/screen-header";
+import { LineBadge } from "@/components/transit/line-badge";
+import { StatusGlyph } from "@/components/transit/status-glyph";
+import { elevatorsQueryOptions } from "@/features/elevators/api/get-elevators";
 import { formatPercent, formatTime } from "@/features/forecast/format";
+import { elevatorDependencies } from "@/features/routes/dependencies";
+import { elevatorMap, routeLines } from "@/features/routes/route-strip";
 import {
 	type ElevatorCheck,
+	hasEvidence,
 	type Route,
 	routeName,
+	severity,
 	type Watch,
 } from "./alert-rule";
+import {
+	type Advantage,
+	advantageOf,
+	checkEvidence,
+	type Evidence,
+	weakChecks,
+} from "./comparison";
 import { deleteJourney, type SavedJourney, saveJourney } from "./store";
 import { keepPlan, LABEL_WORDS, riskWord, useJourneyWatch } from "./watch";
-import { MonitoringLimits, WatchFailure } from "./watch-status";
+import { formatWhen, MonitoringLimits, WatchFailure } from "./watch-status";
 
 const minutesBetween = (a: string, b: string) =>
 	Math.round((Date.parse(a) - Date.parse(b)) / 60_000);
+
+const shortTime = (iso: string) => formatTime(iso).replace(/ (AM|PM)$/, "");
 
 function Chip({ dark, children }: { dark?: boolean; children: string }) {
 	return (
 		<li
 			className={cn(
-				"rounded-full px-2.5 py-1 text-[0.8125rem] font-semibold",
-				dark ? "ui-dusk" : "bg-card text-foreground",
+				"rounded-full px-3 py-1 text-[0.8125rem] font-semibold",
+				dark
+					? "bg-foreground text-background"
+					: "bg-surface/80 text-foreground",
 			)}
 		>
 			{children}
@@ -36,99 +60,354 @@ function Chip({ dark, children }: { dark?: boolean; children: string }) {
 	);
 }
 
-function RouteCard({
-	title,
-	route,
-	checks,
-	recommended,
+function CheckGlyph({ check }: { check: ElevatorCheck }) {
+	if (!hasEvidence(check))
+		return <StatusGlyph state="no_recent_data" size={20} />;
+	const level = severity(check);
+	if (level === 2) return <StatusGlyph state="out_of_service" size={20} />;
+	if (level === 1) {
+		return (
+			<WarningIcon aria-hidden weight="fill" className="text-warning size-5" />
+		);
+	}
+	return <StatusGlyph state="working" size={20} />;
+}
+
+function EvidenceWord({
+	evidence,
+	at,
+	present,
+	absent,
 }: {
-	title: string;
-	route: Route;
-	checks: ElevatorCheck[];
-	recommended?: boolean;
+	evidence: Evidence;
+	at: string | null;
+	present: string;
+	absent: string;
 }) {
+	if (evidence === "missing" || at === null) {
+		return <span className="text-warning block font-semibold">{absent}</span>;
+	}
 	return (
-		<section
+		<span
 			className={cn(
-				"rounded-panel bg-card p-4",
-				recommended ? "border-primary border-2" : "border-border border",
+				"block",
+				evidence === "stale" && "text-warning font-semibold",
 			)}
 		>
-			<div className="text-caption flex justify-between gap-2">
-				<h2
+			{present} {formatWhen(at)}
+			{evidence === "stale" && " (stale)"}
+		</span>
+	);
+}
+
+function Freshness({ check, now }: { check: ElevatorCheck; now: string }) {
+	const { report, forecast } = checkEvidence(check, now);
+	return (
+		<p className="text-caption text-muted-foreground">
+			<EvidenceWord
+				evidence={report}
+				at={check.reportedAt}
+				present="Report from"
+				absent="No report"
+			/>
+			<EvidenceWord
+				evidence={forecast}
+				at={check.madeAt}
+				present="Forecast made"
+				absent="No forecast"
+			/>
+		</p>
+	);
+}
+
+function Unverified({ children }: { children: string }) {
+	return (
+		<p className="text-caption text-muted-foreground flex items-center gap-1.5">
+			<WarningCircleIcon aria-hidden className="size-4 shrink-0" />
+			{children}
+		</p>
+	);
+}
+
+function ElevatorRows({
+	route,
+	checks,
+	now,
+}: {
+	route: Route;
+	checks: ElevatorCheck[];
+	now: string;
+}) {
+	if (!elevatorDependencies(route).verified) {
+		return (
+			<Unverified>Elevator details not verified for this route</Unverified>
+		);
+	}
+	if (checks.length === 0) {
+		return <Unverified>No elevator check came back for this route</Unverified>;
+	}
+	return (
+		<ul className="space-y-2.5">
+			{checks.map((check) => (
+				<li
+					key={check.elevatorId}
+					className="grid grid-cols-[1.25rem_1fr] gap-x-2"
+				>
+					<span className="mt-0.5">
+						<CheckGlyph check={check} />
+					</span>
+					<div>
+						<p className="text-foreground text-[0.9375rem] font-semibold">
+							{check.elevator?.stationName ?? "Elevator"} elevator,{" "}
+							<span className="tabular">{formatTime(check.at)}</span>
+						</p>
+						<p className="text-caption text-muted-foreground">
+							{check.risky
+								? riskWord(check)
+								: check.label
+									? LABEL_WORDS[check.label]
+									: "No forecast"}
+							{check.median !== null &&
+								`, ${formatPercent(check.median)} estimated availability`}
+						</p>
+						<Freshness check={check} now={now} />
+					</div>
+				</li>
+			))}
+		</ul>
+	);
+}
+
+function RouteChoice({
+	route,
+	checks,
+	now,
+	recommended,
+	elevators,
+}: {
+	route: Route;
+	checks: ElevatorCheck[];
+	now: string;
+	recommended?: boolean;
+	elevators: ReturnType<typeof elevatorMap>;
+}) {
+	const label = recommended ? "Recommended" : "Current plan";
+	return (
+		<section
+			aria-label={`${label}: ${routeName(route)}`}
+			className={cn(
+				"bg-surface rounded-[22px] border p-4",
+				recommended ? "border-primary/70 border-2" : "border-border/70",
+			)}
+		>
+			<div className="flex items-center justify-between gap-3">
+				<span
 					className={cn(
-						"font-semibold",
+						"text-caption font-semibold",
 						recommended ? "text-primary" : "text-muted-foreground",
 					)}
 				>
-					{title} · {routeName(route)}
-				</h2>
-				<span className="text-muted-foreground">{route.durationMin} min</span>
+					{label}, {routeName(route)}
+				</span>
+				<span className="text-caption text-muted-foreground tabular shrink-0">
+					{route.durationMin} min
+				</span>
 			</div>
-			<p className="mt-1 text-[1.25rem] font-semibold tabular-nums">
-				{formatTime(route.departAt)} → {formatTime(route.arriveAt)}
-			</p>
-			<ul className="border-border mt-3 space-y-2 border-t pt-3">
-				{checks.length === 0 && (
-					<li className="text-success flex items-center gap-1.5 text-[0.9375rem] font-semibold">
-						<CheckCircleIcon aria-hidden className="size-5" />
-						No elevator needed
-					</li>
+			<p
+				className={cn(
+					"text-time tabular mt-1 font-semibold",
+					!recommended && "text-muted-foreground",
 				)}
-				{checks.map((check) => (
-					<li key={check.elevatorId} className="flex gap-2">
-						{check.risky ? (
-							<WarningIcon
-								aria-hidden
-								className="text-warning mt-0.5 size-5 shrink-0"
-							/>
-						) : (
-							<CheckCircleIcon
-								aria-hidden
-								className="text-success mt-0.5 size-5 shrink-0"
-							/>
-						)}
-						<div>
-							<p className="text-[0.9375rem] font-semibold">
-								{check.elevator?.stationName ?? "Elevator"} elevator ·{" "}
-								{formatTime(check.at)}
-							</p>
-							<p className="text-caption text-muted-foreground">
-								{check.risky
-									? riskWord(check)
-									: check.label
-										? LABEL_WORDS[check.label]
-										: "No forecast"}
-								{check.median !== null &&
-									` · ${formatPercent(check.median)} estimated availability`}
-							</p>
-						</div>
-					</li>
-				))}
-			</ul>
+			>
+				{shortTime(route.departAt)} → {shortTime(route.arriveAt)}
+			</p>
+			<div className="mt-2 flex items-center gap-1" aria-hidden>
+				{routeLines(route, elevators)
+					.slice(0, 3)
+					.map((line) => (
+						<LineBadge key={line.id} line={line} />
+					))}
+			</div>
+			<div className="border-border/60 mt-3 border-t pt-3">
+				<ElevatorRows route={route} checks={checks} now={now} />
+			</div>
 		</section>
 	);
 }
 
 function Links({ risk }: { risk: ElevatorCheck }) {
+	const link =
+		"text-primary inline-flex min-h-11 items-center gap-1 text-[0.9375rem] font-semibold underline-offset-4 hover:underline";
 	return (
-		<div className="flex flex-col items-start">
+		<div className="flex flex-wrap gap-x-4">
 			<Link
 				to="/forecast/$elevatorId"
 				params={{ elevatorId: risk.elevatorId }}
 				search={{ at: risk.at }}
-				className="text-primary inline-flex min-h-11 items-center gap-1 px-1 text-[0.9375rem] font-semibold underline-offset-4 hover:underline"
+				className={link}
 			>
-				Forecast for the {risk.elevator?.stationName} elevator
+				Forecast details
 				<CaretRightIcon aria-hidden className="size-4" />
 			</Link>
-			<Link
-				to="/ask"
-				className="text-primary inline-flex min-h-11 items-center gap-1 px-1 text-[0.9375rem] font-semibold underline-offset-4 hover:underline"
-			>
-				Ask Mira about it
+			<Link to="/ask" className={link}>
+				Ask Mira
 				<CaretRightIcon aria-hidden className="size-4" />
 			</Link>
+		</div>
+	);
+}
+
+const stationOf = (checks: ElevatorCheck[], elevatorId: string) =>
+	checks.find((check) => check.elevatorId === elevatorId)?.elevator
+		?.stationName ?? "an";
+
+const plural = (count: number, word: string) =>
+	`${count} ${word}${count === 1 ? "" : "s"}`;
+
+function avoidedStations(advantage: Advantage, planned: ElevatorCheck[]) {
+	if (advantage.kind !== "avoids") return null;
+	const names = [
+		...new Set(advantage.elevatorIds.map((id) => stationOf(planned, id))),
+	];
+	return names.join(" and ");
+}
+
+function Reasons({
+	watch,
+	better,
+	advantage,
+}: {
+	watch: Watch;
+	better: NonNullable<Watch["better"]>;
+	advantage: Advantage;
+}) {
+	const { planned, checks, risk, checkedAt } = watch;
+	const [open, setOpen] = useState(true);
+	const stations = avoidedStations(advantage, checks);
+	const alternativeRisk = better.checks.filter((check) => check.risky).length;
+	const weak = weakChecks(
+		[
+			{ route: planned, checks },
+			{ route: better.route, checks: better.checks },
+		],
+		checkedAt,
+	);
+	return (
+		<section className="mx-5 mt-4">
+			<button
+				type="button"
+				aria-expanded={open}
+				aria-controls="why-body"
+				onClick={() => setOpen((value) => !value)}
+				className="pressable text-primary inline-flex min-h-11 items-center gap-1 text-[0.9375rem] font-semibold"
+			>
+				{open ? "Hide the explanation" : "Why does Mira suggest this?"}
+				<CaretDownIcon
+					aria-hidden
+					className={cn("size-4 transition-transform", open && "rotate-180")}
+				/>
+			</button>
+			<div id="why-body" hidden={!open}>
+				<ul className="list-disc space-y-1.5 pl-5 text-[0.9375rem] leading-6">
+					<li>
+						On {routeName(planned)}, the {risk.elevator?.stationName} elevator
+						is {riskWord(risk)} at {formatTime(risk.at)}.
+					</li>
+					<li>
+						{advantage.kind === "avoids"
+							? `${routeName(better.route)} does not use the ${stations} elevator. `
+							: `${routeName(better.route)} depends on ${plural(advantage.alternative, "at-risk elevator")} instead of ${advantage.planned}. `}
+						{alternativeRisk === 0
+							? `Mira checked its ${plural(better.checks.length, "elevator")} and none is at risk.`
+							: `${alternativeRisk} of its ${plural(better.checks.length, "elevator")} is still at risk.`}
+					</li>
+					{weak.length > 0 && (
+						<li className="text-warning font-semibold">
+							Some reports or forecasts are missing or older than 24 hours, as
+							shown under each elevator. Treat this advice as less certain.
+						</li>
+					)}
+				</ul>
+				<Links risk={risk} />
+			</div>
+		</section>
+	);
+}
+
+function SkyHeader({
+	journey,
+	children,
+}: {
+	journey: SavedJourney;
+	children?: ReactNode;
+}) {
+	return (
+		<header className="sky px-5 pt-[max(12px,env(safe-area-inset-top))] pb-8">
+			<div className="flex h-12 items-center">
+				<BackButton to="/journeys" />
+			</div>
+			<p className="text-caption text-sky-ink mt-2 flex items-center gap-2 font-semibold">
+				<MiraAvatar className="size-9" />
+				<span>
+					Mira's recommendation
+					<span className="block font-normal">
+						{journey.from.name} → {journey.to.name}
+					</span>
+				</span>
+			</p>
+			{children}
+		</header>
+	);
+}
+
+function Switched({
+	journey,
+	route,
+	switchedId,
+}: {
+	journey: SavedJourney;
+	route: Route;
+	switchedId: string;
+}) {
+	const navigate = useNavigate();
+	return (
+		<div className="relative flex flex-1 flex-col" role="status">
+			<div className="sky absolute inset-x-0 top-0 h-[420px]" aria-hidden />
+			<div className="relative flex flex-col items-center px-6 pt-20 text-center">
+				<MiraAvatar className="border-surface/70 size-[160px] border-4 shadow-[0_18px_40px_-12px_rgb(232_91_43/0.55)]" />
+				<h1 className="font-display mt-7 text-[1.875rem] leading-[2.125rem]">
+					You're on {routeName(route)}.
+				</h1>
+				<p className="text-sky-ink mt-2">
+					Leave at {formatTime(route.departAt)} and you'll be at{" "}
+					{journey.to.name} by {formatTime(route.arriveAt)}.
+				</p>
+			</div>
+			<p className="text-caption text-muted-foreground bg-surface relative mx-3.5 mt-8 flex items-center gap-1.5 rounded-[22px] p-4">
+				<EyeIcon aria-hidden className="size-4 shrink-0" />
+				Mira keeps watching your elevators while this app is open.
+			</p>
+			<div className="relative mt-auto space-y-2 px-4 pt-8 pb-4">
+				<Button
+					className="w-full"
+					onClick={() =>
+						void navigate({
+							to: "/journeys/$journeyId",
+							params: { journeyId: switchedId },
+							replace: true,
+						})
+					}
+				>
+					See my updated journey
+				</Button>
+				<Button
+					variant="ghost"
+					className="w-full"
+					onClick={() => void navigate({ to: "/journeys" })}
+				>
+					Back to journeys
+				</Button>
+			</div>
 		</div>
 	);
 }
@@ -141,25 +420,69 @@ function Recommendation({
 	watch: Watch;
 }) {
 	const navigate = useNavigate();
-	const { planned, checks, risk, better } = watch;
+	const { data: elevatorList } = useQuery(elevatorsQueryOptions);
+	const elevators = elevatorMap(elevatorList?.elevators);
+	const [switched, setSwitched] = useState<{ route: Route; id: string } | null>(
+		null,
+	);
+	const { planned, checks, risk, better, checkedAt } = watch;
+	const advantage = better
+		? advantageOf({ route: planned, checks }, better)
+		: null;
 	const keep = () => {
 		keepPlan(journey.id, checks);
 		void navigate({ to: "/journeys" });
 	};
+	const switchRoute = (route: Route) => {
+		deleteJourney(journey.id);
+		const saved = saveJourney({
+			from: journey.from,
+			to: journey.to,
+			departAt: route.departAt,
+			arriveAt: route.arriveAt,
+			route,
+		});
+		setSwitched({ route, id: saved.id });
+	};
 
-	if (!better) {
+	if (switched) {
 		return (
-			<div className="space-y-4 px-5">
-				<h1 className="font-display text-[1.75rem] leading-9">
-					No other step-free route avoids the {risk.elevator?.stationName}{" "}
-					elevator yet.
-				</h1>
-				<p className="text-muted-foreground">I'll keep looking.</p>
-				<RouteCard title="Current plan" route={planned} checks={checks} />
-				<Links risk={risk} />
-				<Button variant="outline" className="w-full" onClick={keep}>
-					Keep {routeName(planned)}
-				</Button>
+			<Switched
+				journey={journey}
+				route={switched.route}
+				switchedId={switched.id}
+			/>
+		);
+	}
+
+	if (!better || !advantage) {
+		return (
+			<div className="pb-6">
+				<ScreenHeader
+					backTo="/journeys"
+					title="Mira's recommendation"
+					subtitle={`${journey.from.name} → ${journey.to.name}`}
+				/>
+				<div className="space-y-4 px-5">
+					<h1 className="font-display text-[1.75rem] leading-9">
+						No other step-free route avoids the {risk.elevator?.stationName}{" "}
+						elevator yet.
+					</h1>
+					<p className="text-muted-foreground">
+						I'll keep looking. Routes whose elevators Mira cannot verify are
+						never suggested as safer.
+					</p>
+					<RouteChoice
+						route={planned}
+						checks={checks}
+						now={checkedAt}
+						elevators={elevators}
+					/>
+					<Links risk={risk} />
+					<Button variant="outline" className="w-full" onClick={keep}>
+						Keep {routeName(planned)}
+					</Button>
+				</div>
 			</div>
 		);
 	}
@@ -167,79 +490,100 @@ function Recommendation({
 	const sameArrival =
 		formatTime(better.route.arriveAt) === formatTime(planned.arriveAt);
 	const earlier = minutesBetween(planned.departAt, better.route.departAt);
-	const elevators =
-		better.checks.length === 0
-			? "no elevator"
-			: better.checks.some((check) => check.risky)
-				? "fewer at-risk elevators"
-				: "no at-risk elevator";
+	const stations = avoidedStations(advantage, checks);
+	const gain = stations
+		? `avoids the ${stations} elevator`
+		: "fewer at-risk elevators";
 
 	return (
-		<div className="flex flex-1 flex-col px-4">
-			<h1 className="font-display px-1 text-[1.75rem] leading-9">
-				Take {routeName(better.route)}:{" "}
-				{sameArrival
-					? "same arrival"
-					: `arrive by ${formatTime(better.route.arriveAt)}`}
-				, {elevators}.
-			</h1>
-			<ul className="mt-3 flex flex-wrap gap-1.5 px-1">
-				<Chip dark>
+		<div className="flex flex-1 flex-col">
+			<SkyHeader journey={journey}>
+				<h1 className="font-display mt-3 text-[1.5rem] leading-7">
+					Take {routeName(better.route)}:{" "}
 					{sameArrival
-						? `Same arrival, ${formatTime(better.route.arriveAt)}`
-						: `Arrive ${formatTime(better.route.arriveAt)}`}
-				</Chip>
-				{earlier !== 0 && (
-					<Chip>
-						{earlier > 0
-							? `Leave ${earlier} min earlier`
-							: `Leave ${-earlier} min later`}
+						? "same arrival"
+						: `arrive by ${formatTime(better.route.arriveAt)}`}
+					, {gain}.
+				</h1>
+				<ul className="mt-3 flex flex-wrap gap-1.5" aria-label="What changes">
+					<Chip dark>
+						{sameArrival
+							? `Same arrival, ${formatTime(better.route.arriveAt)}`
+							: `Arrive ${formatTime(better.route.arriveAt)}`}
 					</Chip>
-				)}
-				<Chip>
-					{better.checks.length === 0
-						? "No elevator needed"
-						: `${elevators.charAt(0).toUpperCase()}${elevators.slice(1)}`}
-				</Chip>
-			</ul>
-			<div className="mt-5 space-y-3">
-				<RouteCard
-					title="Recommended"
+					{earlier !== 0 && (
+						<Chip>
+							{earlier > 0
+								? `Leave ${earlier} min earlier`
+								: `Leave ${-earlier} min later`}
+						</Chip>
+					)}
+					<Chip>{`${gain.charAt(0).toUpperCase()}${gain.slice(1)}`}</Chip>
+				</ul>
+			</SkyHeader>
+			<div className="-mt-3 space-y-2 px-3.5">
+				<RouteChoice
 					route={better.route}
 					checks={better.checks}
+					now={checkedAt}
+					elevators={elevators}
 					recommended
 				/>
-				<RouteCard title="Current plan" route={planned} checks={checks} />
+				<RouteChoice
+					route={planned}
+					checks={checks}
+					now={checkedAt}
+					elevators={elevators}
+				/>
+				<p className="text-caption text-muted-foreground px-1.5 pt-1">
+					Estimates for the time you reach each elevator.
+				</p>
 			</div>
-			<Links risk={risk} />
-			<div className="mt-auto space-y-1 pt-4">
+			<Reasons watch={watch} better={better} advantage={advantage} />
+			<MonitoringLimits className="text-caption text-muted-foreground mx-5 mt-2" />
+			<div className="border-hairline bg-background/95 sticky bottom-0 mt-auto space-y-2 border-t px-4 pt-3 pb-4 backdrop-blur">
 				<Button
 					className="w-full"
-					onClick={() => {
-						// Only on the user's tap: the saved journey takes the new route.
-						deleteJourney(journey.id);
-						saveJourney({
-							from: journey.from,
-							to: journey.to,
-							departAt: better.route.departAt,
-							arriveAt: better.route.arriveAt,
-							route: better.route,
-						});
-						void navigate({ to: "/journeys" });
-					}}
+					aria-describedby="choice-note"
+					onClick={() => switchRoute(better.route)}
 				>
 					Switch to {routeName(better.route)}
 				</Button>
-				<Button variant="ghost" className="w-full" onClick={keep}>
+				<Button
+					variant="ghost"
+					className="w-full"
+					aria-describedby="choice-note"
+					onClick={keep}
+				>
 					Keep {routeName(planned)}
 				</Button>
-				<p className="text-caption text-muted-foreground text-center">
-					Nothing changes until you choose, last check{" "}
-					{formatTime(watch.checkedAt)}
+				<p
+					id="choice-note"
+					className="text-caption text-muted-foreground text-center"
+				>
+					Nothing changes until you choose, last check {formatTime(checkedAt)}
 				</p>
-				<MonitoringLimits className="text-caption text-muted-foreground text-center" />
 			</div>
 		</div>
+	);
+}
+
+function Plain({
+	journey,
+	children,
+}: {
+	journey: SavedJourney;
+	children: ReactNode;
+}) {
+	return (
+		<>
+			<ScreenHeader
+				backTo="/journeys"
+				title="Mira's recommendation"
+				subtitle={`${journey.from.name} → ${journey.to.name}`}
+			/>
+			{children}
+		</>
 	);
 }
 
@@ -248,36 +592,42 @@ function Loaded({ journey }: { journey: SavedJourney }) {
 		useJourneyWatch(journey);
 	if (isPending) {
 		return (
-			<div className="space-y-3 px-5" aria-busy="true">
-				<Skeleton className="h-9 w-64" />
-				<Skeleton className="h-64 w-full" />
-			</div>
+			<Plain journey={journey}>
+				<div className="space-y-3 px-5" aria-busy="true">
+					<Skeleton className="h-9 w-64" />
+					<Skeleton className="h-64 w-full" />
+				</div>
+			</Plain>
 		);
 	}
 	if (isError) {
 		return (
-			<div className="space-y-3 px-5">
-				<WatchFailure
-					lastCheckedAt={data?.checkedAt}
-					retrying={isFetching}
-					onRetry={() => void refetch()}
-				/>
-				<MonitoringLimits className="text-caption text-muted-foreground" />
-			</div>
+			<Plain journey={journey}>
+				<div className="space-y-3 px-5">
+					<WatchFailure
+						lastCheckedAt={data?.checkedAt}
+						retrying={isFetching}
+						onRetry={() => void refetch()}
+					/>
+					<MonitoringLimits className="text-caption text-muted-foreground" />
+				</div>
+			</Plain>
 		);
 	}
 	if (!data?.watch) {
 		return (
-			<div className="space-y-3 px-5">
-				<p>
-					{data
-						? "No change needed: your journey looks good. I'll tell you if that changes while this screen is open."
-						: "This journey is over: there is nothing left to watch."}
-				</p>
-				{data && (
-					<MonitoringLimits className="text-caption text-muted-foreground" />
-				)}
-			</div>
+			<Plain journey={journey}>
+				<div className="space-y-3 px-5">
+					<p>
+						{data
+							? "No change needed: your journey looks good. I'll tell you if that changes while this screen is open."
+							: "This journey is over: there is nothing left to watch."}
+					</p>
+					{data && (
+						<MonitoringLimits className="text-caption text-muted-foreground" />
+					)}
+				</div>
+			</Plain>
 		);
 	}
 	return <Recommendation journey={journey} watch={data.watch} />;
@@ -289,16 +639,16 @@ export function RecommendationScreen({
 	journey: SavedJourney | undefined;
 }) {
 	return (
-		<div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-6">
-			<ScreenHeader
-				backTo="/journeys"
-				title="Mira's recommendation"
-				subtitle={journey && `${journey.from.name} → ${journey.to.name}`}
-			/>
+		<div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
 			{journey ? (
 				<Loaded journey={journey} />
 			) : (
-				<p className="px-5">This journey is no longer saved on this device.</p>
+				<>
+					<ScreenHeader backTo="/journeys" title="Mira's recommendation" />
+					<p className="px-5">
+						This journey is no longer saved on this device.
+					</p>
+				</>
 			)}
 		</div>
 	);
