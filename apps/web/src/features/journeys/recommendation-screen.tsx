@@ -17,7 +17,8 @@ import {
 	type Watch,
 } from "./alert-rule";
 import { deleteJourney, type SavedJourney, saveJourney } from "./store";
-import { dismissAlert, LABEL_WORDS, riskWord, useJourneyWatch } from "./watch";
+import { keepPlan, LABEL_WORDS, riskWord, useJourneyWatch } from "./watch";
+import { MonitoringLimits, WatchFailure } from "./watch-status";
 
 const minutesBetween = (a: string, b: string) =>
 	Math.round((Date.parse(a) - Date.parse(b)) / 60_000);
@@ -142,7 +143,7 @@ function Recommendation({
 	const navigate = useNavigate();
 	const { planned, checks, risk, better } = watch;
 	const keep = () => {
-		dismissAlert(journey.id, risk.elevatorId);
+		keepPlan(journey.id, checks);
 		void navigate({ to: "/journeys" });
 	};
 
@@ -233,16 +234,18 @@ function Recommendation({
 					Keep {routeName(planned)}
 				</Button>
 				<p className="text-caption text-muted-foreground text-center">
-					Nothing changes until you choose · checked{" "}
+					Nothing changes until you choose · last check{" "}
 					{formatTime(watch.checkedAt)}
 				</p>
+				<MonitoringLimits className="text-caption text-muted-foreground text-center" />
 			</div>
 		</div>
 	);
 }
 
 function Loaded({ journey }: { journey: SavedJourney }) {
-	const { data: watch, isPending } = useJourneyWatch(journey);
+	const { data, isPending, isError, isFetching, refetch } =
+		useJourneyWatch(journey);
 	if (isPending) {
 		return (
 			<div className="space-y-3 px-5" aria-busy="true">
@@ -251,15 +254,34 @@ function Loaded({ journey }: { journey: SavedJourney }) {
 			</div>
 		);
 	}
-	if (!watch) {
+	// A failed check never reads as "No change needed".
+	if (isError) {
 		return (
-			<p className="px-5">
-				No change needed: your journey looks good. I'll tell you if that
-				changes.
-			</p>
+			<div className="space-y-3 px-5">
+				<WatchFailure
+					lastCheckedAt={data?.checkedAt}
+					retrying={isFetching}
+					onRetry={() => void refetch()}
+				/>
+				<MonitoringLimits className="text-caption text-muted-foreground" />
+			</div>
 		);
 	}
-	return <Recommendation journey={journey} watch={watch} />;
+	if (!data?.watch) {
+		return (
+			<div className="space-y-3 px-5">
+				<p>
+					{data
+						? "No change needed: your journey looks good. I'll tell you if that changes while this screen is open."
+						: "This journey is over: there is nothing left to watch."}
+				</p>
+				{data && (
+					<MonitoringLimits className="text-caption text-muted-foreground" />
+				)}
+			</div>
+		);
+	}
+	return <Recommendation journey={journey} watch={data.watch} />;
 }
 
 export function RecommendationScreen({

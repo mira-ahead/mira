@@ -11,10 +11,15 @@ import { api } from "@/lib/api-client";
 import {
 	type ElevatorCheck,
 	elevatorStops,
+	freshnessOf,
 	isRisky,
+	parseDismissed,
+	pendingRisk,
 	pickBetter,
 	type Route,
-	type Watch,
+	type Severity,
+	severity,
+	type WatchResult,
 } from "./alert-rule";
 import type { SavedJourney } from "./store";
 
@@ -40,6 +45,8 @@ async function checkRoute(
 				label,
 				median: "median" in forecast ? forecast.median : null,
 				risky: isRisky(label, elevator?.state),
+				reportedAt: elevator?.reportedAt ?? null,
+				madeAt: "madeAt" in forecast ? forecast.madeAt : null,
 			};
 		}),
 	);
@@ -56,17 +63,20 @@ async function findAlternatives(journey: SavedJourney): Promise<Route[]> {
 	return routes;
 }
 
+/** Null once the journey has arrived: there is nothing left to watch. */
 export async function watchJourney(
 	queryClient: QueryClient,
 	journey: SavedJourney,
-): Promise<Watch | null> {
+): Promise<WatchResult | null> {
 	const planned = journey.route as Route;
 	if (Date.parse(journey.arriveAt) < Date.now()) return null;
 	const checks = await checkRoute(queryClient, planned);
+	const freshness = freshnessOf(checks);
+	const checkedAt = new Date().toISOString();
 	const risk = checks
 		.filter((check) => check.risky)
 		.sort((a, b) => Date.parse(a.at) - Date.parse(b.at))[0];
-	if (!risk) return null;
+	if (!risk) return { checkedAt, freshness, watch: null };
 	const alternatives = await Promise.all(
 		(await findAlternatives(journey)).map(async (route) => ({
 			route,
@@ -74,15 +84,22 @@ export async function watchJourney(
 		})),
 	);
 	return {
-		planned,
-		checks,
-		risk,
-		better: pickBetter({ route: planned, checks }, alternatives),
-		checkedAt: new Date().toISOString(),
+		checkedAt,
+		freshness,
+		watch: {
+			planned,
+			checks,
+			risk,
+			better: pickBetter({ route: planned, checks }, alternatives),
+			checkedAt,
+		},
 	};
 }
 
-/** Checks the journey on load and every 10 minutes. Never changes it. */
+/**
+ * Checks the journey on load and every 10 minutes, only while a screen that
+ * watches it is open: there are no background or push checks. Never changes it.
+ */
 export function useJourneyWatch(journey: SavedJourney) {
 	const queryClient = useQueryClient();
 	return useQuery({
@@ -90,33 +107,45 @@ export function useJourneyWatch(journey: SavedJourney) {
 		queryFn: () => watchJourney(queryClient, journey),
 		staleTime: TEN_MINUTES,
 		refetchInterval: TEN_MINUTES,
+		// Say so quickly when the check fails, instead of three silent retries.
+		retry: 1,
 	});
 }
 
 const alertKey = (journeyId: string, elevatorId: string) =>
 	`${journeyId}:${elevatorId}`;
 
-function readDismissed(): string[] {
+function readDismissed() {
 	try {
-		const parsed: unknown = JSON.parse(
-			localStorage.getItem(DISMISSED_KEY) ?? "[]",
+		return parseDismissed(
+			JSON.parse(localStorage.getItem(DISMISSED_KEY) ?? "[]"),
 		);
-		return Array.isArray(parsed) ? parsed : [];
 	} catch {
-		return [];
+		return {};
 	}
 }
 
-export const isDismissed = (journeyId: string, elevatorId: string) =>
-	readDismissed().includes(alertKey(journeyId, elevatorId));
+/**
+ * The alert to raise for a journey: a new at-risk elevator, or a dismissed one
+ * that got materially worse since.
+ */
+export function pendingAlert(journeyId: string, checks: ElevatorCheck[]) {
+	const dismissed = readDismissed();
+	return pendingRisk(
+		checks,
+		(elevatorId) => dismissed[alertKey(journeyId, elevatorId)],
+	);
+}
 
-/** One alert per elevator and journey: once kept, it is not raised again. */
-export function dismissAlert(journeyId: string, elevatorId: string) {
+/** "Keep plan": every at-risk elevator is kept at its current severity, until one gets worse. */
+export function keepPlan(journeyId: string, checks: ElevatorCheck[]) {
+	const dismissed: Record<string, Severity> = readDismissed();
+	for (const check of checks) {
+		if (check.risky)
+			dismissed[alertKey(journeyId, check.elevatorId)] = severity(check);
+	}
 	try {
-		localStorage.setItem(
-			DISMISSED_KEY,
-			JSON.stringify([...readDismissed(), alertKey(journeyId, elevatorId)]),
-		);
+		localStorage.setItem(DISMISSED_KEY, JSON.stringify(dismissed));
 	} catch {}
 }
 
