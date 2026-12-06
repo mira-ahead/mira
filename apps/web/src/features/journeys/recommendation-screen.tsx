@@ -57,12 +57,17 @@ function EvidenceWord({
 	absent: string;
 }) {
 	if (evidence === "missing" || at === null) {
-		return <span className="text-warning font-semibold">{absent}</span>;
+		return <span className="text-warning block font-semibold">{absent}</span>;
 	}
 	return (
-		<span className={evidence === "stale" ? "text-warning font-semibold" : ""}>
+		<span
+			className={cn(
+				"block",
+				evidence === "stale" && "text-warning font-semibold",
+			)}
+		>
 			{present} {formatWhen(at)}
-			{evidence === "stale" && ", older than 24 h"}
+			{evidence === "stale" && " (stale)"}
 		</span>
 	);
 }
@@ -77,7 +82,6 @@ function Freshness({ check, now }: { check: ElevatorCheck; now: string }) {
 				present="Report from"
 				absent="No report"
 			/>
-			{", "}
 			<EvidenceWord
 				evidence={forecast}
 				at={check.madeAt}
