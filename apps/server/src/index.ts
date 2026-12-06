@@ -9,7 +9,7 @@ import {
 import { Hono } from "hono";
 import { logger } from "hono/logger";
 
-import { isClickHouseReachable } from "./clickhouse";
+import { isClickHouseReachable, readIngestFreshness } from "./clickhouse";
 import { DEMO_ROUTES } from "./demo-routes";
 import { findElevator, listElevators } from "./elevators";
 import { ENV } from "./env.server";
@@ -31,6 +31,18 @@ export const app = new Hono()
 			? c.json({ status: "ok" }, 200)
 			: c.json({ status: "error" }, 503),
 	)
+	.get("/health/ingest", async (c) => {
+		try {
+			const { lastFetchedAt, stale } = await readIngestFreshness(new Date());
+			return c.json(
+				{ status: stale ? ("stale" as const) : ("ok" as const), lastFetchedAt },
+				stale ? 503 : 200,
+			);
+		} catch (error) {
+			console.error("Ingest health check failed", error);
+			return c.json({ status: "error" as const, lastFetchedAt: null }, 503);
+		}
+	})
 	.get("/places", async (c) => {
 		const q = (c.req.query("q") ?? "").trim();
 		if (q.length < 2) {
