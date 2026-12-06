@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 import {
 	branchSlug,
 	findBase,
@@ -108,6 +109,61 @@ test("leaves the working branch untouched", () => {
 		},
 		before,
 	);
+});
+
+function withFailingHook(repo) {
+	const hooks = path.join(repo, ".husky", "_");
+	fs.mkdirSync(hooks, { recursive: true });
+	fs.writeFileSync(
+		path.join(hooks, "pre-commit"),
+		"#!/bin/sh\necho hook ran >&2\nexit 1\n",
+		{ mode: 0o755 },
+	);
+	git(repo, "config", "core.hooksPath", hooks);
+}
+
+test("publishes without running a failing pre-commit hook", () => {
+	const { repo, png } = fixture();
+	withFailingHook(repo);
+	const { sha } = publishAssets({
+		repoDir: repo,
+		branch: "feat/x",
+		files: [png("a.png", [1])],
+	});
+	assert.match(sha, /^[0-9a-f]{40}$/);
+	assert.equal(git(repo, "config", "core.hooksPath"), path.join(repo, ".husky", "_"));
+	fs.writeFileSync(path.join(repo, "y.txt"), "y\n");
+	git(repo, "add", "y.txt");
+	assert.throws(() => git(repo, "commit", "-q", "-m", "y"), /hook ran|exit/i);
+});
+
+test("publish fails clearly and leaves body.md unchanged", () => {
+	const { root, remote, repo, png } = fixture();
+	const dir = path.join(root, "pr");
+	fs.mkdirSync(path.join(dir, "shots"), { recursive: true });
+	fs.copyFileSync(png("a.png", [1]), path.join(dir, "shots", "a.png"));
+	const body = "![x](shots/a.png)\n";
+	fs.writeFileSync(path.join(dir, "body.md"), body);
+	// A broken author identity makes the commit fail regardless of hooks.
+	// rawBase needs a github.com-looking remote: relocate the bare repo there.
+	const ghRemote = path.join(root, "github.com", "o", "r.git");
+	fs.mkdirSync(path.dirname(ghRemote), { recursive: true });
+	fs.renameSync(remote, ghRemote);
+	git(repo, "remote", "set-url", "origin", ghRemote);
+	git(repo, "config", "user.useConfigOnly", "true");
+	git(repo, "config", "--unset", "user.email");
+	const result = spawnSync(
+		"node",
+		[fileURLToPath(new URL("./pr.mjs", import.meta.url)), "publish", dir],
+		{
+			cwd: repo,
+			encoding: "utf8",
+			env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_SYSTEM: "/dev/null" },
+		},
+	);
+	assert.notEqual(result.status, 0);
+	assert.match(result.stderr, /Screenshot commit on pr-assets failed/);
+	assert.equal(fs.readFileSync(path.join(dir, "body.md"), "utf8"), body);
 });
 
 test("preview looks like the PR page", () => {

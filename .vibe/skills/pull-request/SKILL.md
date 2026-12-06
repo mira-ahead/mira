@@ -7,7 +7,7 @@ description: Use when opening, writing or updating a pull request in this repo -
 
 One pull request = one branch into its base, with a description a reviewer can trust without running the code: what we did and why, then proof. The description is always in English. Follow the `anti-slop` skill for every line.
 
-`gh` cannot upload images. Screenshots go to the orphan branch `pr-assets` of this repo, one folder per PR branch, and the description links them with `raw.githubusercontent.com` URLs pinned to a commit, so they never change. The repo is public: so are the screenshots.
+`gh` cannot upload images. Screenshots go to the orphan branch `pr-assets` of this repo, one folder per PR branch, and the description links them with `raw.githubusercontent.com` URLs pinned to a commit, so they never change. The repo is public: so are the screenshots. The PNG-only commit on `pr-assets` skips repository hooks (for that one Git process only), because lint and test hooks target source code, not images, and would block local and automated sessions; commits on the PR branch still run them.
 
 ## Files
 
