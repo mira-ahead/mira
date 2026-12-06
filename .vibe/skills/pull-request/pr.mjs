@@ -118,7 +118,23 @@ export function publishAssets({ repoDir, branch, files, remote = "origin" }) {
 			return `${slug}/${name}`;
 		});
 		git(worktree, "add", "--", ...paths);
-		git(worktree, "commit", "-q", "-m", `chore: screenshots for ${branch}`);
+		// PNG-only commit: skip repository hooks for this one Git process, without
+		// touching persistent config or the PR branch's own commits.
+		try {
+			git(
+				worktree,
+				"-c",
+				`core.hooksPath=${os.devNull}`,
+				"commit",
+				"-q",
+				"--no-verify",
+				"-m",
+				`chore: screenshots for ${branch}`,
+			);
+		} catch (error) {
+			const detail = String(error.stderr || error.message).trim();
+			throw new Error(`Screenshot commit on ${ASSETS_BRANCH} failed: ${detail}`);
+		}
 		git(worktree, "push", "-q", remote, ASSETS_BRANCH);
 		return { sha: git(worktree, "rev-parse", "HEAD"), paths };
 	} finally {
@@ -203,7 +219,14 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
 	} else if (command === "shots") process.exit(await shots(dir));
 	else if (command === "preview")
 		process.exit(preview(dir, option("--title"), option("--base")));
-	else if (command === "publish") process.exit(publish(dir));
+	else if (command === "publish") {
+		try {
+			process.exit(publish(dir));
+		} catch (error) {
+			console.error(error.message);
+			process.exit(1);
+		}
+	}
 	else {
 		console.error("Usage: node pr.mjs <base|shots|preview|publish> [dir]");
 		process.exit(2);
