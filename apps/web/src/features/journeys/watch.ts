@@ -21,10 +21,10 @@ import {
 	severity,
 	type WatchResult,
 } from "./alert-rule";
+import { DISMISSED_KEY } from "./dismissed-alerts";
 import type { SavedJourney } from "./store";
 
 const TEN_MINUTES = 10 * 60 * 1000;
-const DISMISSED_KEY = "mira.dismissed-alerts";
 
 async function checkRoute(
 	queryClient: QueryClient,
