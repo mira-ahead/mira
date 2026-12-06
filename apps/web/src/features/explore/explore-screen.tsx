@@ -129,10 +129,6 @@ function warmUpStyle(map: maplibregl.Map) {
 }
 
 // getMap answers undefined when the map is gone or the user moved on.
-/**
- * One-shot lookup (no watching, nothing stored). Reports the position on
- * success and clears it on any failure, so no stale marker is ever shown.
- */
 function centerOnUser(
 	getMap: () => maplibregl.Map | undefined,
 	onPosition: (position: [number, number] | undefined) => void,

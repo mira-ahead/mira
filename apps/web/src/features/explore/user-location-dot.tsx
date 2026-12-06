@@ -1,6 +1,5 @@
 import { cn } from "@mira/ui/lib/utils";
 
-/** "You are here" dot, shared by the map marker and the legend. */
 export function UserLocationDot({ className }: { className?: string }) {
 	return (
 		<span
