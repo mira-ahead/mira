@@ -11,14 +11,12 @@ import {
 import type { SavedJourney } from "./store";
 import { pendingAlert, riskWord, useJourneyWatch } from "./watch";
 
-/** "today 8:02 AM": the day matters for a forecast made yesterday. */
 export function formatWhen(iso: string) {
 	const days = daysFromToday(iso);
 	const day = days === 0 ? "today" : days === -1 ? "yesterday" : formatDay(iso);
 	return `${day} ${formatTime(iso)}`;
 }
 
-/** What Mira can and cannot do. Shown wherever the watch status is. */
 export function MonitoringLimits({ className }: { className?: string }) {
 	return (
 		<p className={className}>
@@ -28,10 +26,6 @@ export function MonitoringLimits({ className }: { className?: string }) {
 	);
 }
 
-/**
- * A failed check is a problem, never "no change needed": an announced alert
- * with a way to try again, and the last good check if there was one.
- */
 export function WatchFailure({
 	lastCheckedAt,
 	retrying,
@@ -80,7 +74,6 @@ function Fact({ label, children }: { label: string; children: string }) {
 	);
 }
 
-/** The journey's watch status: what was checked, how fresh the data is, and the limits. */
 export function WatchStatus({ journey }: { journey: SavedJourney }) {
 	const { data, isPending, isError, isFetching, refetch } =
 		useJourneyWatch(journey);
@@ -118,7 +111,6 @@ export function WatchStatus({ journey }: { journey: SavedJourney }) {
 					</p>
 				) : null}
 
-				{/* Never reads as all clear while the latest check failed. */}
 				{data && !isError ? (
 					<p className="text-[15px] font-semibold" aria-live="polite">
 						{alert

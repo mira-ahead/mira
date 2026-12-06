@@ -234,7 +234,7 @@ function Recommendation({
 					Keep {routeName(planned)}
 				</Button>
 				<p className="text-caption text-muted-foreground text-center">
-					Nothing changes until you choose · last check{" "}
+					Nothing changes until you choose, last check{" "}
 					{formatTime(watch.checkedAt)}
 				</p>
 				<MonitoringLimits className="text-caption text-muted-foreground text-center" />
@@ -254,7 +254,6 @@ function Loaded({ journey }: { journey: SavedJourney }) {
 			</div>
 		);
 	}
-	// A failed check never reads as "No change needed".
 	if (isError) {
 		return (
 			<div className="space-y-3 px-5">

@@ -14,12 +14,10 @@ import { WatchFailure } from "./watch-status";
 /** Mira's alert for one saved journey; renders nothing while the journey looks good. */
 export function JourneyAlert({ journey }: { journey: SavedJourney }) {
 	const { data, isError, isFetching, refetch } = useJourneyWatch(journey);
-	// Re-reads what was kept after "Keep plan".
 	const [, refresh] = useReducer((n: number) => n + 1, 0);
 	const [why, setWhy] = useState(false);
 	const whyId = useId();
 
-	// A failed check is shown, never skipped: no alert must not read as all clear.
 	const failure = isError ? (
 		<WatchFailure
 			lastCheckedAt={data?.checkedAt}

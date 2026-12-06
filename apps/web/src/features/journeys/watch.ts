@@ -63,7 +63,6 @@ async function findAlternatives(journey: SavedJourney): Promise<Route[]> {
 	return routes;
 }
 
-/** Null once the journey has arrived: there is nothing left to watch. */
 export async function watchJourney(
 	queryClient: QueryClient,
 	journey: SavedJourney,
@@ -96,10 +95,6 @@ export async function watchJourney(
 	};
 }
 
-/**
- * Checks the journey on load and every 10 minutes, only while a screen that
- * watches it is open: there are no background or push checks. Never changes it.
- */
 export function useJourneyWatch(journey: SavedJourney) {
 	const queryClient = useQueryClient();
 	return useQuery({
@@ -107,7 +102,6 @@ export function useJourneyWatch(journey: SavedJourney) {
 		queryFn: () => watchJourney(queryClient, journey),
 		staleTime: TEN_MINUTES,
 		refetchInterval: TEN_MINUTES,
-		// Say so quickly when the check fails, instead of three silent retries.
 		retry: 1,
 	});
 }
@@ -125,10 +119,6 @@ function readDismissed() {
 	}
 }
 
-/**
- * The alert to raise for a journey: a new at-risk elevator, or a dismissed one
- * that got materially worse since.
- */
 export function pendingAlert(journeyId: string, checks: ElevatorCheck[]) {
 	const dismissed = readDismissed();
 	return pendingRisk(
@@ -137,7 +127,6 @@ export function pendingAlert(journeyId: string, checks: ElevatorCheck[]) {
 	);
 }
 
-/** "Keep plan": every at-risk elevator is kept at its current severity, until one gets worse. */
 export function keepPlan(journeyId: string, checks: ElevatorCheck[]) {
 	const dismissed: Record<string, Severity> = readDismissed();
 	for (const check of checks) {
