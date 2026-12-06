@@ -6,7 +6,7 @@ Contributions, feedback, and ideas are welcome. Mira is currently in active deve
 
 | Path | Purpose |
 |---|---|
-| `apps/server` | Hono API on Cloudflare Workers, powered by Mistral and the AI SDK |
+| `apps/server` | The `mira` Cloudflare Worker: Hono API under `/api`, the web assets and the ingest cron, powered by Mistral and the AI SDK |
 | `apps/web` | React PWA with Vite, TanStack Router, TanStack Query and Hono RPC |
 | `packages/ui` | Shared components and Mira design system (`@mira/ui`) |
 | `packages/config` | Shared TypeScript configuration (`@mira/config`) |
@@ -167,6 +167,14 @@ Reference the corresponding Linear or GitHub issue when applicable.
 Pull requests are squash-merged into `main` to maintain a clean, linear commit history. The pull request title becomes the final commit message.
 
 For stacked pull requests, merge the parent first, then rebase and retarget the dependent branch.
+
+## Deployment
+
+Mira runs as a single Cloudflare Worker named `mira`: the web app as static assets, the API under `/api` and the ingest cron (`apps/server/wrangler.jsonc`).
+
+Cloudflare Workers Builds deploys every merge into `main`. The build command builds the web app, then `pnpm --filter server run deploy` runs `varlock-wrangler deploy`, which uploads the variables and secrets declared in `apps/server/.env.schema`. Set them as build variables and secrets in the Cloudflare dashboard.
+
+To deploy by hand, run `pnpm run deploy` from the repository root, never `varlock-wrangler deploy` alone: it would publish whatever `apps/web/dist` holds.
 
 ## Writing
 
