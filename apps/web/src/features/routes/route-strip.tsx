@@ -8,6 +8,7 @@ import {
 	ELEVATOR_STATES_WORST_FIRST,
 } from "@/features/elevators/constants";
 import type { Route } from "./api/get-routes";
+import { elevatorDependencies } from "./dependencies";
 
 type Line = Elevator["lines"][number];
 
@@ -39,7 +40,7 @@ type Item =
 	| { kind: "ride"; line: Line }
 	| { kind: "elevator"; id: string };
 
-/** Rides in their line color, walks dotted, one dot per elevator. */
+/** Rides in their line color, walks dotted, one dot per verified elevator. */
 export function RouteStrip({
 	route,
 	elevators,
@@ -48,12 +49,14 @@ export function RouteStrip({
 	elevators: Map<string, Elevator>;
 }) {
 	const lines = routeLines(route, elevators);
+	const dependencies = elevatorDependencies(route);
+	const elevatorIds = dependencies.verified ? dependencies.elevatorIds : [];
 	const placed = new Set(
 		route.steps.flatMap((s) => (s.elevatorId ? [s.elevatorId] : [])),
 	);
 	// ponytail: elevators without a step of their own sit next to the ride at their station, by name.
 	const at = (station: string) =>
-		route.elevators
+		elevatorIds
 			.filter(
 				(id) => !placed.has(id) && elevators.get(id)?.stationName === station,
 			)
@@ -63,7 +66,9 @@ export function RouteStrip({
 			});
 	const items: Item[] = route.steps.flatMap((step): Item[] => {
 		if (step.type === "elevator")
-			return [{ kind: "elevator", id: step.elevatorId ?? "" }];
+			return dependencies.verified
+				? [{ kind: "elevator", id: step.elevatorId ?? "" }]
+				: [];
 		if (step.type === "walk") return [{ kind: "walk" }];
 		const line = lines.find((l) => l.code === step.line) ?? lines[0];
 		return [
@@ -72,14 +77,14 @@ export function RouteStrip({
 			...at(step.to),
 		];
 	});
-	for (const id of route.elevators)
+	for (const id of elevatorIds)
 		if (!placed.has(id)) items.push({ kind: "elevator", id });
 
 	return (
 		<div
 			className="flex h-6 items-center"
 			role="img"
-			aria-label={`${lines.length} line${lines.length === 1 ? "" : "s"}, ${route.elevators.length} elevator${route.elevators.length === 1 ? "" : "s"}`}
+			aria-label={`${lines.length} line${lines.length === 1 ? "" : "s"}${dependencies.verified ? `, ${elevatorIds.length} elevator${elevatorIds.length === 1 ? "" : "s"}` : ", elevator details not verified"}`}
 		>
 			{items.map((item, i) =>
 				item.kind === "walk" ? (
@@ -110,7 +115,7 @@ export function RouteStrip({
 	);
 }
 
-/** "No issues detected · Watching 2 elevators", or the worst elevator state. */
+/** "No issues detected · Watching 2 elevators", the worst elevator state, or that nothing is verified. */
 export function WatchState({
 	route,
 	elevators,
@@ -120,14 +125,16 @@ export function WatchState({
 	elevators: Map<string, Elevator>;
 	className?: string;
 }) {
-	const count = route.elevators.length;
-	if (count === 0)
+	const dependencies = elevatorDependencies(route);
+	if (!dependencies.verified)
 		return (
 			<p className={cn("text-caption text-muted-foreground", className)}>
-				No elevator on this route
+				Elevator details not verified for this route
 			</p>
 		);
-	const states = route.elevators.map((id) => stateOf(id, elevators));
+	const { elevatorIds } = dependencies;
+	const count = elevatorIds.length;
+	const states = elevatorIds.map((id) => stateOf(id, elevators));
 	const worst =
 		ELEVATOR_STATES_WORST_FIRST.find((state) => states.includes(state)) ??
 		"working";
