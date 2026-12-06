@@ -42,7 +42,6 @@ MISTRAL_API_KEY=your-key
 `apps/web/.env` is optional:
 
 ```env
-VITE_SERVER_URL=http://localhost:3000
 VITE_CHAT_MOCK=true
 ```
 

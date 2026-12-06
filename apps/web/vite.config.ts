@@ -5,9 +5,15 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
+// biome-ignore lint/style/noProcessEnv: the dev script exports SERVER_PORT from varlock, vite.config runs before the plugin.
+const { SERVER_PORT = "3000" } = process.env;
+
 export default defineConfig({
 	server: {
 		port: 5173,
+		proxy: {
+			"/api": `http://localhost:${SERVER_PORT}`,
+		},
 	},
 	resolve: {
 		tsconfigPaths: true,

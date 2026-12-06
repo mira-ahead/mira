@@ -1,9 +1,20 @@
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "mira-server",
-	"main": "src/index.ts",
+	// New name on purpose: the old mira-web and mira-server keep working until the switch.
+	"name": "mira",
+	"main": "src/worker.ts",
 	"compatibility_date": "2026-11-19",
 	"compatibility_flags": ["nodejs_compat"],
+	"assets": {
+		"directory": "../web/dist",
+		"not_found_handling": "single-page-application",
+		// The API lives under /api, everything else is the SPA.
+		"run_worker_first": ["/api/*"]
+	},
+	"triggers": {
+		// UTC slots covering 9h, 14h and 20h in Paris for both winter and summer time.
+		"crons": ["35 7,8,12,13,18,19 * * *"]
+	},
 	"observability": { "enabled": true },
 	"upload_source_maps": true,
 	"dev": { "port": 3000 },

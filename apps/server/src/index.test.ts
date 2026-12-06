@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import app from "./index";
+import { app } from "./index";
 import type { Place } from "./prim";
 
 // Fixed line data, so the tests do not change when the script regenerates the file.
@@ -256,7 +256,7 @@ describe("GET /places", () => {
 				}),
 			};
 		});
-		const { default: appWithoutKey } = await import("./index");
+		const { app: appWithoutKey } = await import("./index");
 		vi.doUnmock("./env.server");
 
 		const res = await appWithoutKey.request("/places?q=chatelet");

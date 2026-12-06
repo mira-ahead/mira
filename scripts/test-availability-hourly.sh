@@ -14,7 +14,7 @@ CLICKHOUSE_USER="$(env_value CLICKHOUSE_USER)"
 CLICKHOUSE_PASSWORD="$(env_value CLICKHOUSE_PASSWORD)"
 
 # The view's SELECT, without its CREATE line and final semicolon.
-VIEW="$(sed -n '/^WITH/,$p' "$ROOT/apps/ingest/sql/elevator-availability-hourly.sql" | sed '$ s/;$//')"
+VIEW="$(sed -n '/^WITH/,$p' "$ROOT/apps/server/sql/elevator-availability-hourly.sql" | sed '$ s/;$//')"
 
 QUERY="
 WITH

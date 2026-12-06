@@ -36,6 +36,6 @@ Le réglage `readonly` du compte a été passé à 0 pour permettre le chargemen
 
 ## Compte `ingest`
 
-Utilisé par le Worker `ingest` et par `scripts/import-idfm-history.py` (identifiants dans `apps/ingest/.env`). Il peut insérer dans `lift_status_raw` et, depuis le 2026-12-05, lire sa seule colonne `fetched_at` (`GRANT SELECT(fetched_at) ON default.lift_status_raw TO ingest`), pour que l'import saute les relevés déjà chargés.
+Prévu pour le cron du Worker `mira` (pas encore déployé) et utilisé par `scripts/import-idfm-history.py` (identifiants `CLICKHOUSE_INGEST_*` dans `apps/server/.env`). Il peut insérer dans `lift_status_raw` et, depuis le 2026-12-05, lire sa seule colonne `fetched_at` (`GRANT SELECT(fetched_at) ON default.lift_status_raw TO ingest`), pour que l'import saute les relevés déjà chargés.
 
 Le port 8443 de `CLICKHOUSE_URL` n'était pas joignable depuis le poste de travail le 2026-12-05, le port 443 oui. Le script accepte une variable d'environnement `CLICKHOUSE_URL` qui remplace celle du `.env`, par exemple avec le port 443.

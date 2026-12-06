@@ -57,13 +57,12 @@ web_port="${web_port:-$(pick_port 5174 6000)}"
 cat >"$root/apps/server/.env.development" <<EOF
 # Written by scripts/setup-workspace.sh, ports of this worktree.
 SERVER_PORT=$server_port
-CORS_ORIGIN=http://localhost:$web_port
 EOF
 
 cat >"$root/apps/web/.env.development" <<EOF
 # Written by scripts/setup-workspace.sh, ports of this worktree.
 WEB_PORT=$web_port
-VITE_SERVER_URL=http://localhost:$server_port
+SERVER_PORT=$server_port
 EOF
 
 echo "Ports"

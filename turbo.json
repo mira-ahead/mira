@@ -26,6 +26,16 @@
 			"persistent": true,
 			"passThroughEnv": ["*"]
 		},
+		"web#build": {
+			"dependsOn": [],
+			"inputs": ["$TURBO_DEFAULT$", ".env*"],
+			"outputs": ["dist/**"]
+		},
+		"server#build": {
+			"dependsOn": ["web#build"],
+			"inputs": ["$TURBO_DEFAULT$", ".env*"],
+			"outputs": ["dist/**"]
+		},
 		"deploy": {
 			"dependsOn": ["build"],
 			"cache": false
@@ -36,12 +46,12 @@
 		"CLICKHOUSE_PASSWORD",
 		"CLICKHOUSE_URL",
 		"CLICKHOUSE_USER",
-		"CORS_ORIGIN",
+		"CLICKHOUSE_INGEST_PASSWORD",
+		"CLICKHOUSE_INGEST_USER",
 		"IDFM_API_KEY",
 		"MISTRAL_API_KEY",
 		"NODE_ENV",
 		"VITE_CHAT_MOCK",
-		"VITE_SERVER_URL",
 		"_VARLOCK_ENV_KEY"
 	],
 	"globalDependencies": [".env*", "apps/*/.env*", "packages/*/.env*"]

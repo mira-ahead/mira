@@ -10,7 +10,7 @@ import urllib.request
 from datetime import datetime
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-ENV_FILE = ROOT / "apps" / "ingest" / ".env"
+ENV_FILE = ROOT / "apps" / "server" / ".env"
 
 
 def env_value(name: str) -> str:
@@ -25,7 +25,7 @@ def env_value(name: str) -> str:
 
 def clickhouse(query: str, body: bytes = b"") -> str:
     url = env_value("CLICKHOUSE_URL").rstrip("/")
-    credentials = f"{env_value('CLICKHOUSE_USER')}:{env_value('CLICKHOUSE_PASSWORD')}"
+    credentials = f"{env_value('CLICKHOUSE_INGEST_USER')}:{env_value('CLICKHOUSE_INGEST_PASSWORD')}"
     request = urllib.request.Request(
         f"{url}/?{urllib.parse.urlencode({'query': query})}",
         data=body,
