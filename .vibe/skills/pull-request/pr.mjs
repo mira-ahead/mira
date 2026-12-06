@@ -20,7 +20,7 @@ export function branchSlug(branch) {
 }
 
 export function rawBase(remoteUrl) {
-	const match = remoteUrl.match(/github\.com[:/]([^/]+)\/(.+?)(?:\.git)?\/?$/);
+	const match = remoteUrl.match(/github\.com(?:-[\w.-]+)?[:/]([^/]+)\/(.+?)(?:\.git)?\/?$/);
 	if (!match) throw new Error(`Not a GitHub remote: ${remoteUrl}`);
 	return `https://raw.githubusercontent.com/${match[1]}/${match[2]}`;
 }
