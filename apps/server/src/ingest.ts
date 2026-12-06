@@ -4,10 +4,10 @@ const IDFM_EXPORT_URL =
 	"https://data.iledefrance-mobilites.fr/api/explore/v2.1/catalog/datasets/etat-des-ascenseurs/exports/jsonl";
 const INSERT_QUERY =
 	"INSERT INTO lift_status_raw (payload) FORMAT JSONAsString";
-const PARIS_HOURS = new Set([9, 14, 20]);
+export const PARIS_HOURS = new Set([9, 14, 20]);
 const MIN_EXPECTED_LIFTS = 500;
 
-const parisHour = (timestamp: number) =>
+export const parisHour = (timestamp: number) =>
 	Number(
 		new Intl.DateTimeFormat("en-GB", {
 			timeZone: "Europe/Paris",
@@ -25,9 +25,25 @@ const writtenRows = (response: Response) => {
 	return Number(written_rows ?? 0);
 };
 
-const collect = async () => {
+const ingestCredentials = () => {
+	const { IDFM_API_KEY, CLICKHOUSE_INGEST_USER, CLICKHOUSE_INGEST_PASSWORD } =
+		ENV;
+	if (!(IDFM_API_KEY && CLICKHOUSE_INGEST_USER && CLICKHOUSE_INGEST_PASSWORD)) {
+		throw new Error(
+			"Ingest needs IDFM_API_KEY, CLICKHOUSE_INGEST_USER and CLICKHOUSE_INGEST_PASSWORD",
+		);
+	}
+	return {
+		idfmKey: IDFM_API_KEY,
+		user: CLICKHOUSE_INGEST_USER,
+		password: CLICKHOUSE_INGEST_PASSWORD,
+	};
+};
+
+export const collect = async () => {
+	const credentials = ingestCredentials();
 	const idfm = await fetch(IDFM_EXPORT_URL, {
-		headers: { Authorization: `Apikey ${ENV.IDFM_API_KEY}` },
+		headers: { Authorization: `Apikey ${credentials.idfmKey}` },
 	});
 	if (!idfm.ok || !idfm.body) {
 		throw new Error(`IDFM export failed with status ${idfm.status}`);
@@ -40,8 +56,8 @@ const collect = async () => {
 	const insert = await fetch(insertUrl, {
 		method: "POST",
 		headers: {
-			"X-ClickHouse-User": ENV.CLICKHOUSE_USER,
-			"X-ClickHouse-Key": ENV.CLICKHOUSE_PASSWORD,
+			"X-ClickHouse-User": credentials.user,
+			"X-ClickHouse-Key": credentials.password,
 		},
 		body: idfm.body,
 	});
@@ -60,10 +76,3 @@ const collect = async () => {
 	}
 	console.info(`Inserted ${lifts} lift statuses`);
 };
-
-export default {
-	async scheduled(controller) {
-		if (!PARIS_HOURS.has(parisHour(controller.scheduledTime))) return;
-		await collect();
-	},
-} satisfies ExportedHandler;

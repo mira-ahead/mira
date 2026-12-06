@@ -7,7 +7,6 @@ import {
 	toUIMessageStream,
 } from "ai";
 import { Hono } from "hono";
-import { cors } from "hono/cors";
 import { logger } from "hono/logger";
 
 import { isClickHouseReachable } from "./clickhouse";
@@ -24,15 +23,8 @@ const mistral = createMistral({
 	apiKey: ENV.MISTRAL_API_KEY,
 });
 
-const app = new Hono()
+export const app = new Hono()
 	.use(logger())
-	.use(
-		"/*",
-		cors({
-			origin: ENV.CORS_ORIGIN,
-			allowMethods: ["GET", "POST", "OPTIONS"],
-		}),
-	)
 	.get("/health", (c) => c.json({ status: "ok" }))
 	.get("/health/clickhouse", async (c) =>
 		(await isClickHouseReachable())
@@ -137,5 +129,3 @@ const app = new Hono()
 	.get("/", (c) => c.text("OK"));
 
 export type AppType = typeof app;
-
-export default app;

@@ -13,7 +13,7 @@ Informations partagées entre les membres du projet sur les données ascenseurs 
 
 | Table | Base | Rôle | Créée par |
 |---|---|---|---|
-| `lift_status_raw` | `default` | Export IDFM brut : relevés GitHub Actions importés jusqu'au 2026-12-05, puis cron `ingest` | MIRA-20, MIRA-39 |
+| `lift_status_raw` | `default` | Export IDFM brut : relevés GitHub Actions importés jusqu'au 2026-12-05, puis cron du Worker `mira` (pas encore déployé) | MIRA-20, MIRA-39 |
 | `dispotrains_statuses`, `dispotrains_daily_2008`, `dispotrains_stations` | `scratch` | Données Dispotrains brutes, chargées hors dépôt | inconnu |
 | `elevator_readings` (vue) | `default` | Relevés IDFM découpés en colonnes, un par ascenseur et par collecte | MIRA-21 |
 | `elevators` (vue) | `default` | Dernier relevé de chaque ascenseur IDFM | MIRA-21 |

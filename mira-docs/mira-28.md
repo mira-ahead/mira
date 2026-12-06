@@ -1,6 +1,6 @@
 # MIRA-28: Build the hourly availability series
 
-Vue `elevator_availability_hourly`, SQL dans `apps/ingest/sql/elevator-availability-hourly.sql`. Version combinée le 2026-12-05 : la technique de calcul de la PR #28 (Yunoo) et les choix ci-dessous.
+Vue `elevator_availability_hourly`, SQL dans `apps/server/sql/elevator-availability-hourly.sql`. Version combinée le 2026-12-05 : la technique de calcul de la PR #28 (Yunoo) et les choix ci-dessous.
 
 ## Lecture
 

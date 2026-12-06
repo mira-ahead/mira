@@ -4,14 +4,13 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
-		"dev": "vite dev --port $(varlock printenv WEB_PORT) --strictPort",
+		"dev": "SERVER_PORT=$(varlock printenv SERVER_PORT) vite dev --port $(varlock printenv WEB_PORT) --strictPort",
 		"build": "vite build",
 		"serve": "vite preview",
 		"start": "vite",
 		"check-types": "vite build && tsc --noEmit",
 		"generate-pwa-assets": "pwa-assets-generator",
 		"env:generate": "varlock codegen",
-		"deploy": "wrangler deploy",
 		"test": "vitest run"
 	},
 	"dependencies": {

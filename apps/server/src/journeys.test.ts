@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import app from "./index";
+import { app } from "./index";
 import { combine, hoursAheadFor, type JourneyRisk } from "./journeys";
 
 const now = new Date("2026-12-05T14:10:00Z");
