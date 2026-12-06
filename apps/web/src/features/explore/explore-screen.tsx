@@ -30,6 +30,7 @@ import {
 
 import { ElevatorConditions } from "./elevator-conditions";
 import { MapLegend } from "./map-legend";
+import { UserLocationDot } from "./user-location-dot";
 
 // maplibre finds its worker next to its own file, which bundlers move.
 maplibregl.setWorkerUrl(workerUrl);
@@ -130,17 +131,21 @@ function warmUpStyle(map: maplibregl.Map) {
 // getMap answers undefined when the map is gone or the user moved on.
 function centerOnUser(
 	getMap: () => maplibregl.Map | undefined,
+	onPosition: (position: [number, number] | undefined) => void,
 	onError?: () => void,
 ) {
-	if (!navigator.geolocation) return onError?.();
+	const fail = () => {
+		onPosition(undefined);
+		onError?.();
+	};
+	if (!navigator.geolocation) return fail();
 	navigator.geolocation.getCurrentPosition(
-		({ coords }) =>
-			getMap()?.flyTo({
-				center: [coords.longitude, coords.latitude],
-				zoom: LABELS_MIN_ZOOM,
-			}),
-		() => onError?.(),
-		// Some browsers never answer when no location provider exists.
+		({ coords }) => {
+			const position: [number, number] = [coords.longitude, coords.latitude];
+			onPosition(position);
+			getMap()?.flyTo({ center: position, zoom: LABELS_MIN_ZOOM });
+		},
+		fail,
 		{ timeout: 10_000 },
 	);
 }
@@ -326,6 +331,7 @@ export function ExploreScreen() {
 	const [map, setMap] = useState<maplibregl.Map>();
 	const [selectedId, setSelectedId] = useState<string>();
 	const [bounds, setBounds] = useState<maplibregl.LngLatBounds>();
+	const [userPosition, setUserPosition] = useState<[number, number]>();
 	const { data, isPending, isError } = useQuery(elevatorsQueryOptions);
 	const stations = useMemo(
 		() => toStations(data?.elevators ?? []),
@@ -403,7 +409,10 @@ export function ExploreScreen() {
 		mapRef.current = instance;
 		setMap(instance);
 		// Stays on Châtelet when location is refused or unavailable.
-		centerOnUser(() => (movedOn.current ? undefined : mapRef.current));
+		centerOnUser(
+			() => (movedOn.current ? undefined : mapRef.current),
+			setUserPosition,
+		);
 		return () => {
 			mapRef.current = undefined;
 			instance.remove();
@@ -469,7 +478,10 @@ export function ExploreScreen() {
 			</section>
 
 			<div className="relative order-1 grid min-h-0 flex-1">
-				<MapLegend className="absolute top-3 left-3 z-20" />
+				<MapLegend
+					className="absolute top-3 left-3 z-20"
+					showUserLocation={userPosition !== undefined}
+				/>
 				{isPending && (
 					<p
 						role="status"
@@ -487,6 +499,7 @@ export function ExploreScreen() {
 							movedOn.current = false;
 							centerOnUser(
 								() => (movedOn.current ? undefined : mapRef.current),
+								setUserPosition,
 								() => toast.error("Your location is unavailable."),
 							);
 						}}
@@ -502,6 +515,18 @@ export function ExploreScreen() {
 					className="group/map [&_.maplibregl-ctrl-bottom-left]:mb-6 [&_.maplibregl-ctrl-bottom-left]:max-w-[calc(100%-76px)]"
 				/>
 			</div>
+
+			{map && userPosition && (
+				<MapMarker map={map} position={userPosition} zIndex={0}>
+					<div
+						role="img"
+						aria-label="Your location"
+						className="pointer-events-none"
+					>
+						<UserLocationDot />
+					</div>
+				</MapMarker>
+			)}
 
 			{map &&
 				stations.map((station) => (
