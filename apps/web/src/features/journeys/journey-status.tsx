@@ -13,7 +13,7 @@ export function WatchHeadline({ journey }: { journey: SavedJourney }) {
 		: null;
 
 	return (
-		<section aria-label="Journey status" className="space-y-3 px-4 pb-2">
+		<section aria-label="Journey status" className="space-y-3 px-4 pt-5 pb-2">
 			{isPending ? (
 				<p className="text-caption text-muted-foreground px-1" aria-busy="true">
 					Checking your elevators…

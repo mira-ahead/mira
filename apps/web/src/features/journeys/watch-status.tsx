@@ -1,5 +1,7 @@
 import { Button } from "@mira/ui/components/button";
-import { WarningCircleIcon } from "@phosphor-icons/react";
+import { cn } from "@mira/ui/lib/utils";
+import { CaretDownIcon, WarningCircleIcon } from "@phosphor-icons/react";
+import { useId, useState } from "react";
 
 import {
 	daysFromToday,
@@ -75,6 +77,8 @@ function Fact({ label, children }: { label: string; children: string }) {
 
 export function WatchFreshness({ journey }: { journey: SavedJourney }) {
 	const { data, isError } = useJourneyWatch(journey);
+	const [open, setOpen] = useState(false);
+	const notesId = useId();
 	if (!data) return null;
 	const hasData =
 		data.freshness.reportedAt !== null ||
@@ -83,12 +87,27 @@ export function WatchFreshness({ journey }: { journey: SavedJourney }) {
 	return (
 		<section
 			aria-labelledby="watch-freshness-title"
-			className="ui-card rounded-panel mx-5 mt-6 space-y-3 p-4"
+			className="ui-card rounded-panel mx-5 mt-5 px-4 py-3"
 		>
-			<h2 id="watch-freshness-title" className="text-[15px] font-semibold">
-				Mira's watch
-			</h2>
-			<dl className="text-caption space-y-1">
+			<div className="flex items-center justify-between gap-2">
+				<h2 id="watch-freshness-title" className="text-[15px] font-semibold">
+					Mira's watch
+				</h2>
+				<button
+					type="button"
+					aria-expanded={open}
+					aria-controls={notesId}
+					onClick={() => setOpen((value) => !value)}
+					className="pressable text-caption text-muted-foreground -mr-2 flex min-h-11 items-center gap-1 px-2 font-semibold"
+				>
+					About these times
+					<CaretDownIcon
+						aria-hidden
+						className={cn("size-4 transition-transform", open && "rotate-180")}
+					/>
+				</button>
+			</div>
+			<dl className="text-caption -mt-1 space-y-1 pb-1">
 				<Fact label={isError ? "Last successful check" : "Last check"}>
 					{formatWhen(data.checkedAt)}
 				</Fact>
@@ -111,14 +130,16 @@ export function WatchFreshness({ journey }: { journey: SavedJourney }) {
 					</p>
 				)}
 			</dl>
-			{hasData ? (
-				<p className="text-caption text-muted-foreground">
-					The check time is when Mira looked. The report and forecast times are
-					when the data itself was produced, for the oldest elevator on your
-					route.
-				</p>
-			) : null}
-			<MonitoringLimits className="text-caption text-muted-foreground" />
+			<div id={notesId} hidden={!open} className="mt-3 space-y-2">
+				{hasData ? (
+					<p className="text-caption text-muted-foreground">
+						The check time is when Mira looked. The report and forecast times
+						are when the data itself was produced, for the oldest elevator on
+						your route.
+					</p>
+				) : null}
+				<MonitoringLimits className="text-caption text-muted-foreground" />
+			</div>
 		</section>
 	);
 }

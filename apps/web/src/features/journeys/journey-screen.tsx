@@ -104,7 +104,7 @@ export function JourneySummary({ journey }: { journey: Itinerary }) {
 	const rideLines = routeLines(route);
 
 	return (
-		<section aria-label="Journey summary" className="px-5 pt-5">
+		<section aria-label="Journey summary" className="px-5">
 			<div className="grid grid-cols-2 gap-4">
 				<Time label="Leave" iso={journey.departAt} place={journey.from.name} />
 				<Time
@@ -191,9 +191,9 @@ function JourneyDetails({ journey }: { journey: SavedJourney }) {
 				subtitle={dayLabel(journey.departAt)}
 			/>
 
-			<WatchHeadline journey={journey} />
-
 			<JourneySummary journey={journey} />
+
+			<WatchHeadline journey={journey} />
 
 			<WatchFreshness journey={journey} />
 
