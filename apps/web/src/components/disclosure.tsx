@@ -7,7 +7,7 @@ export function Disclosure({
 	summary,
 	children,
 }: {
-	title: string;
+	title: ReactNode;
 	summary?: ReactNode;
 	children: ReactNode;
 }) {

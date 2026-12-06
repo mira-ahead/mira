@@ -21,12 +21,12 @@ import { type ReactNode, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { MiraAvatar } from "@/components/brand/mira-avatar";
+import { Disclosure } from "@/components/disclosure";
 import { ScreenHeader } from "@/components/shell/screen-header";
 import { StepFreeNeed } from "@/components/shell/step-free-need";
 
 import { useJourneys } from "../journeys/store";
 import { clearSavedJourneys } from "./clear-saved-journeys";
-import { Disclosure } from "./disclosure";
 
 const FORECAST_LEGEND = [
 	{

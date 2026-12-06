@@ -1,5 +1,9 @@
 import { Button, buttonVariants } from "@mira/ui/components/button";
-import { WarningCircleIcon } from "@phosphor-icons/react";
+import {
+	CheckCircleIcon,
+	WarningCircleIcon,
+	WarningIcon,
+} from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 
 import {
@@ -74,60 +78,59 @@ function Fact({ label, children }: { label: string; children: string }) {
 	);
 }
 
-export function WatchStatus({ journey }: { journey: SavedJourney }) {
+export function WatchHeadline({ journey }: { journey: SavedJourney }) {
 	const { data, isPending, isError, isFetching, refetch } =
 		useJourneyWatch(journey);
 	const alert = data?.watch
 		? pendingAlert(journey.id, data.watch.checks)
 		: null;
-	const watching = data !== null;
+	const station = alert
+		? (alert.risk.elevator?.stationName ?? journey.from.name)
+		: null;
 
 	return (
-		<section aria-labelledby="watch-status-title">
-			<h2
-				id="watch-status-title"
-				className="font-display px-5 pt-9 pb-3 text-[1.1875rem]"
-			>
-				Mira's watch
-			</h2>
-			<div className="space-y-3 px-5">
-				{isPending ? (
-					<p className="text-caption text-muted-foreground" aria-busy="true">
-						Checking your elevators…
+		<section aria-label="Journey status" className="space-y-3 px-5 pb-2">
+			{isPending ? (
+				<p className="text-caption text-muted-foreground" aria-busy="true">
+					Checking your elevators…
+				</p>
+			) : null}
+
+			{isError ? (
+				<WatchFailure
+					lastCheckedAt={data?.checkedAt}
+					retrying={isFetching}
+					onRetry={() => void refetch()}
+				/>
+			) : null}
+
+			{data === null ? (
+				<p className="text-caption text-muted-foreground">
+					This journey is over: Mira no longer watches it.
+				</p>
+			) : null}
+
+			{data && !isError && alert ? (
+				<div className="bg-warning-surface grid justify-items-start gap-3 rounded-[18px] px-4 py-3">
+					{alert.reopened ? (
+						<p role="alert" className="text-caption text-danger font-semibold">
+							Conditions got worse since you kept your plan.
+						</p>
+					) : null}
+					<p
+						className="flex gap-2 text-[15px] font-semibold"
+						aria-live="polite"
+					>
+						<WarningIcon
+							aria-hidden
+							weight="fill"
+							className="text-warning mt-0.5 size-5 shrink-0"
+						/>
+						<span>
+							The {station} elevator is {riskWord(alert.risk)} at{" "}
+							{formatTime(alert.risk.at)}.
+						</span>
 					</p>
-				) : null}
-
-				{isError ? (
-					<WatchFailure
-						lastCheckedAt={data?.checkedAt}
-						retrying={isFetching}
-						onRetry={() => void refetch()}
-					/>
-				) : null}
-
-				{data === null ? (
-					<p className="text-caption text-muted-foreground">
-						This journey is over: Mira no longer watches it.
-					</p>
-				) : null}
-
-				{data && !isError ? (
-					<p className="text-[15px] font-semibold" aria-live="polite">
-						{alert
-							? `The ${alert.risk.elevator?.stationName ?? journey.from.name} elevator is ${riskWord(alert.risk)} at ${formatTime(alert.risk.at)}.`
-							: data.watch
-								? "At-risk elevators on your route, kept as you decided. No change needed unless one gets worse."
-								: "No change needed: your elevators look fine for when you reach them."}
-					</p>
-				) : null}
-
-				{alert?.reopened ? (
-					<p role="alert" className="text-caption text-danger font-semibold">
-						Conditions got worse since you kept your plan.
-					</p>
-				) : null}
-
-				{alert && !isError ? (
 					<Link
 						to="/journeys/$journeyId/recommendation"
 						params={{ journeyId: journey.id }}
@@ -135,46 +138,73 @@ export function WatchStatus({ journey }: { journey: SavedJourney }) {
 					>
 						Show me
 					</Link>
-				) : null}
+				</div>
+			) : null}
 
-				{data ? (
-					<dl className="text-caption space-y-1">
-						<Fact label={isError ? "Last successful check" : "Last check"}>
-							{formatWhen(data.checkedAt)}
+			{data && !isError && !alert ? (
+				<p className="flex gap-2 text-[15px] font-semibold" aria-live="polite">
+					<CheckCircleIcon
+						aria-hidden
+						weight="fill"
+						className="text-success mt-0.5 size-5 shrink-0"
+					/>
+					<span>
+						{data.watch
+							? "At-risk elevators on your route, kept as you decided. No change needed unless one gets worse."
+							: "No change needed: your elevators look fine for when you reach them."}
+					</span>
+				</p>
+			) : null}
+		</section>
+	);
+}
+
+export function WatchFreshness({ journey }: { journey: SavedJourney }) {
+	const { data, isError } = useJourneyWatch(journey);
+	if (!data) return null;
+	const hasData =
+		data.freshness.reportedAt !== null ||
+		data.freshness.forecastMadeAt !== null;
+
+	return (
+		<section
+			aria-labelledby="watch-freshness-title"
+			className="ui-card rounded-panel mx-5 mt-6 space-y-3 p-4"
+		>
+			<h2 id="watch-freshness-title" className="text-[15px] font-semibold">
+				Mira's watch
+			</h2>
+			<dl className="text-caption space-y-1">
+				<Fact label={isError ? "Last successful check" : "Last check"}>
+					{formatWhen(data.checkedAt)}
+				</Fact>
+				{hasData ? (
+					<>
+						<Fact label="Elevator report from">
+							{data.freshness.reportedAt
+								? formatWhen(data.freshness.reportedAt)
+								: "none"}
 						</Fact>
-						{data.freshness.reportedAt || data.freshness.forecastMadeAt ? (
-							<>
-								<Fact label="Elevator report from">
-									{data.freshness.reportedAt
-										? formatWhen(data.freshness.reportedAt)
-										: "none"}
-								</Fact>
-								<Fact label="Forecast made">
-									{data.freshness.forecastMadeAt
-										? formatWhen(data.freshness.forecastMadeAt)
-										: "none"}
-								</Fact>
-							</>
-						) : (
-							<p className="text-muted-foreground">
-								No elevator on this route, so there is no report to wait for.
-							</p>
-						)}
-					</dl>
-				) : null}
-
-				{data?.freshness.reportedAt || data?.freshness.forecastMadeAt ? (
-					<p className="text-caption text-muted-foreground">
-						The check time is when Mira looked. The report and forecast times
-						are when the data itself was produced, for the oldest elevator on
-						your route.
+						<Fact label="Forecast made">
+							{data.freshness.forecastMadeAt
+								? formatWhen(data.freshness.forecastMadeAt)
+								: "none"}
+						</Fact>
+					</>
+				) : (
+					<p className="text-muted-foreground">
+						No elevator on this route, so there is no report to wait for.
 					</p>
-				) : null}
-
-				{watching ? (
-					<MonitoringLimits className="text-caption text-muted-foreground" />
-				) : null}
-			</div>
+				)}
+			</dl>
+			{hasData ? (
+				<p className="text-caption text-muted-foreground">
+					The check time is when Mira looked. The report and forecast times are
+					when the data itself was produced, for the oldest elevator on your
+					route.
+				</p>
+			) : null}
+			<MonitoringLimits className="text-caption text-muted-foreground" />
 		</section>
 	);
 }
