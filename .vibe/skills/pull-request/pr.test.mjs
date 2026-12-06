@@ -42,7 +42,9 @@ test("parses ssh and https remotes", () => {
 	assert.equal(rawBase("git@github.com:mira-ahead/mira.git"), expected);
 	assert.equal(rawBase("https://github.com/mira-ahead/mira.git"), expected);
 	assert.equal(rawBase("https://github.com/mira-ahead/mira"), expected);
+	assert.equal(rawBase("git@github.com-personal:mira-ahead/mira.git"), expected);
 	assert.throws(() => rawBase("https://gitlab.com/a/b.git"));
+	assert.throws(() => rawBase("https://github.com.evil.com/a/b.git"));
 	assert.equal(branchSlug("feat/mira-shadcn-theme"), "feat-mira-shadcn-theme");
 });
 
