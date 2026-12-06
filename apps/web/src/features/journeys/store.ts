@@ -65,6 +65,11 @@ export function deleteJourney(id: string): void {
 	write(listJourneys().filter((journey) => journey.id !== id));
 }
 
+export function clearJourneys(): void {
+	localStorage.removeItem(KEY);
+	for (const listener of listeners) listener();
+}
+
 function subscribe(listener: () => void) {
 	listeners.add(listener);
 	// Other tabs write through the storage event.

@@ -1,5 +1,4 @@
 import { Button } from "@mira/ui/components/button";
-import { Switch } from "@mira/ui/components/switch";
 import { ToggleGroup, ToggleGroupItem } from "@mira/ui/components/toggle-group";
 import { cn } from "@mira/ui/lib/utils";
 import { ArrowsDownUpIcon, MapPinIcon } from "@phosphor-icons/react";
@@ -7,6 +6,7 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useReducer, useRef, useState } from "react";
 
 import { ScreenHeader } from "@/components/shell/screen-header";
+import { StepFreeNeed } from "@/components/shell/step-free-need";
 import {
 	currentLocation,
 	type PlaceChoice,
@@ -253,16 +253,7 @@ export function PlanScreen() {
 
 			<SectionTitle>Your needs</SectionTitle>
 			<div className="px-4">
-				<div className="ui-card rounded-panel flex min-h-[68px] items-center gap-4 px-4 py-3">
-					<div id="step-free-label" className="min-w-0 flex-1">
-						<span className="block font-semibold">Step-free access</span>
-						<span className="text-caption text-muted-foreground block">
-							Always on: routes with stairs are never offered
-						</span>
-					</div>
-					{/* Locked on: step-free access is the reason Mira exists. */}
-					<Switch checked readOnly aria-labelledby="step-free-label" />
-				</div>
+				<StepFreeNeed />
 			</div>
 
 			<div className="from-background via-background to-background/0 sticky bottom-0 mt-auto bg-gradient-to-t px-4 pt-6 pb-4">
