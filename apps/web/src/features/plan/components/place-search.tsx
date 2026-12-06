@@ -6,12 +6,14 @@ import {
 	MapPinIcon,
 	NavigationArrowIcon,
 	RecordIcon,
+	WarningCircleIcon,
 	XIcon,
 } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { placesQueryOptions } from "../api/search-places";
+import { announcementOf, searchStateOf } from "./search-state";
 
 export type PlaceChoice = { id: string; name: string };
 
@@ -57,7 +59,9 @@ export function PlaceSearch({
 		return () => clearTimeout(timeout);
 	}, [query]);
 
-	const { data, isFetching, isError } = useQuery(placesQueryOptions(q));
+	const { data, isFetching, isError, refetch } = useQuery(
+		placesQueryOptions(q),
+	);
 	const results = data ?? [];
 
 	// A new list starts on its first option.
@@ -66,7 +70,14 @@ export function PlaceSearch({
 		setListShown(data);
 		setActive(0);
 	}
-	const searching = q.length >= 2;
+	const state = searchStateOf({
+		q,
+		typed: query.trim(),
+		isFetching,
+		isError,
+		count: results.length,
+	});
+	const searching = state !== "idle";
 	const shown = searching ? results : [];
 	// The list matches what is typed, so Enter picks what you see.
 	const settled = q === query.trim() && !isFetching;
@@ -95,16 +106,14 @@ export function PlaceSearch({
 		);
 	};
 
-	let status = "";
-	if (locationError) status = locationError;
-	else if (searching && settled && isError)
-		status = "Search is unavailable right now. Try again in a moment.";
-	else if (searching && settled && results.length === 0)
-		status = `No places match “${q}”.`;
-	const count =
-		searching && settled && results.length > 0
-			? `${results.length} ${results.length === 1 ? "place" : "places"} found.`
-			: "";
+	const retry = () => {
+		void refetch();
+		input.current?.focus();
+	};
+
+	const announcement = announcementOf(state, q, results.length);
+	const visibleStatus =
+		locationError || (state === "empty" ? announcement : "");
 
 	return (
 		<div className="pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-8">
@@ -201,6 +210,7 @@ export function PlaceSearch({
 				id={listId}
 				role="listbox"
 				aria-label="Suggestions"
+				aria-busy={state === "loading"}
 				className="flex flex-col gap-2 px-4"
 			>
 				{shown.map((place, i) => {
@@ -246,13 +256,32 @@ export function PlaceSearch({
 				aria-live="polite"
 				className={cn(
 					"text-caption text-muted-foreground px-6 text-center",
-					status ? "py-6" : "sr-only",
+					visibleStatus ? "py-6" : "sr-only",
 				)}
 			>
-				{status || count}
+				{locationError || announcement}
 			</p>
 
-			{searching && isFetching && results.length === 0 && (
+			{state === "error" && (
+				<div
+					role="alert"
+					className="bg-danger-surface rounded-panel mx-4 mt-2 grid justify-items-start gap-3 px-4 py-3"
+				>
+					<p className="text-caption text-danger flex gap-1.5 font-semibold">
+						<WarningCircleIcon
+							aria-hidden
+							weight="bold"
+							className="mt-px size-4 shrink-0"
+						/>
+						<span>We couldn't search for “{q}”. Try again in a moment.</span>
+					</p>
+					<Button variant="secondary" size="sm" onClick={retry}>
+						Try again
+					</Button>
+				</div>
+			)}
+
+			{state === "loading" && results.length === 0 && (
 				<div className="space-y-2 px-4 py-2">
 					<Skeleton className="rounded-panel h-14" />
 					<Skeleton className="rounded-panel h-14" />
