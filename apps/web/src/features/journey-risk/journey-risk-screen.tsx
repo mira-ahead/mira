@@ -1,5 +1,5 @@
 import { Badge } from "@mira/ui/components/badge";
-import { Button } from "@mira/ui/components/button";
+import { Button, buttonVariants } from "@mira/ui/components/button";
 import { Input } from "@mira/ui/components/input";
 import { Skeleton } from "@mira/ui/components/skeleton";
 import { cn } from "@mira/ui/lib/utils";
@@ -9,22 +9,26 @@ import {
 	WarningIcon,
 	XCircleIcon,
 } from "@phosphor-icons/react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { ScreenHeader } from "@/components/shell/screen-header";
+import { elevatorsQueryOptions } from "@/features/elevators/api/get-elevators";
+import { formatDay, formatTime } from "@/features/forecast/format";
+import type { SavedJourney } from "@/features/journeys/store";
 import {
 	getJourneyRisk,
 	type JourneyRisk,
 	JourneyRiskError,
 } from "./api/get-journey-risk";
+import { riskContext, UNAVAILABLE_REASON } from "./context";
 import {
+	clampChoice,
 	earliestChoice,
 	latestChoice,
 	toInputValue,
-	tomorrowAtNine,
 } from "./journey-time";
-import { JOURNEYS, type Journey } from "./journeys";
 
 const LABELS = {
 	likely_available: {
@@ -42,82 +46,165 @@ const percent = (value: number) => `${Math.round(value * 100)}%`;
 const errorMessage = (error: unknown): string => {
 	if (error instanceof JourneyRiskError) {
 		if (error.code === "at_out_of_range") {
-			return "Pick a time between the next full hour and 48 hours from now.";
+			return "Pick a time between the next full hour and 24 hours from now.";
 		}
 		if (error.code === "forecast_unavailable") {
-			return "Timestral is not answering right now. Try again in a moment.";
+			return "The forecast is unavailable right now, so there is no estimate. Don't assume the route is clear. Try again in a moment.";
 		}
 	}
-	return "Something went wrong. Try again.";
+	return "Something went wrong and there is no estimate. Try again.";
 };
 
-export function JourneyRiskScreen() {
+const whenLabel = (iso: string) => `${formatDay(iso)}, ${formatTime(iso)}`;
+
+export function ExperimentalBadge() {
+	return <Badge variant="demo">Experimental</Badge>;
+}
+
+export function JourneyRiskScreen({
+	journey,
+}: {
+	journey: SavedJourney | undefined;
+}) {
 	const [now] = useState(() => new Date());
-	const [journey, setJourney] = useState<Journey>(JOURNEYS[0] as Journey);
-	const [when, setWhen] = useState(() => toInputValue(tomorrowAtNine(now)));
+	const context = riskContext(journey, now);
+
+	if (context.status !== "ready") {
+		return (
+			<Unavailable
+				reason={UNAVAILABLE_REASON[context.status]}
+				journeyId={journey?.id}
+			/>
+		);
+	}
+	return (
+		<JourneyRiskView
+			journey={context.journey}
+			elevatorIds={context.elevatorIds}
+			now={now}
+		/>
+	);
+}
+
+function Unavailable({
+	reason,
+	journeyId,
+}: {
+	reason: string;
+	journeyId?: string;
+}) {
+	return (
+		<div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-8">
+			<ScreenHeader
+				backTo="/journeys"
+				title="Journey risk"
+				actions={<ExperimentalBadge />}
+			/>
+			<div className="grid justify-items-start gap-4 px-5">
+				<h2 className="font-display text-heading">Not available</h2>
+				<p role="alert" className="text-body max-w-prose">
+					{reason}
+				</p>
+				<div className="flex flex-wrap gap-2">
+					<Link
+						to="/journeys"
+						className={buttonVariants({ variant: "default" })}
+					>
+						Back to saved journeys
+					</Link>
+					{journeyId ? (
+						<Link
+							to="/journeys/$journeyId"
+							params={{ journeyId }}
+							className={buttonVariants({ variant: "outline" })}
+						>
+							Open this journey
+						</Link>
+					) : null}
+				</div>
+			</div>
+		</div>
+	);
+}
+
+function JourneyRiskView({
+	journey,
+	elevatorIds,
+	now,
+}: {
+	journey: SavedJourney;
+	elevatorIds: string[];
+	now: Date;
+}) {
+	const [when, setWhen] = useState(() =>
+		toInputValue(clampChoice(new Date(journey.departAt), now)),
+	);
+	const { data: elevators } = useQuery(elevatorsQueryOptions);
 	const mutation = useMutation({
-		mutationFn: ({ elevatorIds, at }: { elevatorIds: string[]; at: string }) =>
-			getJourneyRisk(elevatorIds, at),
+		mutationFn: (at: string) => getJourneyRisk(elevatorIds, at),
 	});
+
+	const names = new Map(
+		elevators?.elevators.map((elevator) => [
+			elevator.id,
+			`${elevator.stationName} elevator`,
+		]),
+	);
+	const nameOf = (id: string) => names.get(id) ?? "Elevator";
 
 	const at = new Date(when);
 	const canSubmit = !Number.isNaN(at.getTime()) && !mutation.isPending;
 
 	const analyse = () => {
-		if (!canSubmit) return;
-		mutation.mutate({
-			elevatorIds: journey.elevators.map((elevator) => elevator.id),
-			at: at.toISOString(),
-		});
+		if (canSubmit) mutation.mutate(at.toISOString());
 	};
 
 	return (
 		<div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-			<ScreenHeader title="Journey risk" backTo="/journeys" />
+			<ScreenHeader
+				backTo="/journeys"
+				title="Journey risk"
+				subtitle={`${journey.from.name} to ${journey.to.name}`}
+				actions={<ExperimentalBadge />}
+			/>
 			<div className="grid gap-5 px-5 pt-4 pb-8">
-				<section className="grid gap-2">
-					<h2 className="font-display text-heading">Will it still work?</h2>
-					<p className="text-body text-muted-foreground max-w-prose">
-						Pick a trip and a time in the next 24 hours. Mira reads how likely
-						each elevator is to work then, from the forecast made after the
-						latest elevator report.
+				<section
+					aria-labelledby="experimental-title"
+					className="bg-unknown-surface text-caption grid gap-1.5 rounded-[18px] px-4 py-3"
+				>
+					<h2 id="experimental-title" className="font-semibold">
+						Experimental estimate, not a guarantee
+					</h2>
+					<p>
+						Mira multiplies each elevator's forecast chance of working, as if
+						they broke down independently. Timestral is still being checked
+						against past data, so treat the figure as a hint.
+					</p>
+					<p>
+						You pick one time and it applies to every elevator below, although
+						you will reach each one at a different moment of the journey.
 					</p>
 				</section>
 
-				<section className="grid gap-2" aria-label="Journeys">
-					<div className="grid gap-2">
-						{JOURNEYS.map((option) => {
-							const selected = option.id === journey.id;
-							return (
-								<button
-									key={option.id}
-									type="button"
-									aria-pressed={selected}
-									onClick={() => {
-										setJourney(option);
-										mutation.reset();
-									}}
-									className={cn(
-										"ui-raised rounded-panel flex items-center justify-between gap-3 px-4 py-3 text-left outline-none",
-										"focus-visible:ring-ring/50 focus-visible:ring-[3px]",
-										selected && "ring-ring ring-2",
-									)}
-								>
-									<span className="font-semibold">
-										{option.from} → {option.to}
-									</span>
-									<span className="text-caption text-muted-foreground shrink-0">
-										{option.elevators.length} elevators
-									</span>
-								</button>
-							);
-						})}
-					</div>
+				<section aria-labelledby="dependencies-title" className="grid gap-2">
+					<h2 id="dependencies-title" className="font-display text-heading">
+						Elevators on this journey
+					</h2>
+					<ul className="grid gap-2">
+						{elevatorIds.map((id) => (
+							<li
+								key={id}
+								className="ui-raised rounded-panel text-body px-4 py-3"
+							>
+								{nameOf(id)}
+							</li>
+						))}
+					</ul>
 				</section>
 
 				<section className="grid gap-2">
 					<label htmlFor="journey-time" className="text-caption font-semibold">
-						When do you travel?
+						Time used for every elevator
 					</label>
 					<Input
 						id="journey-time"
@@ -130,6 +217,11 @@ export function JourneyRiskScreen() {
 							mutation.reset();
 						}}
 					/>
+					<p className="text-caption text-muted-foreground">
+						Forecasts only cover the next full hour up to 24 hours from now. It
+						starts at your departure, moved into that window if needed. Changing
+						the time never changes your route.
+					</p>
 				</section>
 
 				<Button type="button" onClick={analyse} disabled={!canSubmit}>
@@ -156,7 +248,12 @@ export function JourneyRiskScreen() {
 				)}
 
 				{mutation.isSuccess && (
-					<RiskResult risk={mutation.data} journey={journey} />
+					<RiskResult
+						risk={mutation.data}
+						journey={journey}
+						expected={elevatorIds.length}
+						nameOf={nameOf}
+					/>
 				)}
 			</div>
 		</div>
@@ -166,33 +263,30 @@ export function JourneyRiskScreen() {
 function RiskResult({
 	risk,
 	journey,
+	expected,
+	nameOf,
 }: {
 	risk: JourneyRisk;
-	journey: Journey;
+	journey: SavedJourney;
+	expected: number;
+	nameOf: (id: string) => string;
 }) {
 	const label = LABELS[risk.label];
-	const names = new Map(
-		journey.elevators.map((elevator) => [elevator.id, elevator.name]),
-	);
-	const nameOf = (id: string) => names.get(id) ?? id;
-	const when = new Date(risk.at).toLocaleString(undefined, {
-		weekday: "short",
-		hour: "2-digit",
-		minute: "2-digit",
-	});
+	const missing = risk.unverified.length;
 
 	return (
 		<section className="grid gap-3" aria-live="polite">
 			<div className="ui-raised rounded-panel grid gap-2 px-5 py-5">
 				<div className="flex items-center justify-between gap-3">
 					<p className="text-caption text-muted-foreground">
-						{journey.from} → {journey.to}, {when}
+						{journey.from.name} to {journey.to.name}, all elevators at{" "}
+						{whenLabel(risk.at)}
 					</p>
 					<Badge variant={label.variant} icon={<label.Icon aria-hidden />}>
 						{label.text}
 					</Badge>
 				</div>
-				{risk.journey ? (
+				{risk.journey && missing === 0 ? (
 					<>
 						<p className="font-display text-display">
 							{percent(risk.journey.median)}
@@ -204,7 +298,9 @@ function RiskResult({
 					</>
 				) : (
 					<p className="text-body text-muted-foreground">
-						No recent reading for these elevators, so Mira cannot say.
+						No overall estimate: {missing} of {expected} elevator
+						{expected > 1 ? "s have" : " has"} no forecast for this time. Don't
+						assume the route is clear.
 					</p>
 				)}
 			</div>
@@ -235,11 +331,13 @@ function RiskResult({
 				{risk.unverified.map((id) => (
 					<li
 						key={id}
-						className="ui-raised rounded-panel flex items-center justify-between gap-3 px-4 py-3"
+						className={cn(
+							"ui-raised rounded-panel flex items-center justify-between gap-3 px-4 py-3",
+						)}
 					>
 						<span className="text-body min-w-0">{nameOf(id)}</span>
 						<Badge variant="unknown" icon={<QuestionIcon aria-hidden />}>
-							No recent reading
+							No forecast
 						</Badge>
 					</li>
 				))}
@@ -247,8 +345,8 @@ function RiskResult({
 
 			<p className="text-caption text-muted-foreground">
 				Forecast by Timestral {risk.hoursAhead} hours ahead, after the latest
-				elevator report. This is a risk level, not a guarantee: the model is
-				Timestral-5M, used as is.
+				elevator report. Experimental: a risk level, not a guarantee. The model
+				is Timestral-5M, used as is.
 			</p>
 		</section>
 	);

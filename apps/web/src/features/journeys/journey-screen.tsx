@@ -21,6 +21,7 @@ import {
 	formatPercent,
 	formatTime,
 } from "@/features/forecast/format";
+import { ExperimentalBadge } from "@/features/journey-risk/journey-risk-screen";
 import type { api } from "@/lib/api-client";
 
 import { type SavedJourney, useJourneys } from "./store";
@@ -179,8 +180,38 @@ function JourneyDetails({ journey }: { journey: SavedJourney }) {
 
 			<WatchStatus journey={journey} />
 
+			<JourneyRiskEntry journeyId={journey.id} />
+
 			<WatchLog journey={journey} elevators={elevators} />
 		</div>
+	);
+}
+
+function JourneyRiskEntry({ journeyId }: { journeyId: string }) {
+	return (
+		<section aria-labelledby="journey-risk-title">
+			<h2
+				id="journey-risk-title"
+				className="font-display flex items-center gap-2 px-5 pt-9 pb-1 text-[1.1875rem]"
+			>
+				Journey risk
+				<ExperimentalBadge />
+			</h2>
+			<div className="grid justify-items-start gap-3 px-5">
+				<p className="text-caption text-muted-foreground">
+					An experimental estimate that every elevator on this journey works at
+					one time you choose. It is not a guarantee and it never changes your
+					route.
+				</p>
+				<Link
+					to="/journeys/$journeyId/risk"
+					params={{ journeyId }}
+					className={buttonVariants({ variant: "outline" })}
+				>
+					Open journey risk
+				</Link>
+			</div>
+		</section>
 	);
 }
 
