@@ -12,7 +12,15 @@ import {
 	ELEVATOR_STATES_WORST_FIRST,
 } from "@/features/elevators/constants";
 
-export function MapLegend({ className }: { className?: string }) {
+import { UserLocationDot } from "./user-location-dot";
+
+export function MapLegend({
+	className,
+	showUserLocation = false,
+}: {
+	className?: string;
+	showUserLocation?: boolean;
+}) {
 	return (
 		<Collapsible
 			className={cn(
@@ -40,6 +48,14 @@ export function MapLegend({ className }: { className?: string }) {
 							{ELEVATOR_STATES[state].label}
 						</li>
 					))}
+					{showUserLocation && (
+						<li className="flex items-center gap-2 py-0.5">
+							<span className="flex w-7 justify-center">
+								<UserLocationDot />
+							</span>
+							Your location
+						</li>
+					)}
 				</ul>
 			</CollapsibleContent>
 		</Collapsible>
