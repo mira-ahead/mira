@@ -4,21 +4,30 @@ import { cn } from "@mira/ui/lib/utils";
 import {
 	CaretRightIcon,
 	CheckCircleIcon,
+	WarningCircleIcon,
 	WarningIcon,
 } from "@phosphor-icons/react";
 import { Link, useNavigate } from "@tanstack/react-router";
 
 import { ScreenHeader } from "@/components/shell/screen-header";
 import { formatPercent, formatTime } from "@/features/forecast/format";
+import { elevatorDependencies } from "@/features/routes/dependencies";
 import {
 	type ElevatorCheck,
 	type Route,
 	routeName,
 	type Watch,
 } from "./alert-rule";
+import {
+	type Advantage,
+	advantageOf,
+	checkEvidence,
+	type Evidence,
+	weakChecks,
+} from "./comparison";
 import { deleteJourney, type SavedJourney, saveJourney } from "./store";
 import { keepPlan, LABEL_WORDS, riskWord, useJourneyWatch } from "./watch";
-import { MonitoringLimits, WatchFailure } from "./watch-status";
+import { formatWhen, MonitoringLimits, WatchFailure } from "./watch-status";
 
 const minutesBetween = (a: string, b: string) =>
 	Math.round((Date.parse(a) - Date.parse(b)) / 60_000);
@@ -36,15 +45,118 @@ function Chip({ dark, children }: { dark?: boolean; children: string }) {
 	);
 }
 
+function EvidenceWord({
+	evidence,
+	at,
+	present,
+	absent,
+}: {
+	evidence: Evidence;
+	at: string | null;
+	present: string;
+	absent: string;
+}) {
+	if (evidence === "missing" || at === null) {
+		return <span className="text-warning font-semibold">{absent}</span>;
+	}
+	return (
+		<span className={evidence === "stale" ? "text-warning font-semibold" : ""}>
+			{present} {formatWhen(at)}
+			{evidence === "stale" && ", older than 24 h"}
+		</span>
+	);
+}
+
+function Freshness({ check, now }: { check: ElevatorCheck; now: string }) {
+	const { report, forecast } = checkEvidence(check, now);
+	return (
+		<p className="text-caption text-muted-foreground">
+			<EvidenceWord
+				evidence={report}
+				at={check.reportedAt}
+				present="Report from"
+				absent="No report"
+			/>
+			{", "}
+			<EvidenceWord
+				evidence={forecast}
+				at={check.madeAt}
+				present="Forecast made"
+				absent="No forecast"
+			/>
+		</p>
+	);
+}
+
+function ElevatorRows({
+	route,
+	checks,
+	now,
+}: {
+	route: Route;
+	checks: ElevatorCheck[];
+	now: string;
+}) {
+	if (!elevatorDependencies(route).verified) {
+		return (
+			<li className="text-caption text-muted-foreground flex items-center gap-1.5">
+				<WarningCircleIcon aria-hidden className="size-5 shrink-0" />
+				Elevator details not verified for this route
+			</li>
+		);
+	}
+	if (checks.length === 0) {
+		return (
+			<li className="text-caption text-muted-foreground flex items-center gap-1.5">
+				<WarningCircleIcon aria-hidden className="size-5 shrink-0" />
+				No elevator check came back for this route
+			</li>
+		);
+	}
+	return checks.map((check) => (
+		<li key={check.elevatorId} className="flex gap-2">
+			{check.risky ? (
+				<WarningIcon
+					aria-hidden
+					className="text-warning mt-0.5 size-5 shrink-0"
+				/>
+			) : (
+				<CheckCircleIcon
+					aria-hidden
+					className="text-success mt-0.5 size-5 shrink-0"
+				/>
+			)}
+			<div>
+				<p className="text-[0.9375rem] font-semibold">
+					{check.elevator?.stationName ?? "Elevator"} elevator ·{" "}
+					{formatTime(check.at)}
+				</p>
+				<p className="text-caption text-muted-foreground">
+					{check.risky
+						? riskWord(check)
+						: check.label
+							? LABEL_WORDS[check.label]
+							: "No forecast"}
+					{check.median !== null &&
+						` · ${formatPercent(check.median)} estimated availability`}
+				</p>
+				<Freshness check={check} now={now} />
+			</div>
+		</li>
+	));
+}
+
 function RouteCard({
 	title,
 	route,
 	checks,
+	now,
 	recommended,
 }: {
 	title: string;
 	route: Route;
 	checks: ElevatorCheck[];
+	now: string;
 	recommended?: boolean;
 }) {
 	return (
@@ -61,7 +173,7 @@ function RouteCard({
 						recommended ? "text-primary" : "text-muted-foreground",
 					)}
 				>
-					{title} · {routeName(route)}
+					{title}: {routeName(route)}
 				</h2>
 				<span className="text-muted-foreground">{route.durationMin} min</span>
 			</div>
@@ -69,42 +181,7 @@ function RouteCard({
 				{formatTime(route.departAt)} → {formatTime(route.arriveAt)}
 			</p>
 			<ul className="border-border mt-3 space-y-2 border-t pt-3">
-				{checks.length === 0 && (
-					<li className="text-success flex items-center gap-1.5 text-[0.9375rem] font-semibold">
-						<CheckCircleIcon aria-hidden className="size-5" />
-						No elevator needed
-					</li>
-				)}
-				{checks.map((check) => (
-					<li key={check.elevatorId} className="flex gap-2">
-						{check.risky ? (
-							<WarningIcon
-								aria-hidden
-								className="text-warning mt-0.5 size-5 shrink-0"
-							/>
-						) : (
-							<CheckCircleIcon
-								aria-hidden
-								className="text-success mt-0.5 size-5 shrink-0"
-							/>
-						)}
-						<div>
-							<p className="text-[0.9375rem] font-semibold">
-								{check.elevator?.stationName ?? "Elevator"} elevator ·{" "}
-								{formatTime(check.at)}
-							</p>
-							<p className="text-caption text-muted-foreground">
-								{check.risky
-									? riskWord(check)
-									: check.label
-										? LABEL_WORDS[check.label]
-										: "No forecast"}
-								{check.median !== null &&
-									` · ${formatPercent(check.median)} estimated availability`}
-							</p>
-						</div>
-					</li>
-				))}
+				<ElevatorRows route={route} checks={checks} now={now} />
 			</ul>
 		</section>
 	);
@@ -133,6 +210,69 @@ function Links({ risk }: { risk: ElevatorCheck }) {
 	);
 }
 
+const stationOf = (checks: ElevatorCheck[], elevatorId: string) =>
+	checks.find((check) => check.elevatorId === elevatorId)?.elevator
+		?.stationName ?? "an";
+
+const plural = (count: number, word: string) =>
+	`${count} ${word}${count === 1 ? "" : "s"}`;
+
+function avoidedStations(advantage: Advantage, planned: ElevatorCheck[]) {
+	if (advantage.kind !== "avoids") return null;
+	const names = [
+		...new Set(advantage.elevatorIds.map((id) => stationOf(planned, id))),
+	];
+	return names.join(" and ");
+}
+
+function Reasons({
+	watch,
+	better,
+	advantage,
+}: {
+	watch: Watch;
+	better: NonNullable<Watch["better"]>;
+	advantage: Advantage;
+}) {
+	const { planned, checks, risk, checkedAt } = watch;
+	const stations = avoidedStations(advantage, checks);
+	const alternativeRisk = better.checks.filter((check) => check.risky).length;
+	const weak = weakChecks(
+		[
+			{ route: planned, checks },
+			{ route: better.route, checks: better.checks },
+		],
+		checkedAt,
+	);
+	return (
+		<section aria-labelledby="why-title" className="mt-5 px-1">
+			<h2 id="why-title" className="font-display text-[1.1875rem]">
+				Why Mira suggests it
+			</h2>
+			<ul className="mt-2 list-disc space-y-1.5 pl-5 text-[0.9375rem]">
+				<li>
+					On {routeName(planned)}, the {risk.elevator?.stationName} elevator is{" "}
+					{riskWord(risk)} at {formatTime(risk.at)}.
+				</li>
+				<li>
+					{advantage.kind === "avoids"
+						? `${routeName(better.route)} does not use the ${stations} elevator. `
+						: `${routeName(better.route)} depends on ${plural(advantage.alternative, "at-risk elevator")} instead of ${advantage.planned}. `}
+					{alternativeRisk === 0
+						? `Mira checked its ${plural(better.checks.length, "elevator")} and none is at risk.`
+						: `${alternativeRisk} of its ${plural(better.checks.length, "elevator")} is still at risk.`}
+				</li>
+				{weak.length > 0 && (
+					<li className="text-warning font-semibold">
+						Some reports or forecasts are missing or older than 24 hours, as
+						shown under each elevator. Treat this advice as less certain.
+					</li>
+				)}
+			</ul>
+		</section>
+	);
+}
+
 function Recommendation({
 	journey,
 	watch,
@@ -141,21 +281,43 @@ function Recommendation({
 	watch: Watch;
 }) {
 	const navigate = useNavigate();
-	const { planned, checks, risk, better } = watch;
+	const { planned, checks, risk, better, checkedAt } = watch;
+	const advantage = better
+		? advantageOf({ route: planned, checks }, better)
+		: null;
 	const keep = () => {
 		keepPlan(journey.id, checks);
 		void navigate({ to: "/journeys" });
 	};
+	const switchRoute = (route: Route) => {
+		deleteJourney(journey.id);
+		saveJourney({
+			from: journey.from,
+			to: journey.to,
+			departAt: route.departAt,
+			arriveAt: route.arriveAt,
+			route,
+		});
+		void navigate({ to: "/journeys" });
+	};
 
-	if (!better) {
+	if (!better || !advantage) {
 		return (
 			<div className="space-y-4 px-5">
 				<h1 className="font-display text-[1.75rem] leading-9">
 					No other step-free route avoids the {risk.elevator?.stationName}{" "}
 					elevator yet.
 				</h1>
-				<p className="text-muted-foreground">I'll keep looking.</p>
-				<RouteCard title="Current plan" route={planned} checks={checks} />
+				<p className="text-muted-foreground">
+					I'll keep looking. Routes whose elevators Mira cannot verify are never
+					suggested as safer.
+				</p>
+				<RouteCard
+					title="Current plan"
+					route={planned}
+					checks={checks}
+					now={checkedAt}
+				/>
 				<Links risk={risk} />
 				<Button variant="outline" className="w-full" onClick={keep}>
 					Keep {routeName(planned)}
@@ -167,12 +329,10 @@ function Recommendation({
 	const sameArrival =
 		formatTime(better.route.arriveAt) === formatTime(planned.arriveAt);
 	const earlier = minutesBetween(planned.departAt, better.route.departAt);
-	const elevators =
-		better.checks.length === 0
-			? "no elevator"
-			: better.checks.some((check) => check.risky)
-				? "fewer at-risk elevators"
-				: "no at-risk elevator";
+	const stations = avoidedStations(advantage, checks);
+	const gain = stations
+		? `avoids the ${stations} elevator`
+		: "fewer at-risk elevators";
 
 	return (
 		<div className="flex flex-1 flex-col px-4">
@@ -181,7 +341,7 @@ function Recommendation({
 				{sameArrival
 					? "same arrival"
 					: `arrive by ${formatTime(better.route.arriveAt)}`}
-				, {elevators}.
+				, {gain}.
 			</h1>
 			<ul className="mt-3 flex flex-wrap gap-1.5 px-1">
 				<Chip dark>
@@ -196,46 +356,46 @@ function Recommendation({
 							: `Leave ${-earlier} min later`}
 					</Chip>
 				)}
-				<Chip>
-					{better.checks.length === 0
-						? "No elevator needed"
-						: `${elevators.charAt(0).toUpperCase()}${elevators.slice(1)}`}
-				</Chip>
+				<Chip>{`${gain.charAt(0).toUpperCase()}${gain.slice(1)}`}</Chip>
 			</ul>
+			<Reasons watch={watch} better={better} advantage={advantage} />
 			<div className="mt-5 space-y-3">
 				<RouteCard
 					title="Recommended"
 					route={better.route}
 					checks={better.checks}
+					now={checkedAt}
 					recommended
 				/>
-				<RouteCard title="Current plan" route={planned} checks={checks} />
+				<RouteCard
+					title="Current plan"
+					route={planned}
+					checks={checks}
+					now={checkedAt}
+				/>
 			</div>
 			<Links risk={risk} />
 			<div className="mt-auto space-y-1 pt-4">
 				<Button
 					className="w-full"
-					onClick={() => {
-						// Only on the user's tap: the saved journey takes the new route.
-						deleteJourney(journey.id);
-						saveJourney({
-							from: journey.from,
-							to: journey.to,
-							departAt: better.route.departAt,
-							arriveAt: better.route.arriveAt,
-							route: better.route,
-						});
-						void navigate({ to: "/journeys" });
-					}}
+					aria-describedby="choice-note"
+					onClick={() => switchRoute(better.route)}
 				>
 					Switch to {routeName(better.route)}
 				</Button>
-				<Button variant="ghost" className="w-full" onClick={keep}>
+				<Button
+					variant="ghost"
+					className="w-full"
+					aria-describedby="choice-note"
+					onClick={keep}
+				>
 					Keep {routeName(planned)}
 				</Button>
-				<p className="text-caption text-muted-foreground text-center">
-					Nothing changes until you choose, last check{" "}
-					{formatTime(watch.checkedAt)}
+				<p
+					id="choice-note"
+					className="text-caption text-muted-foreground text-center"
+				>
+					Nothing changes until you choose, last check {formatTime(checkedAt)}
 				</p>
 				<MonitoringLimits className="text-caption text-muted-foreground text-center" />
 			</div>

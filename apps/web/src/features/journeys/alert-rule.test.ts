@@ -36,7 +36,14 @@ const route = (
 		elevators,
 	}) as Route;
 
-const check = (risky: boolean) => ({ risky }) as ElevatorCheck;
+const check = (risky: boolean, elevatorId = "e1") =>
+	({ risky, elevatorId, reportedAt: null, madeAt: null }) as ElevatorCheck;
+const verifiedCheck = (elevatorId: string, risky: boolean) =>
+	({
+		...check(risky, elevatorId),
+		reportedAt: "2026-12-05T07:50:00.000Z",
+		madeAt: "2026-12-05T06:00:00.000Z",
+	}) as ElevatorCheck;
 
 describe("journey watch", () => {
 	it("checks each elevator when the user reaches it, else at departure", () => {
@@ -62,24 +69,42 @@ describe("journey watch", () => {
 	it("recommends the alternative with fewer risky elevators, never the same lines", () => {
 		const planned = {
 			route: route("p", "14", "2026-12-05T08:11:00.000Z", ["e1"]),
-			checks: [check(true)],
+			checks: [verifiedCheck("e1", true)],
 		};
-		const sameLines = {
-			route: route("p2", "14", "2026-12-05T08:01:00.000Z", []),
-			checks: [],
-		};
-		const early = {
-			route: route("a", "72", "2026-12-05T08:00:00.000Z", []),
-			checks: [],
-		};
-		const late = {
-			route: route("b", "72", "2026-12-05T08:04:00.000Z", []),
-			checks: [],
-		};
+		const alternative = (id: string, line: string, departAt: string) => ({
+			route: route(id, line, departAt, ["e1"]),
+			checks: [verifiedCheck("e1", false)],
+		});
+		const sameLines = alternative("p2", "14", "2026-12-05T08:01:00.000Z");
+		const early = alternative("a", "72", "2026-12-05T08:00:00.000Z");
+		const late = alternative("b", "72", "2026-12-05T08:04:00.000Z");
 		expect(pickBetter(planned, [sameLines, early, late])?.route.id).toBe("b");
 		expect(
-			pickBetter(planned, [{ ...late, checks: [check(true)] }]),
+			pickBetter(planned, [{ ...late, checks: [verifiedCheck("e1", true)] }]),
 		).toBeNull();
+	});
+
+	it("never recommends an alternative whose elevators are unverified or unchecked", () => {
+		const planned = {
+			route: route("p", "14", "2026-12-05T08:11:00.000Z", ["e1"]),
+			checks: [verifiedCheck("e1", true)],
+		};
+		const noChecks = {
+			route: route("a", "72", "2026-12-05T08:00:00.000Z", ["e1"]),
+			checks: [],
+		};
+		const noEvidence = {
+			route: route("b", "72", "2026-12-05T08:04:00.000Z", ["e1"]),
+			checks: [check(false, "e1")],
+		};
+		const noStep = {
+			route: {
+				...route("c", "73", "2026-12-05T08:05:00.000Z", []),
+				steps: [],
+			} as Route,
+			checks: [],
+		};
+		expect(pickBetter(planned, [noChecks, noEvidence, noStep])).toBeNull();
 	});
 });
 
