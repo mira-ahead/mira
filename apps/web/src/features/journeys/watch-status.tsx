@@ -1,10 +1,5 @@
-import { Button, buttonVariants } from "@mira/ui/components/button";
-import {
-	CheckCircleIcon,
-	WarningCircleIcon,
-	WarningIcon,
-} from "@phosphor-icons/react";
-import { Link } from "@tanstack/react-router";
+import { Button } from "@mira/ui/components/button";
+import { WarningCircleIcon } from "@phosphor-icons/react";
 
 import {
 	daysFromToday,
@@ -13,7 +8,7 @@ import {
 } from "@/features/forecast/format";
 
 import type { SavedJourney } from "./store";
-import { pendingAlert, riskWord, useJourneyWatch } from "./watch";
+import { useJourneyWatch } from "./watch";
 
 export function formatWhen(iso: string) {
 	const days = daysFromToday(iso);
@@ -75,87 +70,6 @@ function Fact({ label, children }: { label: string; children: string }) {
 			<dt className="text-muted-foreground">{label}</dt>
 			<dd className="tabular text-right font-semibold">{children}</dd>
 		</div>
-	);
-}
-
-export function WatchHeadline({ journey }: { journey: SavedJourney }) {
-	const { data, isPending, isError, isFetching, refetch } =
-		useJourneyWatch(journey);
-	const alert = data?.watch
-		? pendingAlert(journey.id, data.watch.checks)
-		: null;
-	const station = alert
-		? (alert.risk.elevator?.stationName ?? journey.from.name)
-		: null;
-
-	return (
-		<section aria-label="Journey status" className="space-y-3 px-5 pb-2">
-			{isPending ? (
-				<p className="text-caption text-muted-foreground" aria-busy="true">
-					Checking your elevators…
-				</p>
-			) : null}
-
-			{isError ? (
-				<WatchFailure
-					lastCheckedAt={data?.checkedAt}
-					retrying={isFetching}
-					onRetry={() => void refetch()}
-				/>
-			) : null}
-
-			{data === null ? (
-				<p className="text-caption text-muted-foreground">
-					This journey is over: Mira no longer watches it.
-				</p>
-			) : null}
-
-			{data && !isError && alert ? (
-				<div className="bg-warning-surface grid justify-items-start gap-3 rounded-[18px] px-4 py-3">
-					{alert.reopened ? (
-						<p role="alert" className="text-caption text-danger font-semibold">
-							Conditions got worse since you kept your plan.
-						</p>
-					) : null}
-					<p
-						className="flex gap-2 text-[15px] font-semibold"
-						aria-live="polite"
-					>
-						<WarningIcon
-							aria-hidden
-							weight="fill"
-							className="text-warning mt-0.5 size-5 shrink-0"
-						/>
-						<span>
-							The {station} elevator is {riskWord(alert.risk)} at{" "}
-							{formatTime(alert.risk.at)}.
-						</span>
-					</p>
-					<Link
-						to="/journeys/$journeyId/recommendation"
-						params={{ journeyId: journey.id }}
-						className={buttonVariants({ variant: "default" })}
-					>
-						Show me
-					</Link>
-				</div>
-			) : null}
-
-			{data && !isError && !alert ? (
-				<p className="flex gap-2 text-[15px] font-semibold" aria-live="polite">
-					<CheckCircleIcon
-						aria-hidden
-						weight="fill"
-						className="text-success mt-0.5 size-5 shrink-0"
-					/>
-					<span>
-						{data.watch
-							? "At-risk elevators on your route, kept as you decided. No change needed unless one gets worse."
-							: "No change needed: your elevators look fine for when you reach them."}
-					</span>
-				</p>
-			) : null}
-		</section>
 	);
 }
 

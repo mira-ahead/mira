@@ -7,7 +7,7 @@ import type { InferResponseType } from "hono/client";
 
 import { Disclosure } from "@/components/disclosure";
 import { ScreenHeader } from "@/components/shell/screen-header";
-import { RideBadge } from "@/components/transit/ride-badge";
+import { RideBadge, useLine } from "@/components/transit/ride-badge";
 import { StatusGlyph } from "@/components/transit/status-glyph";
 import {
 	type Elevator,
@@ -26,10 +26,11 @@ import { ExperimentalBadge } from "@/features/journey-risk/journey-risk-screen";
 import type { api } from "@/lib/api-client";
 
 import { routeLines, routeName } from "./alert-rule";
+import { WatchHeadline } from "./journey-status";
 import { type SavedJourney, useJourneys } from "./store";
 import { useJourneyWatch } from "./watch";
 import { watchLog } from "./watch-log";
-import { WatchFreshness, WatchHeadline } from "./watch-status";
+import { WatchFreshness } from "./watch-status";
 
 type Route = InferResponseType<
 	(typeof api.routes)["$get"],
@@ -118,7 +119,7 @@ export function JourneySummary({ journey }: { journey: Itinerary }) {
 					<ul aria-label="Lines" className="flex gap-1">
 						{rideLines.map((code, i) => (
 							<li key={`${code}-${i}`}>
-								<RideBadge code={code} />
+								<RideBadge code={code} size="md" />
 							</li>
 						))}
 					</ul>
@@ -153,8 +154,13 @@ function JourneyTimeline({ journey }: { journey: Itinerary }) {
 			<p className="text-caption text-muted-foreground px-5 pt-1 pb-4">
 				Elevator estimates are for the moment you reach each one, not for now.
 			</p>
-			<ol className="px-4">
-				<Row time={journey.departAt} title={journey.from.name} detail="Start" />
+			<ol className="pr-5 pl-1">
+				<Stop
+					time={journey.departAt}
+					title={journey.from.name}
+					note="Start"
+					kind="start"
+				/>
 				{route.steps.map((step, i) => (
 					<StepRows
 						key={i}
@@ -163,7 +169,12 @@ function JourneyTimeline({ journey }: { journey: Itinerary }) {
 						elevator={step.elevatorId ? byId.get(step.elevatorId) : undefined}
 					/>
 				))}
-				<Row time={journey.arriveAt} title={journey.to.name} detail="Arrive" />
+				<Stop
+					time={journey.arriveAt}
+					title={journey.to.name}
+					note="Arrive"
+					kind="end"
+				/>
 			</ol>
 		</section>
 	);
@@ -334,30 +345,91 @@ function Time({
 }
 
 // The ride only has the line code: take its colors from an elevator on the route that serves it.
-function Row({
+function Stop({
 	time,
 	title,
-	detail,
+	note,
+	kind,
+}: {
+	time: string;
+	title: string;
+	note?: string;
+	kind: "start" | "stop" | "end";
+}) {
+	return (
+		<li className="grid grid-cols-[4.25rem_1.5rem_1fr] items-start">
+			<span className="tabular pt-px text-right text-[15px] font-semibold">
+				{formatTime(time)}
+			</span>
+			<span className="flex justify-center pt-1" aria-hidden>
+				<span
+					className={cn(
+						"border-foreground bg-surface rounded-full",
+						kind === "end"
+							? "border-brand size-3.5 border-4"
+							: kind === "start"
+								? "size-3.5 border-4"
+								: "size-3 border-[3px]",
+					)}
+				/>
+			</span>
+			<span className="pb-1">
+				<span className="block text-[15px] leading-5 font-semibold">
+					{title}
+				</span>
+				{note && (
+					<span className="text-caption text-muted-foreground block">
+						{note}
+					</span>
+				)}
+			</span>
+		</li>
+	);
+}
+
+function Segment({
+	time,
+	railColor,
 	children,
 }: {
 	time?: string;
-	title?: string;
-	detail?: string;
-	children?: React.ReactNode;
+	railColor?: string;
+	children: React.ReactNode;
 }) {
 	return (
-		<li className="grid grid-cols-[4.25rem_1fr] gap-x-2 py-1.5">
-			<span className="tabular pt-0.5 text-[13px] font-semibold">
+		<li className="grid grid-cols-[4.25rem_1.5rem_1fr]">
+			<span className="tabular text-caption text-muted-foreground pt-1.5 text-right">
 				{time && formatTime(time)}
 			</span>
-			<div className="min-w-0">
-				{title && <p className="text-[15px] font-semibold">{title}</p>}
-				{detail && (
-					<p className="text-caption text-muted-foreground">{detail}</p>
+			<span className="flex justify-center" aria-hidden>
+				{railColor ? (
+					<span
+						className="my-1 w-1.5 rounded-full"
+						style={{ backgroundColor: railColor }}
+					/>
+				) : (
+					<span className="border-muted-foreground/60 my-1 border-l-[2.5px] border-dotted" />
 				)}
-				{children}
-			</div>
+			</span>
+			<div className="min-w-0 py-1.5">{children}</div>
 		</li>
+	);
+}
+
+function RideSegment({ step, next }: { step: Step; next: string }) {
+	const line = useLine(step.line);
+	return (
+		<Segment railColor={line?.color ?? "var(--track)"}>
+			<div className="ui-card my-1 rounded-[16px] px-3.5 py-3">
+				<p className="flex flex-wrap items-center gap-2 text-[15px] font-semibold">
+					{step.line && <RideBadge code={step.line} size="md" />}
+					to {step.to}
+				</p>
+				<p className="text-caption text-muted-foreground tabular mt-1">
+					{minutesBetween(step.at, next)} min
+				</p>
+			</div>
+		</Segment>
 	);
 }
 
@@ -372,37 +444,31 @@ function StepRows({
 }) {
 	if (step.type === "walk") {
 		return (
-			<Row
-				time={step.at}
-				title={step.from}
-				detail={`${minutesBetween(step.at, next)} min step-free walk to ${step.to}`}
-			/>
+			<Segment time={step.at}>
+				<p className="text-caption text-muted-foreground">
+					{minutesBetween(step.at, next)} min step-free walk from {step.from} to{" "}
+					{step.to}
+				</p>
+			</Segment>
 		);
 	}
 	if (step.type === "elevator" && step.elevatorId) {
 		return (
-			<Row>
+			<Segment time={step.at}>
 				<ElevatorCard
 					elevatorId={step.elevatorId}
 					at={step.at}
 					elevator={elevator}
 				/>
-			</Row>
+			</Segment>
 		);
 	}
 	if (step.type === "ride") {
 		return (
 			<>
-				<Row time={step.at} title={step.from} detail="Board">
-					<p className="ui-card mt-2 flex items-center gap-2 rounded-[18px] px-4 py-3 text-[15px] font-semibold">
-						{step.line && <RideBadge code={step.line} />}
-						to {step.to}
-						<span className="text-caption text-muted-foreground font-normal">
-							· {minutesBetween(step.at, next)} min
-						</span>
-					</p>
-				</Row>
-				<Row time={next} title={step.to} detail="Get off" />
+				<Stop time={step.at} title={step.from} note="Board" kind="stop" />
+				<RideSegment step={step} next={next} />
+				<Stop time={next} title={step.to} note="Get off" kind="stop" />
 			</>
 		);
 	}

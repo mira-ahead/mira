@@ -12,7 +12,13 @@ import { keepPlan, pendingAlert, riskWord, useJourneyWatch } from "./watch";
 import { WatchFailure } from "./watch-status";
 
 /** Mira's alert for one saved journey; renders nothing while the journey looks good. */
-export function JourneyAlert({ journey }: { journey: SavedJourney }) {
+export function JourneyAlert({
+	journey,
+	onKeep,
+}: {
+	journey: SavedJourney;
+	onKeep?: () => void;
+}) {
 	const { data, isError, isFetching, refetch } = useJourneyWatch(journey);
 	const [, refresh] = useReducer((n: number) => n + 1, 0);
 	const [why, setWhy] = useState(false);
@@ -99,6 +105,7 @@ export function JourneyAlert({ journey }: { journey: SavedJourney }) {
 						onClick={() => {
 							keepPlan(journey.id, watch.checks);
 							refresh();
+							onKeep?.();
 						}}
 						className={cn(
 							buttonVariants({ variant: "outline" }),
