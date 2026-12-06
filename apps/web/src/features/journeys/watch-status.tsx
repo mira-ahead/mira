@@ -1,6 +1,7 @@
-import { Button, buttonVariants } from "@mira/ui/components/button";
-import { WarningCircleIcon } from "@phosphor-icons/react";
-import { Link } from "@tanstack/react-router";
+import { Button } from "@mira/ui/components/button";
+import { cn } from "@mira/ui/lib/utils";
+import { CaretDownIcon, WarningCircleIcon } from "@phosphor-icons/react";
+import { useId, useState } from "react";
 
 import {
 	daysFromToday,
@@ -9,7 +10,7 @@ import {
 } from "@/features/forecast/format";
 
 import type { SavedJourney } from "./store";
-import { pendingAlert, riskWord, useJourneyWatch } from "./watch";
+import { useJourneyWatch } from "./watch";
 
 export function formatWhen(iso: string) {
 	const days = daysFromToday(iso);
@@ -74,106 +75,70 @@ function Fact({ label, children }: { label: string; children: string }) {
 	);
 }
 
-export function WatchStatus({ journey }: { journey: SavedJourney }) {
-	const { data, isPending, isError, isFetching, refetch } =
-		useJourneyWatch(journey);
-	const alert = data?.watch
-		? pendingAlert(journey.id, data.watch.checks)
-		: null;
-	const watching = data !== null;
+export function WatchFreshness({ journey }: { journey: SavedJourney }) {
+	const { data, isError } = useJourneyWatch(journey);
+	const [open, setOpen] = useState(false);
+	const notesId = useId();
+	if (!data) return null;
+	const hasData =
+		data.freshness.reportedAt !== null ||
+		data.freshness.forecastMadeAt !== null;
 
 	return (
-		<section aria-labelledby="watch-status-title">
-			<h2
-				id="watch-status-title"
-				className="font-display px-5 pt-9 pb-3 text-[1.1875rem]"
-			>
-				Mira's watch
-			</h2>
-			<div className="space-y-3 px-5">
-				{isPending ? (
-					<p className="text-caption text-muted-foreground" aria-busy="true">
-						Checking your elevators…
-					</p>
-				) : null}
-
-				{isError ? (
-					<WatchFailure
-						lastCheckedAt={data?.checkedAt}
-						retrying={isFetching}
-						onRetry={() => void refetch()}
+		<section
+			aria-labelledby="watch-freshness-title"
+			className="ui-card rounded-panel mx-5 mt-5 px-4 py-3"
+		>
+			<div className="flex items-center justify-between gap-2">
+				<h2 id="watch-freshness-title" className="text-[15px] font-semibold">
+					Mira's watch
+				</h2>
+				<button
+					type="button"
+					aria-expanded={open}
+					aria-controls={notesId}
+					onClick={() => setOpen((value) => !value)}
+					className="pressable text-caption text-muted-foreground -mr-2 flex min-h-11 items-center gap-1 px-2 font-semibold"
+				>
+					About these times
+					<CaretDownIcon
+						aria-hidden
+						className={cn("size-4 transition-transform", open && "rotate-180")}
 					/>
-				) : null}
-
-				{data === null ? (
-					<p className="text-caption text-muted-foreground">
-						This journey is over: Mira no longer watches it.
-					</p>
-				) : null}
-
-				{data && !isError ? (
-					<p className="text-[15px] font-semibold" aria-live="polite">
-						{alert
-							? `The ${alert.risk.elevator?.stationName ?? journey.from.name} elevator is ${riskWord(alert.risk)} at ${formatTime(alert.risk.at)}.`
-							: data.watch
-								? "At-risk elevators on your route, kept as you decided. No change needed unless one gets worse."
-								: "No change needed: your elevators look fine for when you reach them."}
-					</p>
-				) : null}
-
-				{alert?.reopened ? (
-					<p role="alert" className="text-caption text-danger font-semibold">
-						Conditions got worse since you kept your plan.
-					</p>
-				) : null}
-
-				{alert && !isError ? (
-					<Link
-						to="/journeys/$journeyId/recommendation"
-						params={{ journeyId: journey.id }}
-						className={buttonVariants({ variant: "default" })}
-					>
-						Show me
-					</Link>
-				) : null}
-
-				{data ? (
-					<dl className="text-caption space-y-1">
-						<Fact label={isError ? "Last successful check" : "Last check"}>
-							{formatWhen(data.checkedAt)}
+				</button>
+			</div>
+			<dl className="text-caption -mt-1 space-y-1 pb-1">
+				<Fact label={isError ? "Last successful check" : "Last check"}>
+					{formatWhen(data.checkedAt)}
+				</Fact>
+				{hasData ? (
+					<>
+						<Fact label="Elevator report from">
+							{data.freshness.reportedAt
+								? formatWhen(data.freshness.reportedAt)
+								: "none"}
 						</Fact>
-						{data.freshness.reportedAt || data.freshness.forecastMadeAt ? (
-							<>
-								<Fact label="Elevator report from">
-									{data.freshness.reportedAt
-										? formatWhen(data.freshness.reportedAt)
-										: "none"}
-								</Fact>
-								<Fact label="Forecast made">
-									{data.freshness.forecastMadeAt
-										? formatWhen(data.freshness.forecastMadeAt)
-										: "none"}
-								</Fact>
-							</>
-						) : (
-							<p className="text-muted-foreground">
-								No elevator on this route, so there is no report to wait for.
-							</p>
-						)}
-					</dl>
-				) : null}
-
-				{data?.freshness.reportedAt || data?.freshness.forecastMadeAt ? (
+						<Fact label="Forecast made">
+							{data.freshness.forecastMadeAt
+								? formatWhen(data.freshness.forecastMadeAt)
+								: "none"}
+						</Fact>
+					</>
+				) : (
+					<p className="text-muted-foreground">
+						No elevator on this route, so there is no report to wait for.
+					</p>
+				)}
+			</dl>
+			<div id={notesId} hidden={!open} className="mt-3 space-y-2">
+				{hasData ? (
 					<p className="text-caption text-muted-foreground">
 						The check time is when Mira looked. The report and forecast times
 						are when the data itself was produced, for the oldest elevator on
 						your route.
 					</p>
 				) : null}
-
-				{watching ? (
-					<MonitoringLimits className="text-caption text-muted-foreground" />
-				) : null}
+				<MonitoringLimits className="text-caption text-muted-foreground" />
 			</div>
 		</section>
 	);
