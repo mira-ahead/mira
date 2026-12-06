@@ -46,6 +46,9 @@ test("a route that cannot be read is invalid", () => {
 	expect(riskContext(journey({ arriveAt: "nope" }), now)).toEqual({
 		status: "invalid",
 	});
+	expect(riskContext(journey({ departAt: "nope" }), now)).toEqual({
+		status: "invalid",
+	});
 });
 
 test("a journey already over is not ready", () => {

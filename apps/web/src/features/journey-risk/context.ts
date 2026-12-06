@@ -26,6 +26,7 @@ export function riskContext(
 	if (!journey) return { status: "missing" };
 	if (
 		!isRouteShape(journey.route) ||
+		Number.isNaN(Date.parse(journey.departAt)) ||
 		Number.isNaN(Date.parse(journey.arriveAt))
 	) {
 		return { status: "invalid" };

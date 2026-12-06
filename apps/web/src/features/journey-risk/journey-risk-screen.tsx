@@ -225,9 +225,7 @@ function JourneyRiskView({
 				</section>
 
 				<Button type="button" onClick={analyse} disabled={!canSubmit}>
-					{mutation.isPending
-						? "Timestral is computing…"
-						: "Check with Timestral"}
+					{mutation.isPending ? "Calculating estimate…" : "Calculate estimate"}
 				</Button>
 
 				{mutation.isPending && (
