@@ -8,6 +8,7 @@ import { elevatorsQueryOptions } from "@/features/elevators/api/get-elevators";
 import { formatTime } from "@/features/forecast/format";
 import { saveJourney } from "@/features/journeys/store";
 import { type RoutesQuery, routesQueryOptions } from "./api/get-routes";
+import { fewestElevators } from "./dependencies";
 import { elevatorMap, RouteStrip, WatchState } from "./route-strip";
 
 export function RoutesScreen({
@@ -30,6 +31,8 @@ export function RoutesScreen({
 	const elevators = elevatorMap(
 		useQuery(elevatorsQueryOptions).data?.elevators,
 	);
+
+	const fewest = fewestElevators(routes ?? []);
 
 	return (
 		<div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-8">
@@ -69,6 +72,11 @@ export function RoutesScreen({
 									</p>
 									<RouteStrip route={route} elevators={elevators} />
 									<WatchState route={route} elevators={elevators} />
+									{fewest.has(route.id) ? (
+										<p className="text-caption text-brand font-semibold">
+											Fewest elevators
+										</p>
+									) : null}
 									<Button
 										variant="secondary"
 										onClick={() => {
