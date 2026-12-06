@@ -25,6 +25,7 @@ import type { api } from "@/lib/api-client";
 
 import { type SavedJourney, useJourneys } from "./store";
 import { watchLog } from "./watch-log";
+import { WatchStatus } from "./watch-status";
 
 type Route = InferResponseType<
 	(typeof api.routes)["$get"],
@@ -151,6 +152,8 @@ function JourneyDetails({ journey }: { journey: SavedJourney }) {
 					/>
 				</ol>
 			</section>
+
+			<WatchStatus journey={journey} />
 
 			<WatchLog journey={journey} elevators={elevators} />
 		</div>

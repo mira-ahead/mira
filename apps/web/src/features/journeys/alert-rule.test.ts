@@ -3,9 +3,13 @@ import { describe, expect, it } from "vitest";
 import {
 	type ElevatorCheck,
 	elevatorStops,
+	freshnessOf,
 	isRisky,
+	parseDismissed,
+	pendingRisk,
 	pickBetter,
 	type Route,
+	severity,
 } from "./alert-rule";
 
 const route = (
@@ -76,5 +80,77 @@ describe("journey watch", () => {
 		expect(
 			pickBetter(planned, [{ ...late, checks: [check(true)] }]),
 		).toBeNull();
+	});
+});
+
+describe("dismissed alerts", () => {
+	const at = (elevatorId: string, minutes: number, extra: object) =>
+		({
+			elevatorId,
+			at: `2026-12-05T08:${String(minutes).padStart(2, "0")}:00.000Z`,
+			risky: true,
+			elevator: { state: "working" },
+			label: "uncertain",
+			reportedAt: null,
+			madeAt: null,
+			...extra,
+		}) as unknown as ElevatorCheck;
+
+	it("grades uncertain below unavailable and out of service", () => {
+		expect(severity(at("e1", 10, { risky: false }))).toBe(0);
+		expect(severity(at("e1", 10, {}))).toBe(1);
+		expect(severity(at("e1", 10, { label: "unavailable" }))).toBe(2);
+		expect(
+			severity(at("e1", 10, { elevator: { state: "out_of_service" } })),
+		).toBe(2);
+	});
+
+	it("raises an alert that was never dismissed", () => {
+		expect(pendingRisk([at("e1", 10, {})], () => undefined)).toMatchObject({
+			reopened: false,
+		});
+	});
+
+	it("keeps a dismissed alert suppressed while conditions are unchanged or better", () => {
+		expect(pendingRisk([at("e1", 10, {})], () => 1)).toBeNull();
+		expect(pendingRisk([at("e1", 10, {})], () => 2)).toBeNull();
+	});
+
+	it("reopens a dismissed alert that materially worsened", () => {
+		const worse = at("e1", 10, { label: "unavailable" });
+		expect(pendingRisk([worse], () => 1)).toEqual({
+			risk: worse,
+			reopened: true,
+		});
+	});
+
+	it("looks past a suppressed elevator to one that worsened or is new", () => {
+		const kept = at("e1", 5, {});
+		const worse = at("e2", 20, { label: "unavailable" });
+		expect(pendingRisk([worse, kept], () => 1)?.risk.elevatorId).toBe("e2");
+	});
+
+	it("reads the bare keys of the first version as the worst level", () => {
+		expect(parseDismissed(["j:e1"])).toEqual({ "j:e1": 2 });
+		expect(parseDismissed({ "j:e1": 1, "j:e2": "x" })).toEqual({ "j:e1": 1 });
+		expect(parseDismissed(null)).toEqual({});
+	});
+});
+
+describe("freshness", () => {
+	it("takes the oldest report and forecast run of the route", () => {
+		const checks = [
+			{ reportedAt: "2026-12-05T07:58:00.000Z", madeAt: null },
+			{
+				reportedAt: "2026-12-05T07:30:00.000Z",
+				madeAt: "2026-12-05T06:00:00.000Z",
+			},
+			{ reportedAt: null, madeAt: "2026-12-04T23:00:00.000Z" },
+		] as ElevatorCheck[];
+		expect(freshnessOf(checks)).toEqual({
+			reportedAt: "2026-12-05T07:30:00.000Z",
+			forecastMadeAt: "2026-12-04T23:00:00.000Z",
+		});
+		expect(freshnessOf([])).toEqual({ reportedAt: null, forecastMadeAt: null });
 	});
 });
