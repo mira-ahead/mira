@@ -33,6 +33,9 @@ export const runAgent = async (
 				system: buildSystemPrompt(journey),
 				messages,
 				tools,
+				providerOptions: {
+					mistral: { reasoningEffort: "low" },
+				},
 				stopWhen: isStepCount(5),
 				telemetry: {
 					functionId: "mira-agent",
