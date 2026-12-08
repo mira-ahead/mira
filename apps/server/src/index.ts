@@ -3,12 +3,14 @@ import { propagateAttributes } from "@langfuse/tracing";
 import {
 	convertToModelMessages,
 	createUIMessageStreamResponse,
+	isStepCount,
 	streamText,
 	toUIMessageStream,
 } from "ai";
 import { Hono } from "hono";
 import { logger } from "hono/logger";
 
+import { MODEL_ID, SYSTEM_PROMPT, tools } from "./agent";
 import { isClickHouseReachable, readIngestFreshness } from "./clickhouse";
 import { DEMO_ROUTES } from "./demo-routes";
 import { findElevator, listElevators } from "./elevators";
@@ -125,8 +127,11 @@ export const app = new Hono()
 		const messages = await convertToModelMessages(uiMessages);
 		const result = propagateAttributes({ traceName: "mira-agent" }, () =>
 			streamText({
-				model: mistral("mistral-small-latest"),
+				model: mistral(MODEL_ID),
+				system: SYSTEM_PROMPT,
 				messages,
+				tools,
+				stopWhen: isStepCount(5),
 				telemetry: { functionId: "mira-agent" },
 			}),
 		);
