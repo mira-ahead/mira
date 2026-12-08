@@ -8,7 +8,8 @@ import {
 } from "ai";
 
 import { ENV } from "../env.server";
-import { SYSTEM_PROMPT } from "./prompt";
+import { journeyTraceMetadata, type ResolvedJourney } from "./journey-context";
+import { buildSystemPrompt } from "./prompt";
 import { getElevatorStatus } from "./tools/get-elevator-status";
 
 export const MODEL_ID = "mistral-large-4";
@@ -19,16 +20,25 @@ const mistral = createMistral({
 
 export const tools = { get_elevator_status: getElevatorStatus };
 
-export const runAgent = async (uiMessages: UIMessage[]) => {
+export const runAgent = async (
+	uiMessages: UIMessage[],
+	journey?: ResolvedJourney,
+) => {
 	const messages = await convertToModelMessages(uiMessages);
-	return propagateAttributes({ traceName: "mira-agent" }, () =>
-		streamText({
-			model: mistral(MODEL_ID),
-			system: SYSTEM_PROMPT,
-			messages,
-			tools,
-			stopWhen: isStepCount(5),
-			telemetry: { functionId: "mira-agent" },
-		}),
+	return propagateAttributes(
+		{ traceName: "mira-agent", metadata: journeyTraceMetadata(journey) },
+		() =>
+			streamText({
+				model: mistral(MODEL_ID),
+				system: buildSystemPrompt(journey),
+				messages,
+				tools,
+				stopWhen: isStepCount(5),
+				telemetry: {
+					functionId: "mira-agent",
+					recordInputs: journey === undefined,
+					recordOutputs: journey === undefined,
+				},
+			}),
 	);
 };
