@@ -135,6 +135,19 @@ export const findElevatorsByStation = async (
 	);
 };
 
+export const findElevatorsByIds = async (
+	ids: string[],
+	now: Date,
+): Promise<Elevator[]> => {
+	const result = await clickhouse.query({
+		query: `${SELECT_ELEVATORS} WHERE elevator_id IN {ids:Array(String)}`,
+		query_params: { ids },
+		format: "JSONEachRow",
+	});
+	const rows = await result.json<ElevatorRow>();
+	return rows.map((row) => toElevator(row, now));
+};
+
 export const findElevator = async (
 	id: string,
 	now: Date,
