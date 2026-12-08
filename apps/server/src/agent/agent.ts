@@ -34,7 +34,11 @@ export const runAgent = async (
 				messages,
 				tools,
 				stopWhen: isStepCount(5),
-				telemetry: { functionId: "mira-agent" },
+				telemetry: {
+					functionId: "mira-agent",
+					recordInputs: journey === undefined,
+					recordOutputs: journey === undefined,
+				},
 			}),
 	);
 };
