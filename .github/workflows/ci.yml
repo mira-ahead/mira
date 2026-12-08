@@ -30,3 +30,15 @@ jobs:
       - run: pnpm check-types
       - run: pnpm build
       - run: pnpm test
+
+  ml:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: ml/.python-version
+      - name: Run the ML tests
+        working-directory: ml
+        run: python -m unittest -v
