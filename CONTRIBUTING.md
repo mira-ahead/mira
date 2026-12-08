@@ -105,6 +105,12 @@ uv run --project ml python ml/build_eval_dataset.py --start 2017-01-01 --end 201
 (cd ml && python3 -m unittest)
 ```
 
+Replay the historical forecasts with Timestral and a persistence baseline (see `mira-docs/mira-41.md`):
+
+```bash
+uv run --project ml python ml/run_backtest.py --start 2017-01-01 --end 2017-12-31 --model mistralai/Timestral-5M
+```
+
 ## Development checks
 
 Run the following commands before submitting a pull request:

@@ -1,26 +1,28 @@
 import os
 
 import numpy as np
-from timestral import TimestralForecaster
 
-MODEL = os.environ.get("TIMESTRAL_MODEL", "mistralai/Timestral-5M")
+DEFAULT_MODEL = "mistralai/Timestral-5M"
+MODEL = os.environ.get("TIMESTRAL_MODEL", DEFAULT_MODEL)
 LOW, HIGH = 0.1, 0.9
 
-_forecaster = None
+_forecasters: dict = {}
 
 
-def get_forecaster() -> TimestralForecaster:
-    global _forecaster
-    if _forecaster is None:
-        _forecaster = TimestralForecaster.from_pretrained(MODEL)
-    return _forecaster
+def get_forecaster(model: str | None = None):
+    model = model or MODEL
+    if model not in _forecasters:
+        from timestral import TimestralForecaster
+
+        _forecasters[model] = TimestralForecaster.from_pretrained(model)
+    return _forecasters[model]
 
 
 def as_rates(values: np.ndarray) -> list[list[float]]:
     return np.clip(values, 0, 1).astype(np.float64).round(4).tolist()
 
 
-def forecast_items(items: list[dict], horizon: int) -> list[dict]:
+def forecast_items(items: list[dict], horizon: int, model: str | None = None) -> list[dict]:
     groups: dict[int, list[int]] = {}
     for index, item in enumerate(items):
         groups.setdefault(len(item["series"]), []).append(index)
@@ -28,7 +30,7 @@ def forecast_items(items: list[dict], horizon: int) -> list[dict]:
     results: list[dict | None] = [None] * len(items)
     for indexes in groups.values():
         context = np.array([items[i]["series"] for i in indexes], dtype=np.float32)[:, None, :]
-        forecast = get_forecaster().forecast(context, prediction_length=horizon)
+        forecast = get_forecaster(model).forecast(context, prediction_length=horizon)
 
         bands = {
             "low": as_rates(forecast.quantile(LOW).numpy().reshape(len(indexes), horizon)),
