@@ -26,6 +26,14 @@ export function elevatorDependencies(
 	return { verified: true, elevatorIds };
 }
 
+/** Whether the route data confirms that it needs no elevator at all. */
+export const isElevatorFree = (
+	route: Pick<Route, "steps" | "elevators" | "elevatorFree">,
+) => {
+	const dependencies = elevatorDependencies(route);
+	return dependencies.verified && dependencies.elevatorIds.length === 0;
+};
+
 /** Ids of the routes with strictly the fewest elevators, among verified routes only. */
 export function fewestElevators(
 	routes: Pick<Route, "id" | "steps" | "elevators">[],

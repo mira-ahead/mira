@@ -38,10 +38,19 @@ const route = (
 	}) as Route;
 
 const check = (risky: boolean, elevatorId = "e1") =>
-	({ risky, elevatorId, reportedAt: null, madeAt: null }) as ElevatorCheck;
+	({
+		risky,
+		elevatorId,
+		elevator: null,
+		label: null,
+		reportedAt: null,
+		madeAt: null,
+	}) as ElevatorCheck;
 const verifiedCheck = (elevatorId: string, risky: boolean) =>
 	({
 		...check(risky, elevatorId),
+		elevator: { state: "working" },
+		label: "likely_available",
 		reportedAt: "2026-12-05T07:50:00.000Z",
 		madeAt: "2026-12-05T06:00:00.000Z",
 	}) as ElevatorCheck;
@@ -209,6 +218,19 @@ describe("watch verification", () => {
 		expect(
 			verificationOf(withSteps([ride], ["e1"]), [verifiedCheck("e1", false)]),
 		).toBe("unverified");
+	});
+
+	it("does not count a stale no_recent_data report as evidence", () => {
+		const stale = {
+			...check(false, "e1"),
+			elevator: { state: "no_recent_data" },
+			label: null,
+			reportedAt: "2026-11-01T07:50:00.000Z",
+			madeAt: null,
+		} as ElevatorCheck;
+		expect(verificationOf(route("r", "14", at, ["e1"]), [stale])).toBe(
+			"unverified",
+		);
 	});
 
 	it("keeps an empty list unverified", () => {

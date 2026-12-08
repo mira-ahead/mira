@@ -23,7 +23,10 @@ import {
 	formatTime,
 } from "@/features/forecast/format";
 import { ExperimentalBadge } from "@/features/journey-risk/journey-risk-screen";
-import { elevatorDependencies } from "@/features/routes/dependencies";
+import {
+	elevatorDependencies,
+	isElevatorFree,
+} from "@/features/routes/dependencies";
 import type { api } from "@/lib/api-client";
 
 import { routeLines, routeName } from "./alert-rule";
@@ -574,7 +577,7 @@ function WatchLog({
 		journey,
 		elevators,
 		new Date(),
-		elevatorDependencies(journey.route as Route).verified,
+		isElevatorFree(journey.route as Route),
 	);
 	const checks = log.filter((entry) => entry.kind === "check").length;
 	return (

@@ -58,6 +58,23 @@ describe("watchJourney verification", () => {
 		expect(result?.verification).toBe("unverified");
 	});
 
+	it("is unverified for a stale no_recent_data report without a forecast", async () => {
+		const result = await watchJourney(
+			clientWith(
+				{ state: "no_recent_data", reportedAt: "2026-11-01T07:50:00.000Z" },
+				{},
+			),
+			journeyWith({
+				id: "r",
+				departAt: at,
+				steps: [lift, ride],
+				elevators: ["e1"],
+			}),
+		);
+		expect(result?.verification).toBe("unverified");
+		expect(result?.watch).toBeNull();
+	});
+
 	it("is verified with evidence and no issue", async () => {
 		const result = await watchJourney(
 			clientWith(

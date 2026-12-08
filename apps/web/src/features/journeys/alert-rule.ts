@@ -91,8 +91,12 @@ export const routeName = (route: Route) =>
 const riskCount = (checks: ElevatorCheck[]) =>
 	checks.filter((check) => check.risky).length;
 
+/** A forecast label, or a report that names a state: a stale "no recent data" proves nothing. */
 export const hasEvidence = (check: ElevatorCheck) =>
-	check.reportedAt !== null || check.madeAt !== null;
+	check.label !== null ||
+	(check.elevator !== null &&
+		check.elevator.state !== "no_recent_data" &&
+		check.reportedAt !== null);
 
 export function hasVerifiedDependencies(route: Route, checks: ElevatorCheck[]) {
 	const dependencies = elevatorDependencies(route);
