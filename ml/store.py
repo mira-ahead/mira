@@ -4,9 +4,12 @@ The per-window rows go in first and the backtest_runs row last, so a run that is
 Nothing here touches the live `forecasts` table.
 """
 
+import fcntl
 import json
 import os
 import re
+import tempfile
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from itertools import islice
 
@@ -145,27 +148,42 @@ def insert_batches(client, table: str, columns: list[str], rows) -> int:
     return total
 
 
+@contextmanager
+def run_lock(run: str):
+    """Serializes imports of one run on this machine. Other hosts rely on ReplacingMergeTree and FINAL reads."""
+    path = os.path.join(tempfile.gettempdir(), f"mira-backtest-{re.sub(r'[^A-Za-z0-9._-]', '_', run)}.lock")
+    with open(path, "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(lock, fcntl.LOCK_UN)
+
+
 def store_run(client, manifest: dict, metrics: dict, predictions, failures, created_at: datetime | None = None) -> str | None:
     """Store one completed replay. Returns the run id, or None if this replay is already stored."""
     run = run_id(manifest)
-    ensure_tables(client)
-    if exists(client, run):
-        return None
-    for table in (PREDICTIONS, FAILURES):
-        # Leftovers of an attempt that stopped before its backtest_runs row was written. Delete only if there are any.
-        leftovers = client.query(f"SELECT count() FROM {table} WHERE run_id = {{run:String}}", parameters={"run": run}).result_rows[0][0]
-        if leftovers:
-            client.command(f"ALTER TABLE {table} DELETE WHERE run_id = {{run:String}} SETTINGS mutations_sync = 1", parameters={"run": run})
-    stored = insert_batches(client, PREDICTIONS, PREDICTION_COLUMNS, (prediction_values(run, row) for row in predictions))
-    insert_batches(client, FAILURES, FAILURE_COLUMNS, (failure_values(run, record) for record in failures))
-    if stored != manifest["prediction_rows"]:
-        raise RuntimeError(f"stored {stored} prediction rows, the manifest lists {manifest['prediction_rows']}")
-    client.insert(RUNS, [run_row(manifest, metrics, created_at or datetime.now(timezone.utc))], column_names=RUN_COLUMNS)
+    with run_lock(run):
+        ensure_tables(client)
+        if exists(client, run):
+            return None
+        for table in (PREDICTIONS, FAILURES):
+            # Leftovers of an attempt that stopped before its backtest_runs row was written. Delete only if there are any.
+            leftovers = client.query(f"SELECT count() FROM {table} WHERE run_id = {{run:String}}", parameters={"run": run}).result_rows[0][0]
+            if leftovers:
+                client.command(f"ALTER TABLE {table} DELETE WHERE run_id = {{run:String}} SETTINGS mutations_sync = 1", parameters={"run": run})
+        stored = insert_batches(client, PREDICTIONS, PREDICTION_COLUMNS, (prediction_values(run, row) for row in predictions))
+        stored_failures = insert_batches(client, FAILURES, FAILURE_COLUMNS, (failure_values(run, record) for record in failures))
+        if stored != manifest["prediction_rows"]:
+            raise RuntimeError(f"stored {stored} prediction rows, the manifest lists {manifest['prediction_rows']}")
+        if stored_failures != manifest["windows"]["failed"]:
+            raise RuntimeError(f"stored {stored_failures} failed windows, the manifest lists {manifest['windows']['failed']}")
+        client.insert(RUNS, [run_row(manifest, metrics, created_at or datetime.now(timezone.utc))], column_names=RUN_COLUMNS)
     return run
 
 
 def load_manifest(client, run: str) -> dict:
-    rows = client.query(f"SELECT dataset_coverage FROM {RUNS} WHERE run_id = {{run:String}}", parameters={"run": run}).result_rows
+    rows = client.query(f"SELECT dataset_coverage FROM {RUNS} FINAL WHERE run_id = {{run:String}}", parameters={"run": run}).result_rows
     if not rows:
         raise LookupError(f"no run {run} in {RUNS}")
     return json.loads(rows[0][0])
@@ -174,7 +192,7 @@ def load_manifest(client, run: str) -> dict:
 def read_predictions(client, run: str, model: str):
     """The stored rows in file order, in the shape run_backtest.py writes them."""
     query = (
-        f"SELECT {', '.join(PREDICTION_COLUMNS[1:])} FROM {PREDICTIONS} WHERE run_id = {{run:String}} "
+        f"SELECT {', '.join(PREDICTION_COLUMNS[1:])} FROM {PREDICTIONS} FINAL WHERE run_id = {{run:String}} "
         "ORDER BY cutoff_at, elevator_id, target_hour"
     )
     with client.query_rows_stream(query, parameters={"run": run}) as stream:

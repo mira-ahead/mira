@@ -3,6 +3,8 @@ import hashlib
 import io
 import json
 import re
+import threading
+import time
 import unittest
 from contextlib import redirect_stderr
 from datetime import datetime, timezone
@@ -40,6 +42,16 @@ MANIFEST = {
     "observed_hours": {"with_prediction": 4, "without_prediction": 7},
     "predictions_sha256": "abcdef0123456789" * 4,
     "source": {"rows": 10, "first_read_at": "2017-02-15T07:10:00Z", "last_read_at": "2017-03-01T19:20:00Z", "sha256": "s" * 64},
+}
+
+
+FAILURE = {
+    "window_id": "E1@2017-03-02T05:00:00Z",
+    "elevator_id": "E1",
+    "cutoff_at": "2017-03-02T05:00:00Z",
+    "reason": "forecast_error",
+    "detail": "boom",
+    "observed_hours_without_prediction": 7,
 }
 
 
@@ -144,9 +156,9 @@ class Store(unittest.TestCase):
 
     def test_a_completed_replay_writes_a_traceable_run_row_last(self):
         client = FakeClient()
-        run = store.store_run(client, MANIFEST, self.metrics, iter(FIXTURE), iter([]), created_at=self.when)
+        run = store.store_run(client, MANIFEST, self.metrics, iter(FIXTURE), iter([FAILURE]), created_at=self.when)
         self.assertEqual(run, store.run_id(MANIFEST))
-        self.assertEqual([table for table, _, _ in client.inserts], ["backtest_predictions", "backtest_runs"])
+        self.assertEqual([table for table, _, _ in client.inserts], ["backtest_predictions", "backtest_failures", "backtest_runs"])
         _, rows, columns = client.inserts[-1]
         values = dict(zip(columns, rows[0]))
         self.assertEqual(values["run_id"], run)
@@ -161,14 +173,14 @@ class Store(unittest.TestCase):
 
     def test_never_writes_to_the_live_forecasts_table(self):
         client = FakeClient()
-        store.store_run(client, MANIFEST, self.metrics, iter(FIXTURE), iter([]), created_at=self.when)
+        store.store_run(client, MANIFEST, self.metrics, iter(FIXTURE), iter([FAILURE]), created_at=self.when)
         tables = {table for table, _, _ in client.inserts}
         self.assertNotIn("forecasts", tables)
         self.assertFalse([statement for statement in client.commands if re.search(r"\bforecasts\b", statement)])
 
     def test_tables_are_created_from_the_sql_file(self):
         client = FakeClient()
-        store.store_run(client, MANIFEST, self.metrics, iter(FIXTURE), iter([]), created_at=self.when)
+        store.store_run(client, MANIFEST, self.metrics, iter(FIXTURE), iter([FAILURE]), created_at=self.when)
         created = [statement for statement in client.commands if statement.startswith("CREATE TABLE")]
         self.assertEqual(len(created), 3)
         for name in ("backtest_runs", "backtest_predictions", "backtest_failures"):
@@ -176,38 +188,63 @@ class Store(unittest.TestCase):
 
     def test_nothing_is_deleted_when_there_are_no_leftovers(self):
         client = FakeClient()
-        store.store_run(client, MANIFEST, self.metrics, iter(FIXTURE), iter([]), created_at=self.when)
+        store.store_run(client, MANIFEST, self.metrics, iter(FIXTURE), iter([FAILURE]), created_at=self.when)
         self.assertFalse([statement for statement in client.commands if "DELETE" in statement])
 
     def test_leftovers_of_an_interrupted_attempt_are_deleted_first(self):
         client = FakeClient(leftovers=True)
-        store.store_run(client, MANIFEST, self.metrics, iter(FIXTURE), iter([]), created_at=self.when)
+        store.store_run(client, MANIFEST, self.metrics, iter(FIXTURE), iter([FAILURE]), created_at=self.when)
         self.assertEqual(len([statement for statement in client.commands if "DELETE" in statement]), 2)
 
     def test_a_stored_run_is_not_inserted_twice(self):
         client = FakeClient(existing=True)
-        self.assertIsNone(store.store_run(client, MANIFEST, self.metrics, iter(FIXTURE), iter([]), created_at=self.when))
+        self.assertIsNone(store.store_run(client, MANIFEST, self.metrics, iter(FIXTURE), iter([FAILURE]), created_at=self.when))
         self.assertEqual(client.inserts, [])
 
     def test_a_row_count_that_disagrees_with_the_manifest_leaves_no_run_row(self):
         client = FakeClient()
         with self.assertRaises(RuntimeError):
-            store.store_run(client, MANIFEST, self.metrics, iter(FIXTURE[:3]), iter([]), created_at=self.when)
+            store.store_run(client, MANIFEST, self.metrics, iter(FIXTURE[:3]), iter([FAILURE]), created_at=self.when)
         self.assertNotIn("backtest_runs", [table for table, _, _ in client.inserts])
 
     def test_failures_are_stored_with_the_run(self):
         client = FakeClient()
-        failure = {
-            "window_id": "E1@2017-03-02T05:00:00Z",
-            "elevator_id": "E1",
-            "cutoff_at": "2017-03-02T05:00:00Z",
-            "reason": "forecast_error",
-            "detail": "boom",
-            "observed_hours_without_prediction": 7,
-        }
-        store.store_run(client, MANIFEST, self.metrics, iter(FIXTURE), iter([failure]), created_at=self.when)
+        store.store_run(client, MANIFEST, self.metrics, iter(FIXTURE), iter([FAILURE]), created_at=self.when)
         table, rows, _ = next(insert for insert in client.inserts if insert[0] == "backtest_failures")
         self.assertEqual(rows[0][1:3], ["E1@2017-03-02T05:00:00Z", "E1"])
+
+    def test_an_empty_failure_log_is_refused_when_the_manifest_lists_a_failed_window(self):
+        client = FakeClient()
+        with self.assertRaisesRegex(RuntimeError, "failed windows"):
+            store.store_run(client, MANIFEST, self.metrics, iter(FIXTURE), iter([]), created_at=self.when)
+        self.assertNotIn("backtest_runs", [table for table, _, _ in client.inserts])
+
+    def test_two_simultaneous_imports_of_one_run_store_it_once(self):
+        class SharedClient(FakeClient):
+            def query(self, statement, parameters=None):
+                result = MagicMock()
+                runs = sum(len(rows) for table, rows, _ in self.inserts if table == "backtest_runs")
+                result.result_rows = [[runs if "FROM backtest_runs" in statement else 0]]
+                return result
+
+            def insert(self, table, rows, column_names):
+                time.sleep(0.05)
+                super().insert(table, rows, column_names)
+
+        client = SharedClient()
+        results = []
+
+        def attempt():
+            results.append(store.store_run(client, MANIFEST, self.metrics, iter(FIXTURE), iter([FAILURE]), created_at=self.when))
+
+        threads = [threading.Thread(target=attempt) for _ in range(2)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        self.assertEqual(sorted(results, key=lambda value: value is None), [store.run_id(MANIFEST), None])
+        self.assertEqual(sum(len(rows) for table, rows, _ in client.inserts if table == "backtest_runs"), 1)
+        self.assertEqual(sum(len(rows) for table, rows, _ in client.inserts if table == "backtest_predictions"), 4)
 
 
 def manifest_for(rows):
@@ -222,7 +259,7 @@ class Cli(unittest.TestCase):
         with gzip.open(directory / "predictions.jsonl.gz", "wt") as file:
             for item in rows:
                 file.write(json.dumps(item) + "\n")
-        (directory / "failures.jsonl").write_text("")
+        (directory / "failures.jsonl").write_text(json.dumps(FAILURE) + "\n")
         (directory / "manifest.json").write_text(json.dumps(manifest or manifest_for(FIXTURE)))
 
     def test_writes_the_report_and_metrics_from_saved_predictions(self):

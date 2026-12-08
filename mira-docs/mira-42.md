@@ -36,7 +36,9 @@ DDL: `apps/server/sql/backtest.sql`, created by `--store` (`CREATE TABLE IF NOT 
 | `backtest_predictions` | Every per-window result row of the replay (24 per window, `actual` null when unobserved), keyed by `run_id`. Enough to recompute every metric without inference |
 | `backtest_failures` | Failed windows with reason and detail |
 
-`run_id` is `<start>_<end>-<model>-<first 12 characters of predictions_sha256>`: the same replay gets the same id, so storing it twice inserts nothing. Per-window rows are inserted first and the `backtest_runs` row last: a listed run is complete. Leftover rows of an interrupted attempt are deleted before a retry.
+`run_id` is `<start>_<end>-<model>-<first 12 characters of predictions_sha256>`: the same replay gets the same id, so storing it twice inserts nothing. Per-window rows are inserted first and the `backtest_runs` row last: a listed run is complete. Leftover rows of an interrupted attempt are deleted before a retry. Before the run row is written, the stored prediction rows and failed windows must equal the manifest's counts, so an empty `failures.jsonl` is refused when the manifest lists a failed window.
+
+ClickHouse does not enforce unique keys. Imports of one run are serialized by a file lock on the machine that runs them. The tables are `ReplacingMergeTree`, so a duplicate from another host collapses on merge, and the code reads them with `FINAL`; query them with `FINAL` too.
 
 ## Status
 

@@ -1,5 +1,7 @@
 -- Historical evaluation results. Kept apart from the live `forecasts` table:
 -- nothing here is read by the traveler-facing application.
+-- ReplacingMergeTree: ClickHouse does not enforce unique keys, so a duplicate import collapses on merge.
+-- Read with FINAL.
 
 CREATE TABLE IF NOT EXISTS backtest_runs (
 	run_id String,
@@ -19,7 +21,7 @@ CREATE TABLE IF NOT EXISTS backtest_runs (
 	dataset_coverage String,
 	metrics String
 )
-ENGINE = MergeTree
+ENGINE = ReplacingMergeTree
 ORDER BY run_id;
 
 CREATE TABLE IF NOT EXISTS backtest_predictions (
@@ -36,7 +38,7 @@ CREATE TABLE IF NOT EXISTS backtest_predictions (
 	baseline UInt8,
 	baseline_read_at DateTime('UTC')
 )
-ENGINE = MergeTree
+ENGINE = ReplacingMergeTree
 ORDER BY (run_id, cutoff_at, elevator_id, target_hour);
 
 CREATE TABLE IF NOT EXISTS backtest_failures (
@@ -48,5 +50,5 @@ CREATE TABLE IF NOT EXISTS backtest_failures (
 	detail String,
 	observed_hours_without_prediction UInt16
 )
-ENGINE = MergeTree
+ENGINE = ReplacingMergeTree
 ORDER BY (run_id, cutoff_at, elevator_id);
