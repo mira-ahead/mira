@@ -23,6 +23,7 @@ import {
 	formatTime,
 } from "@/features/forecast/format";
 import { ExperimentalBadge } from "@/features/journey-risk/journey-risk-screen";
+import { elevatorDependencies } from "@/features/routes/dependencies";
 import type { api } from "@/lib/api-client";
 
 import { routeLines, routeName } from "./alert-rule";
@@ -100,6 +101,7 @@ export function JourneyItinerary({ journey }: { journey: Itinerary }) {
 export function JourneySummary({ journey }: { journey: Itinerary }) {
 	const route = journey.route as Route;
 	const { elevatorIds } = useRouteElevators(route);
+	const dependencies = elevatorDependencies(route);
 	const duration = minutesBetween(journey.departAt, journey.arriveAt);
 	const rideLines = routeLines(route);
 
@@ -130,9 +132,11 @@ export function JourneySummary({ journey }: { journey: Itinerary }) {
 					Step-free
 				</span>
 				<span>
-					{elevatorIds.length
-						? `${elevatorIds.length} elevator${elevatorIds.length > 1 ? "s" : ""}`
-						: "no elevator"}
+					{!dependencies.verified
+						? "elevators not verified"
+						: elevatorIds.length
+							? `${elevatorIds.length} elevator${elevatorIds.length > 1 ? "s" : ""}`
+							: "no elevator"}
 				</span>
 			</div>
 		</section>
@@ -566,7 +570,12 @@ function WatchLog({
 	journey: SavedJourney;
 	elevators: Elevator[];
 }) {
-	const log = watchLog(journey, elevators, new Date());
+	const log = watchLog(
+		journey,
+		elevators,
+		new Date(),
+		elevatorDependencies(journey.route as Route).verified,
+	);
 	const checks = log.filter((entry) => entry.kind === "check").length;
 	return (
 		<Disclosure
