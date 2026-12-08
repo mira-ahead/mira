@@ -220,6 +220,20 @@ class CliPublication(unittest.TestCase):
     def published_outputs(self):
         return {name: (self.output / name).read_bytes() for name in self.output_names}
 
+    def test_store_flag_stores_the_completed_run(self):
+        calls = []
+        with patch("report_backtest.store_directory", side_effect=lambda directory: calls.append(directory) or "run-1"):
+            with patch.object(sys, "argv", ["run_backtest.py", "--start", str(DAY), "--end", str(DAY), "--out", str(self.output), "--store"]):
+                with patch.object(self.cli, "forecast_items", side_effect=fake_forecast):
+                    self.cli.main()
+        self.assertEqual(calls, [str(self.output)])
+
+    def test_without_the_store_flag_nothing_is_stored(self):
+        with patch("report_backtest.store_directory") as store:
+            with patch.object(self.cli, "forecast_items", side_effect=fake_forecast):
+                self.cli.main()
+        store.assert_not_called()
+
     def test_abort_after_five_retries_preserves_previous_run(self):
         with patch.object(self.cli, "forecast_items", side_effect=RuntimeError("model unavailable")) as predict:
             with self.assertRaises(SystemExit) as error:

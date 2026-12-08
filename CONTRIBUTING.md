@@ -111,6 +111,12 @@ Replay the historical forecasts with Timestral and a persistence baseline (see `
 uv run --project ml python ml/run_backtest.py --start 2017-01-01 --end 2017-12-31 --model mistralai/Timestral-5M
 ```
 
+Score the replay, write the report and store the run in ClickHouse (see `mira-docs/mira-42.md`; `--store` writes to ClickHouse):
+
+```bash
+uv run --project ml python ml/report_backtest.py --run ml/out/backtest-mistralai-timestral-5m-2017-01-01_2017-12-31 --store
+```
+
 ## Development checks
 
 Run the following commands before submitting a pull request:

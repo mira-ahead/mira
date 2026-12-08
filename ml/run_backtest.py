@@ -29,6 +29,7 @@ def parse_args():
     parser.add_argument("--end", type=date.fromisoformat, default=DEFAULT_END, help="last cutoff date, inclusive")
     parser.add_argument("--model", default=DEFAULT_MODEL, help="Timestral model, default: the production model")
     parser.add_argument("--out", help="output directory")
+    parser.add_argument("--store", action="store_true", help="once the replay is complete, store the run in ClickHouse (backtest_runs and its per-window tables)")
     args = parser.parse_args()
     if args.start > args.end:
         parser.error("--start must not be after --end")
@@ -96,6 +97,11 @@ def main():
     for path in paths.values():
         os.replace(path + ".partial", path)
     print(json.dumps(manifest, indent=2, sort_keys=True))
+    if args.store:
+        from report_backtest import store_directory
+
+        run = store_directory(args.out)
+        print(f"stored run {run}" if run else "this run is already stored, nothing inserted", file=sys.stderr)
     if manifest["windows"]["failed"]:
         print(f"error: {manifest['windows']['failed']} windows failed, see failures.jsonl", file=sys.stderr)
         sys.exit(2)
