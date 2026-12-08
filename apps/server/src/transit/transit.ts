@@ -24,6 +24,7 @@ export type Route = {
 	durationMin: number;
 	steps: Step[];
 	elevators: string[];
+	elevatorFree?: true;
 };
 
 type NavitiaPlace = {
@@ -258,6 +259,7 @@ export const buildRoutes = (
 			);
 			const passages = demo ? passagesFor(demo, journey) : undefined;
 			return {
+				...(passages?.length === 0 ? { elevatorFree: true as const } : {}),
 				id: `${lines.join("+")}-${journey.departure_date_time}`,
 				departAt: fromNavitiaDatetime(journey.departure_date_time),
 				arriveAt: fromNavitiaDatetime(journey.arrival_date_time),

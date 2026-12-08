@@ -34,15 +34,21 @@ const check = (
 	elevatorId: string,
 	risky: boolean,
 	extra: Partial<ElevatorCheck> = {},
-) =>
-	({
-		elevatorId,
-		at: "2026-12-05T08:12:00.000Z",
-		risky,
+) => {
+	const times = {
 		reportedAt: "2026-12-05T08:40:00.000Z",
 		madeAt: "2026-12-05T06:00:00.000Z",
 		...extra,
-	}) as ElevatorCheck;
+	};
+	return {
+		elevatorId,
+		at: "2026-12-05T08:12:00.000Z",
+		risky,
+		elevator: times.reportedAt ? { state: "working" } : null,
+		label: times.madeAt ? "likely_available" : null,
+		...times,
+	} as ElevatorCheck;
+};
 
 const planned = {
 	route: route("p", ["e1", "e2"]),

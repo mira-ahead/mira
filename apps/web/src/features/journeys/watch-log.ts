@@ -26,6 +26,7 @@ export function watchLog(
 	journey: Pick<SavedJourney, "savedAt" | "departAt" | "from">,
 	reports: Report[],
 	now: Date,
+	elevatorFree = false,
 ): WatchLogEntry[] {
 	const log: WatchLogEntry[] = [
 		{
@@ -34,7 +35,9 @@ export function watchLog(
 			title: "Planned",
 			detail: reports.length
 				? `Mira started watching ${plural(reports.length)}`
-				: "Step-free, no elevator on the way",
+				: elevatorFree
+					? "Step-free, no elevator on the way"
+					: "Step-free, but Mira can't verify the elevators on this route",
 		},
 	];
 

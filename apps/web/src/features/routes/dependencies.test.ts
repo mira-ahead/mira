@@ -1,6 +1,10 @@
 import { expect, test } from "vitest";
 
-import { elevatorDependencies, fewestElevators } from "./dependencies";
+import {
+	elevatorDependencies,
+	fewestElevators,
+	isElevatorFree,
+} from "./dependencies";
 
 const ride = { type: "ride" as const, from: "A", to: "B", at: "", line: "14" };
 const lift = (elevatorId: string) => ({
@@ -52,4 +56,21 @@ test("gives no advantage over an unverified route or on a tie", () => {
 	expect(
 		fewestElevators([verified("a", ["e1"]), verified("b", ["e2"])]).size,
 	).toBe(0);
+});
+
+test("confirms an elevator-free route only from the explicit flag", () => {
+	expect(
+		elevatorDependencies({ ...guessed("d", []), elevatorFree: true }),
+	).toEqual({ verified: true, elevatorIds: [] });
+	expect(
+		elevatorDependencies({ ...guessed("e", ["e1"]), elevatorFree: true }),
+	).toEqual({ verified: false });
+});
+
+test("knows a route is elevator-free only when confirmed empty", () => {
+	expect(isElevatorFree({ ...guessed("f", []), elevatorFree: true })).toBe(
+		true,
+	);
+	expect(isElevatorFree(guessed("g", []))).toBe(false);
+	expect(isElevatorFree(verified("h", ["e1"]))).toBe(false);
 });

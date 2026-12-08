@@ -23,6 +23,10 @@ import {
 	formatTime,
 } from "@/features/forecast/format";
 import { ExperimentalBadge } from "@/features/journey-risk/journey-risk-screen";
+import {
+	elevatorDependencies,
+	isElevatorFree,
+} from "@/features/routes/dependencies";
 import type { api } from "@/lib/api-client";
 
 import { routeLines, routeName } from "./alert-rule";
@@ -100,6 +104,7 @@ export function JourneyItinerary({ journey }: { journey: Itinerary }) {
 export function JourneySummary({ journey }: { journey: Itinerary }) {
 	const route = journey.route as Route;
 	const { elevatorIds } = useRouteElevators(route);
+	const dependencies = elevatorDependencies(route);
 	const duration = minutesBetween(journey.departAt, journey.arriveAt);
 	const rideLines = routeLines(route);
 
@@ -130,9 +135,11 @@ export function JourneySummary({ journey }: { journey: Itinerary }) {
 					Step-free
 				</span>
 				<span>
-					{elevatorIds.length
-						? `${elevatorIds.length} elevator${elevatorIds.length > 1 ? "s" : ""}`
-						: "no elevator"}
+					{!dependencies.verified
+						? "elevators not verified"
+						: elevatorIds.length
+							? `${elevatorIds.length} elevator${elevatorIds.length > 1 ? "s" : ""}`
+							: "no elevator"}
 				</span>
 			</div>
 		</section>
@@ -276,11 +283,21 @@ function OtherRoutes({ journey }: { journey: SavedJourney }) {
 				Mira couldn't check your elevators, so it can't look for other routes.
 			</p>
 		);
+	} else if (data?.verification === "unverified") {
+		summary = "Can't tell yet";
+		body = (
+			<p className="text-caption text-muted-foreground">
+				Mira can't verify the elevators on this route, so it can't tell whether
+				another route would be better.
+			</p>
+		);
 	} else {
 		summary = "Not needed right now";
 		body = (
 			<p className="text-caption text-muted-foreground">
-				Your elevators look fine, so Mira is not looking for another route.
+				{data?.verification === "elevator-free"
+					? "This route needs no elevator, so Mira is not looking for another route."
+					: "Your elevators look fine, so Mira is not looking for another route."}
 			</p>
 		);
 	}
@@ -556,7 +573,12 @@ function WatchLog({
 	journey: SavedJourney;
 	elevators: Elevator[];
 }) {
-	const log = watchLog(journey, elevators, new Date());
+	const log = watchLog(
+		journey,
+		elevators,
+		new Date(),
+		isElevatorFree(journey.route as Route),
+	);
 	const checks = log.filter((entry) => entry.kind === "check").length;
 	return (
 		<Disclosure

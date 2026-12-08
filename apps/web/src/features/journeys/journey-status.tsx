@@ -1,7 +1,8 @@
-import { CheckCircleIcon } from "@phosphor-icons/react";
+import { CheckCircleIcon, QuestionIcon } from "@phosphor-icons/react";
 import { useReducer } from "react";
 
 import { JourneyAlert } from "./journey-alert";
+import { statusMessage } from "./status-message";
 import type { SavedJourney } from "./store";
 import { pendingAlert, useJourneyWatch } from "./watch";
 
@@ -33,16 +34,20 @@ export function WatchHeadline({ journey }: { journey: SavedJourney }) {
 					className="flex gap-2 px-1 text-[15px] font-semibold"
 					aria-live="polite"
 				>
-					<CheckCircleIcon
-						aria-hidden
-						weight="fill"
-						className="text-success mt-0.5 size-5 shrink-0"
-					/>
-					<span>
-						{data.watch
-							? "At-risk elevators on your route, kept as you decided. No change needed unless one gets worse."
-							: "No change needed: your elevators look fine for when you reach them."}
-					</span>
+					{data.watch || data.verification !== "unverified" ? (
+						<CheckCircleIcon
+							aria-hidden
+							weight="fill"
+							className="text-success mt-0.5 size-5 shrink-0"
+						/>
+					) : (
+						<QuestionIcon
+							aria-hidden
+							weight="fill"
+							className="text-muted-foreground mt-0.5 size-5 shrink-0"
+						/>
+					)}
+					<span>{statusMessage(data)}</span>
 				</p>
 			) : null}
 		</section>

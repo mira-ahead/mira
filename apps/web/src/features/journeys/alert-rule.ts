@@ -34,9 +34,12 @@ export type Freshness = {
 	forecastMadeAt: string | null;
 };
 
+export type Verification = "verified" | "unverified" | "elevator-free";
+
 export type WatchResult = {
 	checkedAt: string;
 	freshness: Freshness;
+	verification: Verification;
 	watch: Watch | null;
 };
 
@@ -61,7 +64,8 @@ export function elevatorStops(route: Route) {
 	// A step names only the first elevator of a passage: the next ones share its time.
 	// ponytail: elevators matched by station carry no step at all, so they are checked at departure.
 	let at = route.departAt;
-	return route.elevators.map((id) => {
+	const ids = [...new Set([...route.elevators, ...reachedAt.keys()])];
+	return ids.map((id) => {
 		at = reachedAt.get(id) ?? at;
 		return { id, at };
 	});
@@ -87,8 +91,12 @@ export const routeName = (route: Route) =>
 const riskCount = (checks: ElevatorCheck[]) =>
 	checks.filter((check) => check.risky).length;
 
+/** A forecast label, or a report that names a state: a stale "no recent data" proves nothing. */
 export const hasEvidence = (check: ElevatorCheck) =>
-	check.reportedAt !== null || check.madeAt !== null;
+	check.label !== null ||
+	(check.elevator !== null &&
+		check.elevator.state !== "no_recent_data" &&
+		check.reportedAt !== null);
 
 export function hasVerifiedDependencies(route: Route, checks: ElevatorCheck[]) {
 	const dependencies = elevatorDependencies(route);
@@ -98,6 +106,16 @@ export function hasVerifiedDependencies(route: Route, checks: ElevatorCheck[]) {
 			checks.some((check) => check.elevatorId === id && hasEvidence(check)),
 		)
 	);
+}
+
+export function verificationOf(
+	route: Route,
+	checks: ElevatorCheck[],
+): Verification {
+	const dependencies = elevatorDependencies(route);
+	if (!dependencies.verified) return "unverified";
+	if (dependencies.elevatorIds.length === 0) return "elevator-free";
+	return hasVerifiedDependencies(route, checks) ? "verified" : "unverified";
 }
 
 export function pickBetter(
