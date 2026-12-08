@@ -1,10 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { getElevatorStatus, SYSTEM_PROMPT } from "./agent";
-
-vi.mock("./station-lines.json", () => ({
-	default: { lines: {}, stations: {} },
-}));
+import { SYSTEM_PROMPT } from "./prompt";
+import { getElevatorStatus } from "./tools/get-elevator-status";
 
 const now = new Date("2026-12-05T12:00:00Z");
 const hoursAgo = (hours: number) =>

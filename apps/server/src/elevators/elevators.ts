@@ -1,4 +1,4 @@
-import { clickhouse } from "./clickhouse";
+import { clickhouse } from "../lib/clickhouse";
 import stationLinesJson from "./station-lines.json";
 
 const STALE_AFTER_MS = 24 * 60 * 60 * 1000;

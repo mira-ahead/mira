@@ -1,27 +1,4 @@
-import { createClient } from "@clickhouse/client-web";
-
-import { ENV } from "./env.server";
-
-export const clickhouse = createClient({
-	url: ENV.CLICKHOUSE_URL,
-	username: ENV.CLICKHOUSE_USER,
-	password: ENV.CLICKHOUSE_PASSWORD,
-	request_timeout: 5000,
-});
-
-export const isClickHouseReachable = async () => {
-	try {
-		const result = await clickhouse.query({
-			query: "SELECT 1",
-			format: "JSONEachRow",
-		});
-		await result.json();
-		return true;
-	} catch (error) {
-		console.error("ClickHouse health check failed", error);
-		return false;
-	}
-};
+import { clickhouse } from "../lib/clickhouse";
 
 // The cron runs at 9:35, 14:35 and 20:35 Paris time: the longest gap is 13 hours.
 const INGEST_STALE_AFTER_MS = 18 * 60 * 60 * 1000;

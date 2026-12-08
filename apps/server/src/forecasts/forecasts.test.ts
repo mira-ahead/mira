@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-
+import { app } from "../index";
 import { isWithinNext24Hours, startOfHour, toLabel } from "./forecasts";
-import { app } from "./index";
 
 describe("toLabel", () => {
 	it("is likely_available from 0.8", () => {
