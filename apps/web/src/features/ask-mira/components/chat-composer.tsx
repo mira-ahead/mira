@@ -1,17 +1,24 @@
 import { cn } from "@mira/ui/lib/utils";
 import { ArrowUpIcon, StopIcon } from "@phosphor-icons/react";
-import { type FormEvent, type KeyboardEvent, useState } from "react";
+import {
+	type FormEvent,
+	type KeyboardEvent,
+	type ReactNode,
+	useState,
+} from "react";
 
 export function ChatComposer({
 	isBusy,
 	placeholder,
 	onSend,
 	onStop,
+	attachment,
 }: {
 	isBusy: boolean;
 	placeholder: string;
 	onSend: (text: string) => void;
 	onStop: () => void;
+	attachment?: ReactNode;
 }) {
 	const [input, setInput] = useState("");
 	const text = input.trim();
@@ -32,6 +39,7 @@ export function ChatComposer({
 
 	return (
 		<form onSubmit={handleSubmit} className="w-full">
+			{attachment}
 			<div className="border-border focus-within:border-primary flex h-[58px] items-center gap-2 rounded-full border bg-white pr-1.5 pl-5 shadow-[0_1px_2px_rgb(90_60_30/0.05)] transition-[border-color,box-shadow] focus-within:shadow-[0_0_0_3px_rgb(255_102_0/0.15)]">
 				<label htmlFor="ask-mira-input" className="sr-only">
 					Message Mira

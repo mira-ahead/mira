@@ -37,6 +37,7 @@ import {
 	weakChecks,
 } from "./comparison";
 import { deleteJourney, type SavedJourney, saveJourney } from "./store";
+import { recordSwitch } from "./switched-routes";
 import { keepPlan, LABEL_WORDS, riskWord, useJourneyWatch } from "./watch";
 import { formatWhen, MonitoringLimits, WatchFailure } from "./watch-status";
 
@@ -442,6 +443,7 @@ function Recommendation({
 			arriveAt: route.arriveAt,
 			route,
 		});
+		recordSwitch(saved.id, routeName(planned));
 		setSwitched({ route, id: saved.id });
 	};
 

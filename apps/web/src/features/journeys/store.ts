@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from "react";
 
+import { forgetSwitch } from "./switched-routes";
+
 // Saved journeys stay on the device (GDPR): localStorage only, never the server.
 const KEY = "mira.journeys";
 
@@ -63,6 +65,7 @@ export function saveJourney(
 
 export function deleteJourney(id: string): void {
 	write(listJourneys().filter((journey) => journey.id !== id));
+	forgetSwitch(id);
 }
 
 export function clearJourneys(): void {

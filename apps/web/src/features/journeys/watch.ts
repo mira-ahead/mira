@@ -138,6 +138,13 @@ export function keepPlan(journeyId: string, checks: ElevatorCheck[]) {
 	} catch {}
 }
 
+/** Whether the user chose to keep the plan after Mira flagged a risk on it. */
+export function hasKeptPlan(journeyId: string) {
+	return Object.keys(readDismissed()).some((key) =>
+		key.startsWith(`${journeyId}:`),
+	);
+}
+
 export const LABEL_WORDS = {
 	likely_available: "likely available",
 	uncertain: "uncertain",
