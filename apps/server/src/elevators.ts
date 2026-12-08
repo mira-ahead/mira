@@ -115,6 +115,26 @@ export const listElevators = async (now: Date): Promise<Elevator[]> => {
 	return rows.map((row) => toElevator(row, now));
 };
 
+const normalizeName = (name: string): string =>
+	name
+		.normalize("NFD")
+		.replace(/\p{Diacritic}/gu, "")
+		.toLowerCase()
+		.replace(/[^a-z0-9]+/g, " ")
+		.trim();
+
+export const findElevatorsByStation = async (
+	name: string,
+	now: Date,
+): Promise<Elevator[]> => {
+	const wanted = normalizeName(name);
+	if (!wanted) return [];
+	const elevators = await listElevators(now);
+	return elevators.filter((elevator) =>
+		normalizeName(elevator.stationName).includes(wanted),
+	);
+};
+
 export const findElevator = async (
 	id: string,
 	now: Date,

@@ -13,6 +13,7 @@
 			"!**/.next",
 			"!**/dist",
 			"!**/.turbo",
+			"!**/.claude",
 			"!**/.nx",
 			"!**/dev-dist",
 			"!**/.zed",
