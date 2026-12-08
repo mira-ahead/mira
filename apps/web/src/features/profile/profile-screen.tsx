@@ -175,9 +175,10 @@ export function ProfileScreen() {
 							<p className="text-body">
 								To plan a journey, Mira sends the stations and the time to its
 								server, which looks up routes and forecasts. Questions you ask
-								in Ask Mira are sent to Mistral's model to get an answer, and
-								Mira traces those requests with Langfuse to monitor errors and
-								speed.
+								in Ask Mira are sent to Mistral's model to get an answer. If you
+								attach a journey, its stations, times, route and elevators are
+								sent too. Mira traces those requests with Langfuse to monitor
+								errors and speed.
 							</p>
 							<div>
 								<p

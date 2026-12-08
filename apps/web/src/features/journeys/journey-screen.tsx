@@ -200,6 +200,13 @@ function JourneyDetails({ journey }: { journey: SavedJourney }) {
 			<JourneyTimeline journey={journey} />
 
 			<div className="mt-9 px-5">
+				<Link
+					to="/ask"
+					search={{ journey: journey.id }}
+					className={cn(buttonVariants({ variant: "outline" }), "mb-5 w-full")}
+				>
+					Ask Mira about this journey
+				</Link>
 				<OtherRoutes journey={journey} />
 				<WatchLog journey={journey} elevators={elevators} />
 				<JourneyRiskEntry journeyId={journey.id} />

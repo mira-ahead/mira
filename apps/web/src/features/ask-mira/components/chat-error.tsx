@@ -8,6 +8,9 @@ function describeError(error: Error, apiStatus: ApiStatus) {
 	if (isNetworkError || apiStatus === "offline") {
 		return "Mira can't be reached right now. Check your connection, then try again.";
 	}
+	if (error.message.includes("invalid_journey_context")) {
+		return "Mira couldn't read this journey's details. Try again, or remove the journey to ask without it.";
+	}
 	return "Mira couldn't finish this answer. Try again in a moment.";
 }
 
