@@ -621,9 +621,11 @@ function Loaded({ journey }: { journey: SavedJourney }) {
 			<Plain journey={journey}>
 				<div className="space-y-3 px-5">
 					<p>
-						{data
-							? "No change needed: your journey looks good. I'll tell you if that changes while this screen is open."
-							: "This journey is over: there is nothing left to watch."}
+						{!data
+							? "This journey is over: there is nothing left to watch."
+							: data.verification === "unverified"
+								? "I can't verify the elevators on this route yet, so I can't say it's clear. Check before you leave. I'll tell you if that changes while this screen is open."
+								: "No change needed: your journey looks good. I'll tell you if that changes while this screen is open."}
 					</p>
 					{data && (
 						<MonitoringLimits className="text-caption text-muted-foreground" />

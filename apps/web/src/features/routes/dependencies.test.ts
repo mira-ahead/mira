@@ -53,3 +53,12 @@ test("gives no advantage over an unverified route or on a tie", () => {
 		fewestElevators([verified("a", ["e1"]), verified("b", ["e2"])]).size,
 	).toBe(0);
 });
+
+test("confirms an elevator-free route only from the explicit flag", () => {
+	expect(
+		elevatorDependencies({ ...guessed("d", []), elevatorFree: true }),
+	).toEqual({ verified: true, elevatorIds: [] });
+	expect(
+		elevatorDependencies({ ...guessed("e", ["e1"]), elevatorFree: true }),
+	).toEqual({ verified: false });
+});

@@ -126,7 +126,9 @@ export function WatchFreshness({ journey }: { journey: SavedJourney }) {
 					</>
 				) : (
 					<p className="text-muted-foreground">
-						No elevator on this route, so there is no report to wait for.
+						{data.verification === "elevator-free"
+							? "No elevator on this route, so there is no report to wait for."
+							: "Mira has no elevator report or forecast for this route yet."}
 					</p>
 				)}
 			</dl>

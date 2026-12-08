@@ -131,3 +131,24 @@ test.each([
 		status: "unavailable",
 	});
 });
+
+test("treats a route with an unreadable step as unavailable without throwing", () => {
+	for (const steps of [[null], [undefined], ["ride"], [{}], [{ type: 1 }]]) {
+		expect(
+			buildJourneyAttachment(journey({ route: { steps, elevators: [] } }), {
+				kept: false,
+			}),
+		).toEqual({ status: "unavailable" });
+	}
+});
+
+test("treats a step with a non-text field as unavailable", () => {
+	expect(
+		buildJourneyAttachment(
+			journey({
+				route: { steps: [{ type: "ride", line: {} }], elevators: [] },
+			}),
+			{ kept: false },
+		),
+	).toEqual({ status: "unavailable" });
+});

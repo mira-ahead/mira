@@ -276,11 +276,21 @@ function OtherRoutes({ journey }: { journey: SavedJourney }) {
 				Mira couldn't check your elevators, so it can't look for other routes.
 			</p>
 		);
+	} else if (data?.verification === "unverified") {
+		summary = "Can't tell yet";
+		body = (
+			<p className="text-caption text-muted-foreground">
+				Mira can't verify the elevators on this route, so it can't tell whether
+				another route would be better.
+			</p>
+		);
 	} else {
 		summary = "Not needed right now";
 		body = (
 			<p className="text-caption text-muted-foreground">
-				Your elevators look fine, so Mira is not looking for another route.
+				{data?.verification === "elevator-free"
+					? "This route needs no elevator, so Mira is not looking for another route."
+					: "Your elevators look fine, so Mira is not looking for another route."}
 			</p>
 		);
 	}

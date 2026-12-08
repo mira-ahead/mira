@@ -9,11 +9,15 @@ export type ElevatorDependencies =
  *
  * Only the elevators of passages found in the itinerary come with an elevator step.
  * Without one, `route.elevators` is a guess by station (or empty because nothing was
- * found), so it neither counts elevators nor says the route needs none.
+ * found), so it neither counts elevators nor says the route needs none. Only an explicit
+ * `elevatorFree` flag confirms that a route needs none.
  */
 export function elevatorDependencies(
-	route: Pick<Route, "steps" | "elevators">,
+	route: Pick<Route, "steps" | "elevators" | "elevatorFree">,
 ): ElevatorDependencies {
+	if (route.elevatorFree === true && route.elevators.length === 0) {
+		return { verified: true, elevatorIds: [] };
+	}
 	const stepIds = route.steps.flatMap((step) =>
 		step.type === "elevator" && step.elevatorId ? [step.elevatorId] : [],
 	);

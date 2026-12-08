@@ -19,6 +19,7 @@ import {
 	type Route,
 	type Severity,
 	severity,
+	verificationOf,
 	type WatchResult,
 } from "./alert-rule";
 import { DISMISSED_KEY } from "./dismissed-alerts";
@@ -75,7 +76,8 @@ export async function watchJourney(
 	const risk = checks
 		.filter((check) => check.risky)
 		.sort((a, b) => Date.parse(a.at) - Date.parse(b.at))[0];
-	if (!risk) return { checkedAt, freshness, watch: null };
+	const verification = verificationOf(planned, checks);
+	if (!risk) return { checkedAt, freshness, verification, watch: null };
 	const alternatives = await Promise.all(
 		(await findAlternatives(journey)).map(async (route) => ({
 			route,
@@ -85,6 +87,7 @@ export async function watchJourney(
 	return {
 		checkedAt,
 		freshness,
+		verification,
 		watch: {
 			planned,
 			checks,

@@ -53,6 +53,16 @@ const isIsoWithOffset = (value: unknown): value is string =>
 	) &&
 	!Number.isNaN(Date.parse(value));
 
+const isStepShape = (step: unknown) =>
+	typeof step === "object" &&
+	step !== null &&
+	"type" in step &&
+	typeof step.type === "string" &&
+	["line", "elevatorId", "at"].every((key) => {
+		const value = (step as Record<string, unknown>)[key];
+		return value === undefined || typeof value === "string";
+	});
+
 const isRouteShape = (
 	route: unknown,
 ): route is Parameters<typeof routeName>[0] =>
@@ -60,6 +70,7 @@ const isRouteShape = (
 	route !== null &&
 	"steps" in route &&
 	Array.isArray(route.steps) &&
+	route.steps.every(isStepShape) &&
 	"elevators" in route &&
 	Array.isArray(route.elevators) &&
 	route.elevators.every((id) => typeof id === "string");

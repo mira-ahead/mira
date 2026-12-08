@@ -10,6 +10,7 @@ import {
 	pickBetter,
 	type Route,
 	severity,
+	verificationOf,
 } from "./alert-rule";
 
 const route = (
@@ -177,5 +178,54 @@ describe("freshness", () => {
 			forecastMadeAt: "2026-12-04T23:00:00.000Z",
 		});
 		expect(freshnessOf([])).toEqual({ reportedAt: null, forecastMadeAt: null });
+	});
+});
+
+describe("watch verification", () => {
+	const at = "2026-12-05T08:11:00.000Z";
+	const withSteps = (steps: unknown[], elevators: string[], extra = {}) =>
+		({ ...route("r", "14", at, elevators), steps, ...extra }) as Route;
+	const ride = { type: "ride", from: "a", to: "b", at, line: "14" };
+
+	it("is verified when every dependency has usable evidence", () => {
+		expect(
+			verificationOf(route("r", "14", at, ["e1"]), [
+				verifiedCheck("e1", false),
+			]),
+		).toBe("verified");
+	});
+
+	it("stays unverified when a dependency lacks evidence", () => {
+		expect(
+			verificationOf(route("r", "14", at, ["e1", "e2"]), [
+				verifiedCheck("e1", false),
+				check(false, "e2"),
+			]),
+		).toBe("unverified");
+		expect(verificationOf(route("r", "14", at, ["e1"]), [])).toBe("unverified");
+	});
+
+	it("stays unverified when dependencies are unknown", () => {
+		expect(
+			verificationOf(withSteps([ride], ["e1"]), [verifiedCheck("e1", false)]),
+		).toBe("unverified");
+	});
+
+	it("keeps an empty list unverified", () => {
+		expect(verificationOf(withSteps([ride], []), [])).toBe("unverified");
+	});
+
+	it("confirms an elevator-free route only when the route says so", () => {
+		expect(
+			verificationOf(withSteps([ride], [], { elevatorFree: true }), []),
+		).toBe("elevator-free");
+	});
+
+	it("still surfaces a known outage next to an inconclusive check", () => {
+		const checks = [verifiedCheck("e1", true), check(false, "e2")];
+		expect(pendingRisk(checks, () => undefined)?.risk.elevatorId).toBe("e1");
+		expect(verificationOf(route("r", "14", at, ["e1", "e2"]), checks)).toBe(
+			"unverified",
+		);
 	});
 });
