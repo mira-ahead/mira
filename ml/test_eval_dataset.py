@@ -155,6 +155,30 @@ class Counting(unittest.TestCase):
         self.assertEqual(window(readings), window(list(readings)))
 
 
+class SameSecondConflict(unittest.TestCase):
+    def test_contradicting_readings_at_one_second_are_not_in_the_context(self):
+        result = context_window([(CUTOFF - 3 * HOUR, 0), (CUTOFF - HOUR, 0), (CUTOFF - HOUR, 1)])
+        self.assertEqual(result["context"], [0, 0, 0])
+
+    def test_input_order_does_not_matter(self):
+        a = context_window([(CUTOFF - 3 * HOUR, 0), (CUTOFF - HOUR, 0), (CUTOFF - HOUR, 1)])
+        b = context_window([(CUTOFF - 3 * HOUR, 0), (CUTOFF - HOUR, 1), (CUTOFF - HOUR, 0)])
+        self.assertEqual(a["context"], b["context"])
+
+    def test_three_readings_with_a_conflict_stay_dropped(self):
+        result = context_window([(CUTOFF - 3 * HOUR, 0), (CUTOFF - HOUR, 0), (CUTOFF - HOUR, 1), (CUTOFF - HOUR, 1)])
+        self.assertEqual(result["context"], [0, 0, 0])
+
+    def test_conflict_in_the_target_hour_is_ambiguous(self):
+        result = window([(CUTOFF - HOUR, 1), (CUTOFF + 60, 0), (CUTOFF + 60, 1), (CUTOFF + 2 * HOUR, 1)])
+        self.assertEqual(result["target"][0], None)
+        self.assertEqual(result["target_status"][0], AMBIGUOUS)
+
+    def test_identical_duplicates_are_not_a_conflict(self):
+        result = window([(CUTOFF - HOUR, 1), (CUTOFF + 60, 1), (CUTOFF + 60, 1)])
+        self.assertEqual(result["target"][0], 1)
+
+
 class Build(unittest.TestCase):
     ROWS = [("E", CUTOFF - 3 * HOUR, 1), ("E", CUTOFF + HOUR, 0), ("F", CUTOFF - HOUR, 1), ("F", CUTOFF + 2 * HOUR, None)]
 

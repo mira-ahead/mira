@@ -27,7 +27,7 @@ One candidate window per elevator seen in the source and per cutoff day. Cutoff:
 **Context** (inputs), as in `ml/forecast_job.py`:
 
 - Known readings with `cutoff - 14 days <= read_at < cutoff`. A reading at the cutoff instant is excluded.
-- Hourly series from the hour of the first known reading to the hour before the cutoff. The last reading of an hour wins, hours without a reading repeat the previous state. Unknown readings are dropped.
+- Hourly series from the hour of the first known reading to the hour before the cutoff. The last reading of an hour wins, hours without a reading repeat the previous state. Unknown readings are dropped. Two readings of one elevator at the same second that disagree are a conflict: neither enters the context, and their target hour is `ambiguous`.
 - `context_observed_hours` counts the hours that hold a real reading; the rest of the series is reconstructed.
 - Production skips an elevator whose last known reading is more than 24 hours old; so does this dataset (`stale_context`).
 
@@ -57,15 +57,15 @@ Only `observed` hours are ground truth. The others must be left out of scoring.
 | Source rows read (2016-12-18 → 2018-01-01) | 259,584 |
 | Elevators in the source | 277 (of 564 Dispotrains ids seen in 2017) |
 | Candidate windows | 101,105 |
-| Kept windows | 76,342 (277 elevators) |
-| Excluded: `no_context_reading` | 15,465 |
-| Excluded: `stale_context` | 6,461 |
-| Excluded: `no_observed_target` | 2,837 |
-| Target hours in kept windows (excludes windows dropped as `no_observed_target`) | 1,832,208 |
-| Eligible (observed) | 228,653 (12.5 %) |
-| Missing: `no_reading` | 1,601,478 |
+| Kept windows | 76,333 (277 elevators) |
+| Excluded: `no_context_reading` | 15,514 |
+| Excluded: `stale_context` | 6,489 |
+| Excluded: `no_observed_target` | 2,769 |
+| Target hours in kept windows (excludes windows dropped as `no_observed_target`) | 1,831,992 |
+| Eligible (observed) | 228,624 (12.5 %) |
+| Missing: `no_reading` | 1,601,297 |
 | Missing: `unknown` | 1,778 |
-| Missing: `ambiguous` | 299 |
+| Missing: `ambiguous` | 293 |
 
 About 3 observed hours per window; every month has at least 2.8. November has 2,903 windows against about 6,500 elsewhere: Dispotrains has no data from 2017-11-07 to 2017-11-23 (`donnees.md`).
 

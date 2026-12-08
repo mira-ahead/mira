@@ -31,8 +31,18 @@ class Series:
     values: list[int | None] = field(default_factory=list)
     known_timestamps: list[int] = field(default_factory=list)
     known_values: list[int] = field(default_factory=list)
+    conflicts: list[int] = field(default_factory=list)
 
     def add(self, timestamp: int, value: int | None) -> None:
+        if self.conflicts and self.conflicts[-1] == timestamp:
+            return
+        if value is not None and self.known_timestamps and self.known_timestamps[-1] == timestamp:
+            if self.known_values[-1] != value:
+                self.conflicts.append(timestamp)
+                self.known_timestamps.pop()
+                self.known_values.pop()
+                self.values[-1] = None
+            return
         self.timestamps.append(timestamp)
         self.values.append(value)
         if value is not None:
@@ -109,6 +119,8 @@ def build_target(series: Series, cutoff: int) -> tuple[list[int | None], list[st
         low = bisect.bisect_left(series.timestamps, start)
         high = bisect.bisect_left(series.timestamps, start + HOUR)
         value, reason = classify_hour(series.values[low:high])
+        if bisect.bisect_left(series.conflicts, start) != bisect.bisect_left(series.conflicts, start + HOUR):
+            value, reason = None, AMBIGUOUS
         target.append(value)
         status.append(reason)
     return target, status
