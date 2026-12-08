@@ -5,12 +5,12 @@ Replays one 24-hour forecast per window of the MIRA-40 dataset with the producti
 ## Run
 
 ```bash
-uv run --project ml python ml/run_backtest.py [--start 2017-01-01] [--end 2017-12-31] [--model mistralai/Timestral-5M] [--out DIR]
+uv run --project ml python ml/evaluation/run_backtest.py [--start 2017-01-01] [--end 2017-12-31] [--model mistralai/Timestral-5M] [--out DIR]
 ```
 
 `--start` and `--end` are cutoff dates, inclusive. The model defaults to the production one (`forecast.DEFAULT_MODEL`, Timestral-5M). Credentials as for `build_eval_dataset.py`. Output: `ml/out/backtest-<model>-<start>_<end>/` (git-ignored): `predictions.jsonl.gz`, `failures.jsonl`, `manifest.json`. Tests: `cd ml && python3 -m unittest`.
 
-Code: `ml/backtest.py` (replay, no I/O), `ml/run_backtest.py` (CLI), `ml/test_backtest.py`.
+Code: `ml/evaluation/backtest.py` (replay, no I/O), `ml/evaluation/run_backtest.py` (CLI), `ml/evaluation/test_backtest.py`.
 
 ## How it works
 

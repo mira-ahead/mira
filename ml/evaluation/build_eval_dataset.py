@@ -7,7 +7,10 @@ import sys
 from datetime import date
 from urllib.parse import urlparse
 
-from eval_dataset import (
+# Run as a script, the package root (ml/) is not on sys.path yet.
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from evaluation.eval_dataset import (
     Summary,
     build_window,
     cutoff_timestamp,
@@ -18,7 +21,7 @@ from eval_dataset import (
     serialize,
 )
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT_START = date(2017, 1, 1)
 DEFAULT_END = date(2017, 12, 31)
 

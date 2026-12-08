@@ -5,11 +5,14 @@ import json
 import os
 import sys
 
-from eval_dataset import serialize
-from metrics import evaluate
-from report import REPORT_PATH, check, render, write_report
+# Run as a script, the package root (ml/) is not on sys.path yet.
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
+from evaluation.eval_dataset import serialize
+from evaluation.metrics import evaluate
+from evaluation.report import REPORT_PATH, check, render, write_report
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO = os.path.dirname(ROOT)
 
 
@@ -44,7 +47,7 @@ def verified(rows, manifest: dict):
 
 def store_directory(directory: str, client=None, top_errors: int = 20) -> str | None:
     """Compute the metrics of a finished replay and store the run. Returns the run id, None if already stored."""
-    from store import store_run
+    from evaluation.store import store_run
 
     manifest = read_run(directory)
     metrics = evaluate(verified(read_predictions(directory), manifest), top_errors=top_errors)
@@ -52,7 +55,7 @@ def store_directory(directory: str, client=None, top_errors: int = 20) -> str | 
     if problems:
         raise ValueError("the rows do not match the manifest: " + "; ".join(problems))
     if client is None:
-        from build_eval_dataset import connect
+        from evaluation.build_eval_dataset import connect
 
         client = connect()
     return store_run(client, manifest, metrics, read_predictions(directory), read_failures(directory))
@@ -76,8 +79,8 @@ def main(argv=None):
     args = parse_args(argv)
     client = None
     if args.from_clickhouse:
-        from build_eval_dataset import connect
-        from store import load_manifest, read_predictions as read_stored
+        from evaluation.build_eval_dataset import connect
+        from evaluation.store import load_manifest, read_predictions as read_stored
 
         client = connect()
         manifest = load_manifest(client, args.from_clickhouse)

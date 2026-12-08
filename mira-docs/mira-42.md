@@ -5,14 +5,14 @@ Scores the MIRA-41 replay, stores it in ClickHouse and writes the report. No tra
 ## Run
 
 ```bash
-uv run --project ml python ml/report_backtest.py --run ml/out/backtest-<model>-<start>_<end> [--report mira-docs/backtest-report.md] [--store]
-uv run --project ml python ml/run_backtest.py ... --store      # replay, then store
-uv run --project ml python ml/report_backtest.py --from-clickhouse <run_id>
+uv run --project ml python ml/evaluation/report_backtest.py --run ml/out/backtest-<model>-<start>_<end> [--report mira-docs/backtest-report.md] [--store]
+uv run --project ml python ml/evaluation/run_backtest.py ... --store      # replay, then store
+uv run --project ml python ml/evaluation/report_backtest.py --from-clickhouse <run_id>
 ```
 
 `--run` reads the saved `predictions.jsonl.gz` of MIRA-41: no model, no ClickHouse. `--store` needs the credentials of `build_eval_dataset.py`. `--from-clickhouse` recomputes the report from the stored rows. The report is deterministic (no date in it): the same predictions give the same text. Tests: `cd ml && python3 -m unittest`.
 
-Code: `ml/metrics.py` (metrics, no I/O), `ml/report.py` (Markdown), `ml/store.py` (ClickHouse), `ml/report_backtest.py` (CLI). Report: [backtest-report.md](backtest-report.md).
+Code: `ml/evaluation/metrics.py` (metrics, no I/O), `ml/evaluation/report.py` (Markdown), `ml/evaluation/store.py` (ClickHouse), `ml/evaluation/report_backtest.py` (CLI). Report: [backtest-report.md](backtest-report.md).
 
 ## Metrics
 

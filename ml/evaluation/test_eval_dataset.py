@@ -3,9 +3,9 @@ import tempfile
 import unittest
 from datetime import date
 
-import build_eval_dataset
+from evaluation import build_eval_dataset
 
-from eval_dataset import (
+from evaluation.eval_dataset import (
     AMBIGUOUS,
     HOUR,
     NO_CONTEXT_READING,
