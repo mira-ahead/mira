@@ -5,12 +5,12 @@ Windows that the backtest (MIRA-41) replays: for each elevator and day, the read
 ## Build
 
 ```bash
-uv run --project ml python ml/build_eval_dataset.py [--start 2017-01-01] [--end 2017-12-31] [--out DIR]
+uv run --project ml python ml/evaluation/build_eval_dataset.py [--start 2017-01-01] [--end 2017-12-31] [--out DIR]
 ```
 
 `--start` and `--end` are cutoff dates, both inclusive, defaulting to 2017. Credentials come from `ml/.env` (`CLICKHOUSE_HOST`, `CLICKHOUSE_PORT`, `CLICKHOUSE_USER`, `CLICKHOUSE_PASSWORD`) or, failing that, `CLICKHOUSE_URL`, `CLICKHOUSE_USER` and `CLICKHOUSE_PASSWORD` in `apps/server/.env`. The default output is `ml/out/eval-<start>_<end>/`, git-ignored: `windows.jsonl.gz` and `manifest.json`. Tests: `cd ml && python3 -m unittest`.
 
-Code: `ml/eval_dataset.py` (selection rules, no I/O), `ml/build_eval_dataset.py` (ClickHouse read, output).
+Code: `ml/evaluation/eval_dataset.py` (selection rules, no I/O), `ml/evaluation/build_eval_dataset.py` (ClickHouse read, output).
 
 ## Source
 

@@ -12,12 +12,12 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import MagicMock, patch
 
-import report_backtest
-import store
-from eval_dataset import serialize
-from metrics import evaluate
-from report import check, render, verdict
-from test_metrics import FIXTURE, row
+from evaluation import report_backtest
+from evaluation import store
+from evaluation.eval_dataset import serialize
+from evaluation.metrics import evaluate
+from evaluation.report import check, render, verdict
+from evaluation.test_metrics import FIXTURE, row
 
 MANIFEST = {
     "model": "mistralai/Timestral-5M",
@@ -87,9 +87,9 @@ class Render(unittest.TestCase):
 
     def test_names_the_command_the_period_and_the_model(self):
         self.assertIn(
-            "uv run --project ml python ml/run_backtest.py --start 2017-03-01 --end 2017-03-01 --model mistralai/Timestral-5M", self.text
+            "uv run --project ml python ml/evaluation/run_backtest.py --start 2017-03-01 --end 2017-03-01 --model mistralai/Timestral-5M", self.text
         )
-        self.assertIn("ml/report_backtest.py --run ml/out/backtest-mistralai-timestral-5m-2017-03-01_2017-03-01", self.text)
+        self.assertIn("ml/evaluation/report_backtest.py --run ml/out/backtest-mistralai-timestral-5m-2017-03-01_2017-03-01", self.text)
 
     def test_separates_history_from_present_day_reliability(self):
         self.assertIn("Historical findings, not present-day reliability", self.text)
@@ -297,7 +297,7 @@ class Cli(unittest.TestCase):
             edited[0]["median"] = 0.1
             self.write_run(directory, edited)
             client = FakeClient()
-            with patch("build_eval_dataset.connect", return_value=client), redirect_stderr(io.StringIO()):
+            with patch("evaluation.build_eval_dataset.connect", return_value=client), redirect_stderr(io.StringIO()):
                 with self.assertRaises(SystemExit):
                     report_backtest.main(["--run", str(directory), "--report", str(directory / "r.md"), "--store"])
                 with self.assertRaises(ValueError):
@@ -310,7 +310,7 @@ class Cli(unittest.TestCase):
             directory = Path(tmp)
             self.write_run(directory, FIXTURE)
             client = FakeClient()
-            with patch("build_eval_dataset.connect", return_value=client), redirect_stderr(io.StringIO()):
+            with patch("evaluation.build_eval_dataset.connect", return_value=client), redirect_stderr(io.StringIO()):
                 report_backtest.main(["--run", str(directory), "--report", str(directory / "r.md"), "--store"])
             self.assertEqual(client.inserts[-1][0], "backtest_runs")
 

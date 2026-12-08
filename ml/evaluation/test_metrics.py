@@ -1,7 +1,7 @@
 import math
 import unittest
 
-from metrics import OUTAGE_THRESHOLD, Accumulator, evaluate, outage_scores
+from evaluation.metrics import OUTAGE_THRESHOLD, Accumulator, evaluate, outage_scores
 
 CUTOFF = "2017-03-01T05:00:00Z"
 

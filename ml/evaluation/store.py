@@ -13,9 +13,9 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from itertools import islice
 
-from eval_dataset import CONTEXT_HOURS
+from evaluation.eval_dataset import CONTEXT_HOURS
 
-SQL_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "apps", "server", "sql", "backtest.sql")
+SQL_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "apps", "server", "sql", "backtest.sql")
 BATCH = 100_000
 
 RUNS = "backtest_runs"

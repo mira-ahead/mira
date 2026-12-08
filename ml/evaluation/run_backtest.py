@@ -8,8 +8,11 @@ import sys
 from datetime import date
 from functools import partial
 
-from backtest import ReplayAborted, replay
-from build_eval_dataset import (
+# Run as a script, the package root (ml/) is not on sys.path yet.
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from evaluation.backtest import ReplayAborted, replay
+from evaluation.build_eval_dataset import (
     DEFAULT_END,
     DEFAULT_START,
     ROOT,
@@ -19,7 +22,7 @@ from build_eval_dataset import (
     read_rows,
     warn_if_outside_source,
 )
-from eval_dataset import group_readings, serialize
+from evaluation.eval_dataset import group_readings, serialize
 from forecast import DEFAULT_MODEL, forecast_items
 
 
@@ -98,7 +101,7 @@ def main():
         os.replace(path + ".partial", path)
     print(json.dumps(manifest, indent=2, sort_keys=True))
     if args.store:
-        from report_backtest import store_directory
+        from evaluation.report_backtest import store_directory
 
         run = store_directory(args.out)
         print(f"stored run {run}" if run else "this run is already stored, nothing inserted", file=sys.stderr)

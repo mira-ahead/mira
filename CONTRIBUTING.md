@@ -101,20 +101,20 @@ uv run --project ml python ml/try_timestral.py
 Build the historical evaluation dataset (see `mira-docs/mira-40.md`):
 
 ```bash
-uv run --project ml python ml/build_eval_dataset.py --start 2017-01-01 --end 2017-12-31
+uv run --project ml python ml/evaluation/build_eval_dataset.py --start 2017-01-01 --end 2017-12-31
 (cd ml && python3 -m unittest)
 ```
 
 Replay the historical forecasts with Timestral and a persistence baseline (see `mira-docs/mira-41.md`):
 
 ```bash
-uv run --project ml python ml/run_backtest.py --start 2017-01-01 --end 2017-12-31 --model mistralai/Timestral-5M
+uv run --project ml python ml/evaluation/run_backtest.py --start 2017-01-01 --end 2017-12-31 --model mistralai/Timestral-5M
 ```
 
 Score the replay, write the report and store the run in ClickHouse (see `mira-docs/mira-42.md`; `--store` writes to ClickHouse):
 
 ```bash
-uv run --project ml python ml/report_backtest.py --run ml/out/backtest-mistralai-timestral-5m-2017-01-01_2017-12-31 --store
+uv run --project ml python ml/evaluation/report_backtest.py --run ml/out/backtest-mistralai-timestral-5m-2017-01-01_2017-12-31 --store
 ```
 
 ## Development checks

@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from backtest import (
+from evaluation.backtest import (
     FORECAST_ERROR,
     INVALID_FORECAST,
     Failure,
@@ -19,7 +19,7 @@ from backtest import (
     replay,
     to_item,
 )
-from eval_dataset import HOUR, NO_READING, OBSERVED, build_window, cutoff_timestamp, group_readings, iso_utc
+from evaluation.eval_dataset import HOUR, NO_READING, OBSERVED, build_window, cutoff_timestamp, group_readings, iso_utc
 
 DAY = date(2017, 3, 1)
 CUTOFF = cutoff_timestamp(DAY)
@@ -197,7 +197,7 @@ class CliPublication(unittest.TestCase):
     def setUp(self):
         forecaster = SimpleNamespace(DEFAULT_MODEL="test-model", forecast_items=fake_forecast)
         with patch.dict(sys.modules, {"forecast": forecaster}):
-            import run_backtest
+            from evaluation import run_backtest
 
         self.cli = run_backtest
         self.output = Path(self.enterContext(TemporaryDirectory()))
@@ -222,14 +222,14 @@ class CliPublication(unittest.TestCase):
 
     def test_store_flag_stores_the_completed_run(self):
         calls = []
-        with patch("report_backtest.store_directory", side_effect=lambda directory: calls.append(directory) or "run-1"):
+        with patch("evaluation.report_backtest.store_directory", side_effect=lambda directory: calls.append(directory) or "run-1"):
             with patch.object(sys, "argv", ["run_backtest.py", "--start", str(DAY), "--end", str(DAY), "--out", str(self.output), "--store"]):
                 with patch.object(self.cli, "forecast_items", side_effect=fake_forecast):
                     self.cli.main()
         self.assertEqual(calls, [str(self.output)])
 
     def test_without_the_store_flag_nothing_is_stored(self):
-        with patch("report_backtest.store_directory") as store:
+        with patch("evaluation.report_backtest.store_directory") as store:
             with patch.object(self.cli, "forecast_items", side_effect=fake_forecast):
                 self.cli.main()
         store.assert_not_called()

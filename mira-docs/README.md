@@ -10,7 +10,7 @@ Informations partagées entre les membres du projet sur les données ascenseurs 
 | [mira-40.md](mira-40.md) | Jeu d'évaluation historique 2017 pour le backtest : règles de sélection, source, couverture, limites |
 | [mira-41.md](mira-41.md) | Rejeu du backtest 2017 avec Timestral et une baseline de persistance : commande, contrat des résultats, échecs |
 | [mira-42.md](mira-42.md) | Métriques du backtest : définitions, tables `backtest_*`, commande du rapport |
-| [backtest-report.md](backtest-report.md) | Rapport du backtest 2017 (généré par `ml/report_backtest.py`) |
+| [backtest-report.md](backtest-report.md) | Rapport du backtest 2017 (généré par `ml/evaluation/report_backtest.py`) |
 | [mira-22.md](mira-22.md) | Chargement Dispotrains et correspondance avec IDFM : tables, règles, résultats, relecture |
 
 ## Tables ClickHouse du projet
