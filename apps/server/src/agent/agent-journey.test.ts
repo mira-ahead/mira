@@ -44,4 +44,21 @@ describe("runAgent", () => {
 		];
 		expect(system).not.toContain("Secret Route");
 	});
+
+	it.each([
+		["with a journey", journey],
+		["without a journey", undefined],
+	])("never records conversation content %s", async (_, j) => {
+		streamText.mockClear();
+		await runAgent([], j);
+
+		const [{ telemetry }] = streamText.mock.calls[0] as unknown as [
+			{ telemetry: Record<string, unknown> },
+		];
+		expect(telemetry).toMatchObject({
+			functionId: "mira-agent",
+			recordInputs: false,
+			recordOutputs: false,
+		});
+	});
 });

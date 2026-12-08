@@ -73,3 +73,6 @@ coverage
 .cache
 tmp
 temp
+
+# Test output
+.vitest/

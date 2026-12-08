@@ -37,10 +37,12 @@ export const runAgent = async (
 					mistral: { reasoningEffort: "low" },
 				},
 				stopWhen: isStepCount(5),
+				// Chat history can carry journey details after the chip is removed,
+				// so conversation content is never recorded.
 				telemetry: {
 					functionId: "mira-agent",
-					recordInputs: journey === undefined,
-					recordOutputs: journey === undefined,
+					recordInputs: false,
+					recordOutputs: false,
 				},
 			}),
 	);
