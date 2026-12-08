@@ -1,5 +1,13 @@
+import io
+import json
+import sys
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
 from datetime import date
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+from unittest.mock import patch
 
 from backtest import (
     FORECAST_ERROR,
@@ -17,7 +25,7 @@ DAY = date(2017, 3, 1)
 CUTOFF = cutoff_timestamp(DAY)
 
 
-def fake_forecast(items, horizon):
+def fake_forecast(items, horizon, model=None):
     return [
         {"id": item["id"], "low": [0.1] * horizon, "median": [0.5] * horizon, "high": [0.9] * horizon}
         for item in items
@@ -181,6 +189,68 @@ class Failures(unittest.TestCase):
 
         summary, rows, failures = run(readings, one_bad)
         self.assertEqual((len(failures), summary.forecast_windows), (1, 7))
+
+
+class CliPublication(unittest.TestCase):
+    output_names = ("predictions.jsonl.gz", "failures.jsonl", "manifest.json")
+
+    def setUp(self):
+        forecaster = SimpleNamespace(DEFAULT_MODEL="test-model", forecast_items=fake_forecast)
+        with patch.dict(sys.modules, {"forecast": forecaster}):
+            import run_backtest
+
+        self.cli = run_backtest
+        self.output = Path(self.enterContext(TemporaryDirectory()))
+        readings = [
+            reading
+            for elevator in "ABCDEF"
+            for reading in readings_for(elevator, [(CUTOFF - HOUR, 1), (CUTOFF, 0)])
+        ]
+        self.enterContext(patch.object(
+            sys, "argv", ["run_backtest.py", "--start", str(DAY), "--end", str(DAY), "--out", str(self.output)],
+        ))
+        self.enterContext(patch.object(self.cli, "connect"))
+        self.enterContext(patch.object(self.cli, "read_rows", return_value=readings))
+        self.enterContext(redirect_stdout(io.StringIO()))
+        self.enterContext(redirect_stderr(io.StringIO()))
+        with patch.object(self.cli, "forecast_items", side_effect=fake_forecast):
+            self.cli.main()
+        self.previous_outputs = self.published_outputs()
+
+    def published_outputs(self):
+        return {name: (self.output / name).read_bytes() for name in self.output_names}
+
+    def test_abort_after_five_retries_preserves_previous_run(self):
+        with patch.object(self.cli, "forecast_items", side_effect=RuntimeError("model unavailable")) as predict:
+            with self.assertRaises(SystemExit) as error:
+                self.cli.main()
+
+        self.assertEqual(error.exception.code, 1)
+        self.assertEqual([len(call.args[0]) for call in predict.call_args_list], [6, 1, 1, 1, 1, 1])
+        self.assertEqual(self.published_outputs(), self.previous_outputs)
+
+    def test_no_predictions_preserves_previous_run(self):
+        with patch.object(self.cli, "forecast_items", return_value=[]):
+            with self.assertRaises(SystemExit) as error:
+                self.cli.main()
+
+        self.assertEqual(error.exception.code, 2)
+        self.assertEqual(self.published_outputs(), self.previous_outputs)
+
+    def test_run_with_predictions_and_a_failed_window_is_published(self):
+        def missing_one_window(items, horizon, model):
+            return fake_forecast(items[1:], horizon)
+
+        with patch.object(self.cli, "forecast_items", side_effect=missing_one_window):
+            with self.assertRaises(SystemExit) as error:
+                self.cli.main()
+
+        self.assertEqual(error.exception.code, 2)
+        outputs = self.published_outputs()
+        manifest = json.loads(outputs["manifest.json"])
+        self.assertEqual(manifest["prediction_rows"], 5 * 24)
+        self.assertEqual(manifest["windows"]["failed"], 1)
+        self.assertEqual(json.loads(outputs["failures.jsonl"])["elevator_id"], "A")
 
 
 if __name__ == "__main__":
