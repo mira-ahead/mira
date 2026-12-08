@@ -98,11 +98,16 @@ uv sync --project ml
 uv run --project ml python ml/try_timestral.py
 ```
 
+Run the ML tests (the standard library only: no ClickHouse, model or `uv sync` needed). CI runs the same command and prints the number of tests run:
+
+```bash
+(cd ml && python3 -m unittest -v)
+```
+
 Build the historical evaluation dataset (see `mira-docs/mira-40.md`):
 
 ```bash
 uv run --project ml python ml/evaluation/build_eval_dataset.py --start 2017-01-01 --end 2017-12-31
-(cd ml && python3 -m unittest)
 ```
 
 Replay the historical forecasts with Timestral and a persistence baseline (see `mira-docs/mira-41.md`):
