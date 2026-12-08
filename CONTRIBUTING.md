@@ -98,6 +98,13 @@ uv sync --project ml
 uv run --project ml python ml/try_timestral.py
 ```
 
+Build the historical evaluation dataset (see `mira-docs/mira-40.md`):
+
+```bash
+uv run --project ml python ml/build_eval_dataset.py --start 2017-01-01 --end 2017-12-31
+(cd ml && python3 -m unittest)
+```
+
 ## Development checks
 
 Run the following commands before submitting a pull request:
