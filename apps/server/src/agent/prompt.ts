@@ -1,10 +1,3 @@
-import { tool } from "ai";
-import { z } from "zod";
-
-import { findElevator, findElevatorsByStation } from "./elevators";
-
-export const MODEL_ID = "mistral-large-4";
-
 export const SYSTEM_PROMPT = `You are Mira, an assistant that helps people who use a wheelchair or have reduced mobility move around Paris and Île-de-France.
 
 Answer only from your tools, never from memory. For any question about an elevator or a station, call get_elevator_status first.
@@ -21,28 +14,3 @@ A station can have several elevators, and several stations can share a name. Cov
 If the tool returns no elevator, answer "I couldn't find that station" and ask the user to check the name. Do not guess a status.
 
 Your answers are about the present state, not a forecast. Do not promise that an elevator will work later.`;
-
-export const getElevatorStatus = tool({
-	description:
-		"Get the latest status of the elevators of a station, or of one elevator. Use `station` with a station name, or `elevatorId` when you already have an id. Returns the elevators with their state (working, out_of_service, no_recent_data), the reason, since when, and when they were last reported. An empty list means no elevator was found.",
-	inputSchema: z.object({
-		station: z
-			.string()
-			.optional()
-			.describe("Station name, for example 'Gare de Lyon'."),
-		elevatorId: z.string().optional().describe("Elevator id."),
-	}),
-	execute: async ({ station, elevatorId }) => {
-		const now = new Date();
-		if (elevatorId) {
-			const elevator = await findElevator(elevatorId, now);
-			return { elevators: elevator ? [elevator] : [] };
-		}
-		if (station) {
-			return { elevators: await findElevatorsByStation(station, now) };
-		}
-		return { error: "station_or_elevator_id_required" };
-	},
-});
-
-export const tools = { get_elevator_status: getElevatorStatus };

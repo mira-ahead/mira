@@ -1,7 +1,10 @@
 import { z } from "zod";
-
-import { clickhouse } from "./clickhouse";
-import { type ForecastLabel, startOfHour, toLabel } from "./forecasts";
+import {
+	type ForecastLabel,
+	startOfHour,
+	toLabel,
+} from "../forecasts/forecasts";
+import { clickhouse } from "../lib/clickhouse";
 
 const HOUR_MS = 60 * 60 * 1000;
 const MAX_HOURS_AHEAD = 24;

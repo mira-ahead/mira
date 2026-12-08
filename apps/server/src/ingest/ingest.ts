@@ -1,4 +1,4 @@
-import { ENV } from "./env.server";
+import { ENV } from "../env.server";
 
 const IDFM_EXPORT_URL =
 	"https://data.iledefrance-mobilites.fr/api/explore/v2.1/catalog/datasets/etat-des-ascenseurs/exports/jsonl";

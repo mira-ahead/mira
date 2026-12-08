@@ -1,4 +1,4 @@
-import { clickhouse } from "./clickhouse";
+import { clickhouse } from "../lib/clickhouse";
 import type { DemoPassage, DemoRoute } from "./demo-routes";
 
 const PRIM_JOURNEYS_URL =
