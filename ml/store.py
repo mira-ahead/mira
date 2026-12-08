@@ -72,7 +72,9 @@ def utc(value: str) -> datetime:
 
 
 def iso(value: datetime) -> str:
-    return value.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    """The driver returns DateTime('UTC') columns as naive datetimes: they are UTC, not local time."""
+    value = value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
+    return value.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def run_row(manifest: dict, metrics: dict, created_at: datetime) -> list:

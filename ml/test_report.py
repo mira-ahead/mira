@@ -151,6 +151,14 @@ class Store(unittest.TestCase):
         self.metrics = evaluate(FIXTURE)
         self.when = datetime(2026, 12, 8, 12, 0, tzinfo=timezone.utc)
 
+    def test_iso_reads_naive_driver_datetimes_as_utc_whatever_the_local_zone(self):
+        with patch.dict("os.environ", {"TZ": "Europe/Paris"}):
+            time.tzset()
+            self.assertEqual(store.iso(datetime(2017, 3, 1, 5, 0)), "2017-03-01T05:00:00Z")
+        time.tzset()
+        aware = datetime(2017, 3, 1, 6, 0, tzinfo=timezone.utc)
+        self.assertEqual(store.iso(aware), "2017-03-01T06:00:00Z")
+
     def test_run_id_is_stable_and_names_period_model_and_predictions(self):
         self.assertEqual(store.run_id(MANIFEST), "2017-03-01_2017-03-01-mistralai-timestral-5m-abcdef012345")
 
