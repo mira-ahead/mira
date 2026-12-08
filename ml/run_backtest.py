@@ -53,8 +53,8 @@ def main():
 
     paths = {name: os.path.join(args.out, name) for name in ("predictions.jsonl.gz", "failures.jsonl", "manifest.json")}
     for path in paths.values():
-        if os.path.exists(path):
-            os.remove(path)
+        if os.path.exists(path + ".partial"):
+            os.remove(path + ".partial")
 
     predictions_digest = hashlib.sha256()
     try:
@@ -81,24 +81,23 @@ def main():
                 progress=log_progress,
             )
     except ReplayAborted as error:
-        print(f"error: replay aborted, outputs left as *.partial and incomplete: {error}", file=sys.stderr)
+        print(f"error: replay aborted, the previous run's outputs are kept, this run's are left as *.partial and incomplete: {error}", file=sys.stderr)
         sys.exit(1)
-    for path in ("predictions.jsonl.gz", "failures.jsonl"):
-        os.replace(paths[path] + ".partial", paths[path])
-
     manifest = summary.manifest(args.start, args.end, len(series), args.model)
     manifest["dataset"]["windows_sha256"] = windows_sha256
     manifest["predictions_sha256"] = predictions_digest.hexdigest()
     manifest["source"] = {"tables": ["dispotrains_readings", "elevator_id_map", "dispotrains_manual_matches"], **fingerprint(rows), **read_bounds(rows)}
-    with open(paths["manifest.json"], "w") as file:
+    with open(paths["manifest.json"] + ".partial", "w") as file:
         json.dump(manifest, file, indent=2, sort_keys=True)
         file.write("\n")
+    if not manifest["prediction_rows"]:
+        print("error: no predictions were produced, the previous run's outputs are kept", file=sys.stderr)
+        sys.exit(2)
+    for path in paths.values():
+        os.replace(path + ".partial", path)
     print(json.dumps(manifest, indent=2, sort_keys=True))
     if manifest["windows"]["failed"]:
         print(f"error: {manifest['windows']['failed']} windows failed, see failures.jsonl", file=sys.stderr)
-        sys.exit(2)
-    if not manifest["prediction_rows"]:
-        print("error: no predictions were produced", file=sys.stderr)
         sys.exit(2)
 
 

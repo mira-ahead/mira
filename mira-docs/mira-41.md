@@ -17,8 +17,8 @@ Code: `ml/backtest.py` (replay, no I/O), `ml/run_backtest.py` (CLI), `ml/test_ba
 - Windows come from the MIRA-40 code (`eval_dataset.build_window`) on the same ClickHouse read, so they match the dataset. A window holds only readings before its cutoff (06:00 Paris); future readings reach only the `actual` column.
 - Timestral input is the window `context`, the series the production job builds. The call is `forecast.forecast_items`, the function behind the production endpoint, with a `model` argument added (default unchanged). Every window gets `low` (q10), `median` (q50) and `high` (q90) for 24 hours; step 0 is the first hour from the cutoff.
 - Baseline: the last known status before the cutoff, repeated for the 24 hours. It is the last value of the context, so it cannot see later data. `baseline_read_at` is the time of that reading.
-- One call per cutoff day. If a call raises, its windows are retried one by one; 5 failed retries in a row abort the replay (exit 1, outputs left as `*.partial`), since the cause is then the model, not the windows.
-- Exit codes: 0 complete; 1 aborted; 2 finished with failed windows or no predictions. Outputs are written as `*.partial` and renamed on success; a previous run's outputs and manifest are removed at start.
+- One call per cutoff day. If a call raises, its windows are retried one by one; 5 failed retries in a row abort the replay (exit 1, this run's outputs left as `*.partial`), since the cause is then the model, not the windows.
+- Exit codes: 0 complete; 1 aborted; 2 finished with failed windows or no predictions. Outputs are written as `*.partial` and renamed together once the run completes, so an aborted run, or one that produced no prediction, leaves the previous run's outputs untouched.
 
 ## Output
 
