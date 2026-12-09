@@ -1,5 +1,5 @@
 import type { InferResponseType } from "hono/client";
-
+import { MODE_NAMES } from "@/components/transit/line-badge";
 import type { Elevator } from "@/features/elevators/api/get-elevators";
 import type { api } from "@/lib/api-client";
 
@@ -84,9 +84,15 @@ export const routeLines = (route: Route) =>
 		step.type === "ride" && step.line ? [step.line] : [],
 	);
 
-// ponytail: Route steps carry the line code, not its mode, so "Line 14" rather than "Metro 14".
+/** "Bus 91", "Metro 14 + Bus 89"; "Line 14" for a route saved before steps carried their mode. */
 export const routeName = (route: Route) =>
-	`Line ${routeLines(route).join(" + ")}`;
+	route.steps
+		.flatMap((step) =>
+			step.type === "ride" && step.line
+				? [`${step.mode ? MODE_NAMES[step.mode] : "Line"} ${step.line}`]
+				: [],
+		)
+		.join(" + ");
 
 const riskCount = (checks: ElevatorCheck[]) =>
 	checks.filter((check) => check.risky).length;

@@ -2,16 +2,20 @@ import { cn } from "@mira/ui/lib/utils";
 
 import type { Elevator } from "@/features/elevators/api/get-elevators";
 
-type Line = Elevator["lines"][number];
+type ElevatorLine = Elevator["lines"][number];
+export type LineMode = ElevatorLine["mode"] | "bus";
+type Line = Omit<ElevatorLine, "mode"> & { mode: LineMode };
 
-const MODE_NAMES: Record<Line["mode"], string> = {
+export const MODE_NAMES: Record<LineMode, string> = {
+	bus: "Bus",
 	metro: "Metro",
 	rer: "RER",
 	train: "Train",
 	tram: "Tram",
 };
 
-const MODE_SYMBOLS: Record<Line["mode"], string> = {
+const MODE_SYMBOLS: Record<LineMode, string> = {
+	bus: "BUS",
 	metro: "M",
 	rer: "RER",
 	train: "TRAIN",
@@ -27,7 +31,7 @@ function ModeSymbol({
 	mode,
 	size,
 }: {
-	mode: Line["mode"];
+	mode: LineMode;
 	size: keyof typeof SIZES;
 }) {
 	const symbol = MODE_SYMBOLS[mode];

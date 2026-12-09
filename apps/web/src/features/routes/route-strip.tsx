@@ -10,7 +10,7 @@ import {
 import type { Route } from "./api/get-routes";
 import { elevatorDependencies } from "./dependencies";
 
-type Line = Elevator["lines"][number];
+type Line = Parameters<typeof LineBadge>[0]["line"];
 
 const stateOf = (id: string, elevators: Map<string, Elevator>) =>
 	elevators.get(id)?.state ?? "no_recent_data";
@@ -18,16 +18,18 @@ const stateOf = (id: string, elevators: Map<string, Elevator>) =>
 // The routes API gives a line code only: take its color from the lines of the route's elevators.
 export function routeLines(route: Route, elevators: Map<string, Elevator>) {
 	const known = route.elevators.flatMap((id) => elevators.get(id)?.lines ?? []);
-	const codes = [
-		...new Set(
-			route.steps.flatMap((s) => (s.type === "ride" && s.line ? [s.line] : [])),
+	const rides = new Map(
+		route.steps.flatMap((s) =>
+			s.type === "ride" && s.line ? [[s.line, s.mode] as const] : [],
 		),
-	];
-	return codes.map(
-		(code): Line =>
-			known.find((line) => line.code === code) ?? {
+	);
+	return [...rides].map(
+		([code, mode]): Line =>
+			known.find(
+				(line) => line.code === code && (!mode || line.mode === mode),
+			) ?? {
 				id: code,
-				mode: "metro",
+				mode: mode ?? "metro",
 				code,
 				color: "var(--foreground)",
 				textColor: "var(--background)",
