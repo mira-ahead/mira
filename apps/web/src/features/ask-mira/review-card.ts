@@ -90,8 +90,7 @@ const alternativeDetail = (alternative: Raw) => {
 	}
 	if (parts.length === 0)
 		return "Mira found a route that fits your plan better.";
-	const [first = "", ...rest] = parts;
-	return `${[first, ...rest].join(", ")}.`;
+	return `${parts.join(", ")}.`;
 };
 
 const uncertainDetail = (output: Raw) => {
