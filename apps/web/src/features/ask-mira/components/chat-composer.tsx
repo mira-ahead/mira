@@ -13,14 +13,16 @@ export function ChatComposer({
 	onSend,
 	onStop,
 	attachment,
+	initialValue = "",
 }: {
 	isBusy: boolean;
 	placeholder: string;
 	onSend: (text: string) => void;
 	onStop: () => void;
 	attachment?: ReactNode;
+	initialValue?: string;
 }) {
-	const [input, setInput] = useState("");
+	const [input, setInput] = useState(initialValue);
 	const text = input.trim();
 
 	const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
