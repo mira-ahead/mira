@@ -18,13 +18,16 @@ export type SendOptions = {
 	journeyId?: string;
 };
 
-// The journey each question was asked about, by position: the history outlives the attached journey.
-const journeyByQuestion = new Map<number, string>();
+// The journey each question was asked about lives on the question itself: the history outlives the attached journey.
+const withJourney = (journeyId: string | undefined) =>
+	journeyId ? { journeyId } : undefined;
 
-const rememberJourney = (index: number, journeyId: string | undefined) =>
-	journeyId && index >= 0
-		? journeyByQuestion.set(index, journeyId)
-		: journeyByQuestion.delete(index);
+const journeyOf = (message: UIMessage | undefined) => {
+	const { metadata } = message ?? {};
+	if (typeof metadata !== "object" || metadata === null) return undefined;
+	const { journeyId } = metadata as { journeyId?: unknown };
+	return typeof journeyId === "string" ? journeyId : undefined;
+};
 
 // Only sent while a journey is attached; a request without the key carries no journey.
 const requestOptions = ({ journeyContext }: SendOptions) =>
@@ -57,19 +60,35 @@ export function useMiraChat() {
 		error,
 		isBusy,
 		isWaitingForFirstToken,
-		journeyIdOf: (index: number) => journeyByQuestion.get(index - 1),
+		journeyIdOf: (index: number) => journeyOf(messages[index - 1]),
 		send: (text: string, options: SendOptions = {}) => {
-			rememberJourney(
-				miraChat.messages.length,
-				options.journeyContext && options.journeyId,
+			return sendMessage(
+				{
+					text,
+					metadata: withJourney(options.journeyContext && options.journeyId),
+				},
+				requestOptions(options),
 			);
-			return sendMessage({ text }, requestOptions(options));
 		},
 		retry: (options: SendOptions = {}) => {
-			rememberJourney(
-				miraChat.messages.findLastIndex((message) => message.role === "user"),
-				options.journeyContext && options.journeyId,
+			const index = miraChat.messages.findLastIndex(
+				(message) => message.role === "user",
 			);
+			const question = miraChat.messages[index];
+			if (question) {
+				setMessages(
+					miraChat.messages.map((message) =>
+						message === question
+							? {
+									...message,
+									metadata: withJourney(
+										options.journeyContext && options.journeyId,
+									),
+								}
+							: message,
+					),
+				);
+			}
 			return regenerate(requestOptions(options));
 		},
 		stop,
@@ -77,7 +96,6 @@ export function useMiraChat() {
 			await stop();
 			clearError();
 			setMessages([]);
-			journeyByQuestion.clear();
 		},
 	};
 }

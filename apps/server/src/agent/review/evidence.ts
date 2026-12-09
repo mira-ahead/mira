@@ -100,20 +100,17 @@ export const routeDependencies = (
 };
 
 export const routeStops = (
-	route: Pick<Route, "steps" | "elevators" | "departAt">,
-) => {
+	route: Pick<Route, "steps" | "elevators">,
+): { id: string; at: string | null }[] => {
 	const reachedAt = new Map<string, string>();
 	for (const step of route.steps) {
 		if (step.elevatorId && !reachedAt.has(step.elevatorId)) {
 			reachedAt.set(step.elevatorId, step.at);
 		}
 	}
-	let at = route.departAt;
 	const ids = [...new Set([...route.elevators, ...reachedAt.keys()])];
-	return ids.map((id) => {
-		at = reachedAt.get(id) ?? at;
-		return { id, at };
-	});
+	// No step for an elevator means no known passage time: never borrow another one.
+	return ids.map((id) => ({ id, at: reachedAt.get(id) ?? null }));
 };
 
 export const routeLabel = (route: Pick<Route, "steps">) => {
