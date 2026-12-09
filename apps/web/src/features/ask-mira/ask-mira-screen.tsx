@@ -117,8 +117,14 @@ export function AskMiraScreen({ journeyId }: { journeyId?: string }) {
 								const found = reviewCard(message, {
 									currentRoute: chip?.routeLabel,
 								});
+								// The tool result lands before the text: show the card once Mira has
+								// finished answering, so it reads as the conclusion of the message.
+								const answering = chat.isBusy && message === lastMessage;
 								// An alternative with no journey to open it in stays plain text.
-								const card = found?.alternative && !reviewedId ? null : found;
+								const card =
+									answering || (found?.alternative && !reviewedId)
+										? null
+										: found;
 								if (!text && !card) return null;
 								return (
 									<MessageScrollerItem key={message.id}>
