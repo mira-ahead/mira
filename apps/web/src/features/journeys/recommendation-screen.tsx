@@ -25,6 +25,7 @@ import {
 	type ElevatorCheck,
 	hasEvidence,
 	type Route,
+	riskWord,
 	routeName,
 	severity,
 	type Watch,
@@ -40,7 +41,7 @@ import {
 } from "./comparison";
 import { deleteJourney, type SavedJourney, saveJourney } from "./store";
 import { recordSwitch } from "./switched-routes";
-import { keepPlan, riskWord, useJourneyWatch } from "./watch";
+import { keepPlan, useJourneyWatch } from "./watch";
 import { formatWhen, MonitoringLimits, WatchFailure } from "./watch-status";
 
 const minutesBetween = (a: string, b: string) =>
@@ -117,7 +118,7 @@ function Freshness({ check, now }: { check: ElevatorCheck; now: string }) {
 				evidence={forecast}
 				at={check.madeAt}
 				present="Forecast made"
-				absent="No forecast"
+				absent="Forecast unavailable"
 			/>
 		</p>
 	);

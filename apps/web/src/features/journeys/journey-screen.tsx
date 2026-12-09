@@ -566,7 +566,7 @@ function ElevatorCard({
 					) : isPending ? (
 						"Loading the forecast…"
 					) : (
-						`No forecast for ${formatTime(at)}`
+						`Forecast unavailable for ${formatTime(at)}`
 					)}
 				</span>
 				{elevator && (

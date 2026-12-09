@@ -115,9 +115,14 @@ const hasIssue = (elevator: Raw, issue: string) =>
  * Without it, the latest status report says what it can, and the forecast gap is named.
  */
 const statusOf = (elevator: Raw) => {
-	if (elevator.state === "out_of_service") return "reported out of service";
 	if (isNonEmpty(elevator.forecast) && FORECASTS[elevator.forecast]) {
 		return FORECASTS[elevator.forecast];
+	}
+	if (elevator.state === "out_of_service") {
+		return hasIssue(elevator, "stale_report") ||
+			hasIssue(elevator, "missing_report")
+			? "reported out of service over a day ago, forecast unavailable"
+			: "reported out of service, forecast unavailable";
 	}
 	if (
 		elevator.state === "working" &&

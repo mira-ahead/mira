@@ -2,9 +2,10 @@ import { elevatorDependencies } from "../routes/dependencies";
 import {
 	type ElevatorCheck,
 	hasVerifiedDependencies,
+	LABEL_WORDS,
 	type Route,
+	riskWord,
 } from "./alert-rule";
-import { LABEL_WORDS, riskWord } from "./watch";
 
 const STALE_AFTER_MS = 24 * 60 * 60 * 1000;
 
@@ -37,6 +38,11 @@ export const checkWord = (check: ElevatorCheck, now: string): string => {
 	if (check.label) return LABEL_WORDS[check.label];
 	const state = check.elevator?.state;
 	const gap = "forecast unavailable for this time";
+	if (state === "out_of_service") {
+		return checkEvidence(check, now).report === "fresh"
+			? `Reported out of service, ${gap}`
+			: `Reported out of service over a day ago, ${gap}`;
+	}
 	if (state === "working") {
 		const { report } = checkEvidence(check, now);
 		if (report === "fresh") return `Reported working, ${gap}`;

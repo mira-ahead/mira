@@ -80,12 +80,15 @@ export function RouteStrip({
 	for (const id of elevatorIds)
 		if (!placed.has(id)) items.push({ kind: "elevator", id });
 
+	const lineCount = `${lines.length} line${lines.length === 1 ? "" : "s"}`;
+	const ariaLabel = !dependencies.verified
+		? `${lineCount}, elevator details not verified`
+		: elevatorIds.length === 0
+			? `${lineCount}, no elevator needed`
+			: `${lineCount}, ${elevatorIds.length} elevator${elevatorIds.length === 1 ? "" : "s"}`;
+
 	return (
-		<div
-			className="flex h-6 items-center"
-			role="img"
-			aria-label={`${lines.length} line${lines.length === 1 ? "" : "s"}${dependencies.verified ? (elevatorIds.length === 0 ? `, ${NO_ELEVATOR_NEEDED.toLowerCase()}` : `, ${elevatorIds.length} elevator${elevatorIds.length === 1 ? "" : "s"}`) : ", elevator details not verified"}`}
-		>
+		<div className="flex h-6 items-center" role="img" aria-label={ariaLabel}>
 			{items.map((item, i) =>
 				item.kind === "walk" ? (
 					<span

@@ -180,6 +180,22 @@ describe("what a check says at the time of passage", () => {
 		expect(checkWord(check("e1", true, out), NOW)).toBe("out of service");
 	});
 
+	it("names an outage even when no forecast covers the time", () => {
+		const out = {
+			elevator: { state: "out_of_service" },
+			label: null,
+			reportedAt: NOW,
+		} as Partial<ElevatorCheck>;
+		expect(checkWord(check("e1", false, out), NOW)).toBe(
+			"Reported out of service, forecast unavailable for this time",
+		);
+		expect(
+			checkWord(check("e1", false, { ...out, reportedAt: null }), NOW),
+		).toBe(
+			"Reported out of service over a day ago, forecast unavailable for this time",
+		);
+	});
+
 	it("says the forecast when there is one", () => {
 		expect(checkWord(check("e1", false), NOW)).toBe("likely available");
 		expect(

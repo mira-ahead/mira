@@ -160,7 +160,7 @@ test("a recent working report without a forecast reads as reported working, not 
 	expect(card?.evidence.map((line) => line.text)).toEqual([
 		"Châtelet · reported working, forecast unavailable at 19:38",
 		"Auber · no recent status report at 19:45",
-		"Gare de Lyon · reported out of service at 19:50",
+		"Gare de Lyon · reported out of service, forecast unavailable at 19:50",
 	]);
 	expect(card?.detail).toBe(
 		"Mira could not verify a forecast for when you reach an elevator.",
