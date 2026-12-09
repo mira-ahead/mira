@@ -1,0 +1,34 @@
+# Local ClickHouse for the live data: lift_status_raw, the elevator views and forecasts.
+# `pnpm setup:local` starts it with the credentials from apps/server/.env, so you rarely run this by hand.
+# By hand, give Compose the same file (it needs the variables for every command):
+#   docker compose --env-file apps/server/.env up -d --wait
+#   docker compose --env-file apps/server/.env down      stops it, the data stays
+#   docker compose --env-file apps/server/.env down -v   stops it and erases the data
+name: mira
+
+services:
+  clickhouse:
+    image: clickhouse/clickhouse-server:25.8
+    ports:
+      # Loopback only: the database is for this machine.
+      - "127.0.0.1:${CLICKHOUSE_HTTP_PORT:-8123}:8123"
+    environment:
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:?Set CLICKHOUSE_USER in apps/server/.env}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?Set CLICKHOUSE_PASSWORD in apps/server/.env}
+      # The setup creates the ingest account, which needs SQL-driven user management.
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+    volumes:
+      - clickhouse-data:/var/lib/clickhouse
+    ulimits:
+      nofile:
+        soft: 262144
+        hard: 262144
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8123/ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+      start_period: 5s
+
+volumes:
+  clickhouse-data:

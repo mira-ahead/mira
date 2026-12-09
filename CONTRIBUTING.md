@@ -18,6 +18,7 @@ Contributions, feedback, and ideas are welcome. Mira is currently in active deve
 - pnpm 12 (version pinned in `package.json`)
 - [uv](https://docs.astral.sh/uv/) and Python 3.12 for forecasting development
 - A Mistral API key when running the assistant against the real model
+- To run against real data: [Docker](https://docs.docker.com/get-docker/) with Compose, plus your own IDFM, PRIM and Mistral accounts (see [Run with real data](#run-with-real-data))
 
 ## Getting started
 
@@ -53,7 +54,46 @@ After updating an environment schema, regenerate its types:
 pnpm env:generate
 ```
 
+`apps/server/.env.example` lists every variable the real app needs.
+
 Never commit secrets or `.env` files containing credentials.
+
+### Run with real data
+
+The mock mode above needs no account. To run the real app (route search, live elevator statuses, Ask Mira) on your own machine, use a local ClickHouse and your own keys:
+
+1. Create the accounts and get a key from each:
+   - IDFM, on [data.iledefrance-mobilites.fr](https://data.iledefrance-mobilites.fr): the lift dataset (`etat-des-ascenseurs`) is restricted, so ask for access.
+   - PRIM, on [prim.iledefrance-mobilites.fr](https://prim.iledefrance-mobilites.fr).
+   - Mistral, on [console.mistral.ai](https://console.mistral.ai).
+2. Copy the template and fill it in. Pick any passwords for the local ClickHouse:
+
+   ```bash
+   cp apps/server/.env.example apps/server/.env
+   ```
+
+3. Run the setup, then the app:
+
+   ```bash
+   pnpm setup:local
+   pnpm dev
+   ```
+
+`pnpm setup:local` does the following, and stops with a message naming the variable or the step that failed:
+
+1. Checks that every variable of `.env.example` is set, and that PRIM and Mistral accept their key.
+2. Starts ClickHouse with `compose.yaml` (only when `CLICKHOUSE_URL` points to `localhost`) and waits until it answers.
+3. Applies the live schema from `apps/server/sql/`, in dependency order: `lift-status-raw.sql`, `elevator-views.sql`, `forecasts.sql`. It leaves out `elevator-availability-hourly.sql` and `backtest.sql`, which only the forecasting code in `ml` reads.
+4. Creates the `CLICKHOUSE_INGEST_USER` account on the local ClickHouse, with the right to insert into `lift_status_raw`.
+5. Collects the IDFM lift statuses once, with the ingest code of the cron (`apps/server/src/ingest/ingest.ts`). It fails when IDFM returns fewer than 500 lifts, which means a wrong `IDFM_API_KEY`.
+
+You can run it again at any time: the schema statements are idempotent and the data stays in the `mira_clickhouse-data` Docker volume, so each run only adds a new snapshot of the lift statuses. Options: `--skip-collect` (schema only), `--skip-key-checks` (offline), `--no-docker` (use the ClickHouse already at `CLICKHOUSE_URL`). Values are read from `apps/server/.env` and `apps/server/.env.local` as plain `KEY=value` lines, and the variables of your shell win.
+
+**ClickHouse Cloud.** Set `CLICKHOUSE_URL` to the HTTPS endpoint of your service (for example `https://<host>:8443`) and `CLICKHOUSE_USER` / `CLICKHOUSE_PASSWORD` to a user that can create tables and views. Setup then skips Docker and does not create accounts: create the ingest account yourself, or set `CLICKHOUSE_INGEST_USER` to the same user.
+
+**Forecasts.** The `forecasts` table starts empty: it is filled by the forecasting code in `ml`, not by the setup. Without a forecast for a passage, Mira says it cannot verify that elevator and gives no probability, in the journey check and in Ask Mira.
+
+Stop the local ClickHouse with `docker compose --env-file apps/server/.env down` (data stays), add `-v` to erase it. The default port is 8123: change the port of `CLICKHOUSE_URL` if it is taken. In several worktrees, they share one local ClickHouse and one `mira` Compose project.
 
 ### Observability
 

@@ -14,6 +14,7 @@
 		"dev:web": "turbo run dev -F web --",
 		"dev:server": "turbo run dev -F server --",
 		"setup:workspace": "bash scripts/setup-workspace.sh",
+		"setup:local": "pnpm --filter server run setup:local",
 		"env:generate": "varlock codegen --path ./apps/web/ && varlock codegen --path ./apps/server/",
 		"postinstall": "varlock codegen --path ./apps/web/ && varlock codegen --path ./apps/server/",
 		"check": "biome check --write .",
