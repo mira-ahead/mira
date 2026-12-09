@@ -236,20 +236,22 @@ function RouteChoice({
 	);
 }
 
-function Links({ risk }: { risk: ElevatorCheck }) {
+function Links({ risk }: { risk: ElevatorCheck | null }) {
 	const link =
 		"text-primary inline-flex min-h-11 items-center gap-1 text-[0.9375rem] font-semibold underline-offset-4 hover:underline";
 	return (
 		<div className="flex flex-wrap gap-x-4">
-			<Link
-				to="/forecast/$elevatorId"
-				params={{ elevatorId: risk.elevatorId }}
-				search={{ at: risk.at }}
-				className={link}
-			>
-				Forecast details
-				<CaretRightIcon aria-hidden className="size-4" />
-			</Link>
+			{risk && (
+				<Link
+					to="/forecast/$elevatorId"
+					params={{ elevatorId: risk.elevatorId }}
+					search={{ at: risk.at }}
+					className={link}
+				>
+					Forecast details
+					<CaretRightIcon aria-hidden className="size-4" />
+				</Link>
+			)}
 			<Link to="/ask" className={link}>
 				Ask Mira
 				<CaretRightIcon aria-hidden className="size-4" />
@@ -280,11 +282,11 @@ function Reasons({
 }: {
 	watch: Watch;
 	better: NonNullable<Watch["better"]>;
-	advantage: Advantage;
+	advantage: Advantage | null;
 }) {
 	const { planned, checks, risk, checkedAt } = watch;
 	const [open, setOpen] = useState(true);
-	const stations = avoidedStations(advantage, checks);
+	const stations = advantage ? avoidedStations(advantage, checks) : null;
 	const alternativeRisk = better.checks.filter((check) => check.risky).length;
 	const weak = weakChecks(
 		[
@@ -311,13 +313,16 @@ function Reasons({
 			<div id="why-body" hidden={!open}>
 				<ul className="list-disc space-y-1.5 pl-5 text-[0.9375rem] leading-6">
 					<li>
-						On {routeName(planned)}, the {risk.elevator?.stationName} elevator
-						is {riskWord(risk)} at {formatTime(risk.at)}.
+						{risk
+							? `On ${routeName(planned)}, the ${risk.elevator?.stationName} elevator is ${riskWord(risk)} at ${formatTime(risk.at)}.`
+							: `Mira cannot confirm every elevator on ${routeName(planned)}: some reports or forecasts are missing or older than 24 hours.`}
 					</li>
 					<li>
-						{advantage.kind === "avoids"
-							? `${routeName(better.route)} does not use the ${stations} elevator. `
-							: `${routeName(better.route)} depends on ${plural(advantage.alternative, "at-risk elevator")} instead of ${advantage.planned}. `}
+						{!advantage
+							? `${routeName(better.route)} is the route Mira reviewed. `
+							: advantage.kind === "avoids"
+								? `${routeName(better.route)} does not use the ${stations} elevator. `
+								: `${routeName(better.route)} depends on ${plural(advantage.alternative, "at-risk elevator")} instead of ${advantage.planned}. `}
 						{alternativeRisk === 0
 							? `Mira checked its ${plural(better.checks.length, "elevator")} and none is at risk.`
 							: `${alternativeRisk} of its ${plural(better.checks.length, "elevator")} is still at risk.`}
@@ -416,9 +421,11 @@ function Switched({
 function Recommendation({
 	journey,
 	watch,
+	reviewed,
 }: {
 	journey: SavedJourney;
 	watch: Watch;
+	reviewed?: ReviewedAlternative;
 }) {
 	const navigate = useNavigate();
 	const { data: elevatorList } = useQuery(elevatorsQueryOptions);
@@ -427,9 +434,8 @@ function Recommendation({
 		null,
 	);
 	const { planned, checks, risk, better, checkedAt } = watch;
-	const advantage = better
-		? advantageOf({ route: planned, checks }, better)
-		: null;
+	const advantage =
+		better && risk ? advantageOf({ route: planned, checks }, better) : null;
 	const keep = () => {
 		keepPlan(journey.id, checks);
 		void navigate({ to: "/journeys" });
@@ -457,7 +463,7 @@ function Recommendation({
 		);
 	}
 
-	if (!better || !advantage) {
+	if (!better || (risk && !advantage)) {
 		return (
 			<div className="pb-6">
 				<ScreenHeader
@@ -467,10 +473,14 @@ function Recommendation({
 				/>
 				<div className="space-y-4 px-5">
 					<h1 className="font-display text-[1.75rem] leading-9">
-						No other step-free route avoids the {risk.elevator?.stationName}{" "}
-						elevator yet.
+						{reviewed
+							? "The alternative Mira reviewed is no longer available."
+							: `No other step-free route avoids the ${risk?.elevator?.stationName} elevator yet.`}
 					</h1>
 					<p className="text-muted-foreground">
+						{reviewed
+							? "It may have left, or its elevator data is out of date. "
+							: ""}
 						I'll keep looking. Routes whose elevators Mira cannot verify are
 						never suggested as safer.
 					</p>
@@ -492,10 +502,12 @@ function Recommendation({
 	const sameArrival =
 		formatTime(better.route.arriveAt) === formatTime(planned.arriveAt);
 	const earlier = minutesBetween(planned.departAt, better.route.departAt);
-	const stations = avoidedStations(advantage, checks);
-	const gain = stations
-		? `avoids the ${stations} elevator`
-		: "fewer at-risk elevators";
+	const stations = advantage ? avoidedStations(advantage, checks) : null;
+	const gain = !advantage
+		? "its elevators are confirmed"
+		: stations
+			? `avoids the ${stations} elevator`
+			: "fewer at-risk elevators";
 
 	return (
 		<div className="flex flex-1 flex-col">
@@ -642,7 +654,9 @@ function Loaded({
 			</Plain>
 		);
 	}
-	return <Recommendation journey={journey} watch={data.watch} />;
+	return (
+		<Recommendation journey={journey} watch={data.watch} reviewed={reviewed} />
+	);
 }
 
 export function RecommendationScreen({

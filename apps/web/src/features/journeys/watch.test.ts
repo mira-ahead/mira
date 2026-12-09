@@ -1,7 +1,9 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/api-client", () => ({ api: {} }));
+vi.mock("@/lib/api-client", () => ({
+	api: { routes: { $url: () => new URL("http://localhost/routes") } },
+}));
 vi.mock("@/features/elevators/api/get-elevators", () => ({
 	elevatorQueryOptions: (id: string) => ({ queryKey: ["elevators", id] }),
 }));
@@ -141,5 +143,56 @@ describe("statusMessage", () => {
 		expect(statusMessage({ ...base, verification: "elevator-free" })).toMatch(
 			/No elevator needed/,
 		);
+	});
+});
+
+describe("watchJourney with a reviewed alternative", () => {
+	const now = new Date().toISOString();
+	const alternative = {
+		id: "alt",
+		departAt: at,
+		arriveAt: future,
+		steps: [lift, ride],
+		elevators: ["e1"],
+	};
+	const unconfirmed = journeyWith({
+		id: "r",
+		departAt: at,
+		steps: [ride],
+		elevators: ["e1"],
+	});
+	const fresh = clientWith(
+		{ state: "working", reportedAt: now },
+		{ label: "likely_available", median: 0.9, madeAt: now },
+	);
+	const serve = (routes: unknown[]) =>
+		vi.stubGlobal(
+			"fetch",
+			vi.fn(async () => ({ ok: true, json: async () => ({ routes }) })),
+		);
+
+	it("shows the reviewed alternative when the plan is only unconfirmed", async () => {
+		serve([alternative]);
+		const result = await watchJourney(fresh, unconfirmed, {
+			routeId: "alt",
+			departAt: at,
+		});
+		expect(result?.watch?.risk).toBeNull();
+		expect(result?.watch?.better?.route.id).toBe("alt");
+	});
+
+	it("shows nothing when the reviewed alternative is no longer returned", async () => {
+		serve([]);
+		const result = await watchJourney(fresh, unconfirmed, {
+			routeId: "alt",
+			departAt: at,
+		});
+		expect(result?.watch).toBeNull();
+	});
+
+	it("does not search without a review when nothing is at risk", async () => {
+		serve([alternative]);
+		const result = await watchJourney(fresh, unconfirmed);
+		expect(result?.watch).toBeNull();
 	});
 });

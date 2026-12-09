@@ -96,30 +96,35 @@ export async function watchJourney(
 		.filter((check) => check.risky)
 		.sort((a, b) => Date.parse(a.at) - Date.parse(b.at))[0];
 	const verification = verificationOf(planned, checks);
-	if (!risk) return { checkedAt, freshness, verification, watch: null };
+	// A review link can open an alternative for a plan that is only unconfirmed,
+	// so a reviewed route is searched even when no elevator is at risk.
+	if (!risk && !reviewed) {
+		return { checkedAt, freshness, verification, watch: null };
+	}
+	if (!risk && isConfirmed(planned, checks, new Date(checkedAt))) {
+		return { checkedAt, freshness, verification, watch: null };
+	}
 	const alternatives = await Promise.all(
 		(await findAlternatives(journey, reviewed)).map(async (route) => ({
 			route,
 			checks: await checkRoute(queryClient, route),
 		})),
 	);
+	const better = reviewed
+		? (alternatives.find(
+				({ route, checks }) =>
+					route.id === reviewed.routeId &&
+					isConfirmed(route, checks, new Date(checkedAt)),
+			) ?? null)
+		: pickBetter({ route: planned, checks }, alternatives);
+	if (!risk && !better) {
+		return { checkedAt, freshness, verification, watch: null };
+	}
 	return {
 		checkedAt,
 		freshness,
 		verification,
-		watch: {
-			planned,
-			checks,
-			risk,
-			better: reviewed
-				? (alternatives.find(
-						({ route, checks }) =>
-							route.id === reviewed.routeId &&
-							isConfirmed(route, checks, new Date(checkedAt)),
-					) ?? null)
-				: pickBetter({ route: planned, checks }, alternatives),
-			checkedAt,
-		},
+		watch: { planned, checks, risk: risk ?? null, better, checkedAt },
 	};
 }
 

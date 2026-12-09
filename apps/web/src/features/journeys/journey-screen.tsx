@@ -259,7 +259,7 @@ function OtherRoutes({ journey }: { journey: SavedJourney }) {
 		body = (
 			<p className="text-caption text-muted-foreground">
 				No other step-free route avoids the{" "}
-				{watch.risk.elevator?.stationName ?? journey.from.name} elevator yet.
+				{watch.risk?.elevator?.stationName ?? journey.from.name} elevator yet.
 			</p>
 		);
 	} else if (data === null) {
