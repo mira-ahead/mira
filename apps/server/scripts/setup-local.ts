@@ -10,8 +10,10 @@ import {
 	clickHouseHttpPort,
 	describeClickHouseFailure,
 	type Env,
+	envFileNames,
 	ingestAccountStatements,
 	isLocalClickHouse,
+	isTransientFailure,
 	KEY_CHECKS,
 	keyCheckProblem,
 	parseEnvFile,
@@ -38,7 +40,8 @@ const step = (message: string) => console.info(`\n▸ ${message}`);
 
 const loadEnv = (): Env => {
 	const values: Env = {};
-	for (const file of [".env", ".env.local"]) {
+	const { NODE_ENV: nodeEnv } = shellEnv;
+	for (const file of envFileNames(nodeEnv || "development")) {
 		const path = join(serverDir, file);
 		if (existsSync(path)) {
 			Object.assign(values, parseEnvFile(readFileSync(path, "utf8")));
@@ -108,7 +111,7 @@ const waitUntilReady = async (config: Config, local: boolean) => {
 			return;
 		} catch (error) {
 			if (!(error instanceof ClickHouseError)) throw error;
-			if (error.failure.kind === "rejected" || Date.now() >= deadline) {
+			if (!isTransientFailure(error.failure) || Date.now() >= deadline) {
 				throw new SetupError(
 					describeClickHouseFailure(error.failure, {
 						url: config.CLICKHOUSE_URL,

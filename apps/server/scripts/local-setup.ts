@@ -74,12 +74,22 @@ export const parseEnvFile = (text: string): Record<string, string> => {
 		) {
 			value = value.slice(1, -1);
 		} else {
-			value = value.replace(/\s+#.*$/, "");
+			value = value.replace(/(^|\s+)#.*$/, "");
+			// A bare `KEY=` sets nothing, so it does not override another file (like varlock).
+			if (!value) continue;
 		}
 		values[match[1]] = value;
 	}
 	return values;
 };
+
+// Same order as varlock, lowest precedence first.
+export const envFileNames = (mode: string) => [
+	".env",
+	".env.local",
+	`.env.${mode}`,
+	`.env.${mode}.local`,
+];
 
 export const missingVariables = (env: Env): Variable[] =>
 	REQUIRED_VARIABLES.filter(({ name }) => !env[name]?.trim());
@@ -130,9 +140,13 @@ export const splitStatements = (sql: string): string[] => {
 			} else if (char === quote) {
 				quote = null;
 			}
-		} else if (char === "-" && sql[i + 1] === "-") {
+		} else if ((char === "-" && sql[i + 1] === "-") || char === "#") {
 			while (i < sql.length && sql[i] !== "\n") i++;
 			current += "\n";
+		} else if (char === "/" && sql[i + 1] === "*") {
+			const end = sql.indexOf("*/", i + 2);
+			i = end === -1 ? sql.length : end + 1;
+			current += " ";
 		} else if (char === "'" || char === '"' || char === "`") {
 			quote = char;
 			current += char;
@@ -175,6 +189,11 @@ export type ClickHouseFailure =
 	| { kind: "unreachable"; detail: string }
 	| { kind: "rejected"; status: number; body: string }
 	| { kind: "error"; status: number; body: string };
+
+// Waiting only helps while ClickHouse is starting: a 4xx or a mistyped host will not fix itself.
+export const isTransientFailure = (failure: ClickHouseFailure) =>
+	(failure.kind === "unreachable" && !failure.detail.includes("ENOTFOUND")) ||
+	(failure.kind === "error" && failure.status >= 500);
 
 export const describeClickHouseFailure = (
 	failure: ClickHouseFailure,

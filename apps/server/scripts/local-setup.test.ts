@@ -7,8 +7,10 @@ import {
 	clickHouseHttpPort,
 	describeClickHouseFailure,
 	describeCollectionFailure,
+	envFileNames,
 	ingestAccountStatements,
 	isLocalClickHouse,
+	isTransientFailure,
 	keyCheckProblem,
 	missingVariables,
 	parseEnvFile,
@@ -39,11 +41,52 @@ describe("parseEnvFile", () => {
 					"export B = two # inline",
 					'C="with # hash"',
 					"D='single'",
-					"E=",
+					'E=""',
 					"not a line",
 				].join("\n"),
 			),
 		).toEqual({ A: "1", B: "two", C: "with # hash", D: "single", E: "" });
+	});
+
+	it("ignores a bare KEY= so it does not override another file", () => {
+		expect(parseEnvFile("A=\nB= # nothing\nC=1")).toEqual({ C: "1" });
+	});
+});
+
+describe("envFileNames", () => {
+	it("lists the files from lowest to highest precedence", () => {
+		expect(envFileNames("development")).toEqual([
+			".env",
+			".env.local",
+			".env.development",
+			".env.development.local",
+		]);
+	});
+});
+
+describe("isTransientFailure", () => {
+	it("retries while ClickHouse is unreachable or failing server-side", () => {
+		expect(
+			isTransientFailure({ kind: "unreachable", detail: "ECONNREFUSED" }),
+		).toBe(true);
+		expect(isTransientFailure({ kind: "error", status: 503, body: "" })).toBe(
+			true,
+		);
+	});
+
+	it("gives up on a client error, a refusal or an unknown host", () => {
+		expect(isTransientFailure({ kind: "error", status: 404, body: "" })).toBe(
+			false,
+		);
+		expect(
+			isTransientFailure({ kind: "rejected", status: 401, body: "" }),
+		).toBe(false);
+		expect(
+			isTransientFailure({
+				kind: "unreachable",
+				detail: "ENOTFOUND getaddrinfo",
+			}),
+		).toBe(false);
 	});
 });
 
@@ -108,6 +151,14 @@ describe("splitStatements", () => {
 				"-- a; comment\nCREATE TABLE a (x Int8);\n\nCREATE VIEW b AS SELECT 1; -- end\n",
 			),
 		).toEqual(["CREATE TABLE a (x Int8)", "CREATE VIEW b AS SELECT 1"]);
+	});
+
+	it("drops block and hash comments that hold semicolons", () => {
+		expect(
+			splitStatements(
+				"/* drops; recreates */ SELECT 1; # note; here\nSELECT 2 /* a; b */;",
+			),
+		).toEqual(["SELECT 1", "SELECT 2"]);
 	});
 
 	it("keeps semicolons and dashes inside strings", () => {
