@@ -18,13 +18,16 @@ export type SendOptions = {
 	journeyId?: string;
 };
 
-// The journey each question was asked about, by position: the history outlives the attached journey.
-const journeyByQuestion = new Map<number, string>();
+// The journey each question was asked about lives on the question itself: the history outlives the attached journey.
+const journeyMetadata = ({ journeyContext, journeyId }: SendOptions) =>
+	journeyContext && journeyId ? { journeyId } : undefined;
 
-const rememberJourney = (index: number, journeyId: string | undefined) =>
-	journeyId && index >= 0
-		? journeyByQuestion.set(index, journeyId)
-		: journeyByQuestion.delete(index);
+const journeyOf = (message: UIMessage | undefined) => {
+	const { metadata } = message ?? {};
+	if (typeof metadata !== "object" || metadata === null) return undefined;
+	const { journeyId } = metadata as { journeyId?: unknown };
+	return typeof journeyId === "string" ? journeyId : undefined;
+};
 
 // Only sent while a journey is attached; a request without the key carries no journey.
 const requestOptions = ({ journeyContext }: SendOptions) =>
@@ -57,18 +60,22 @@ export function useMiraChat() {
 		error,
 		isBusy,
 		isWaitingForFirstToken,
-		journeyIdOf: (index: number) => journeyByQuestion.get(index - 1),
-		send: (text: string, options: SendOptions = {}) => {
-			rememberJourney(
-				miraChat.messages.length,
-				options.journeyContext && options.journeyId,
-			);
-			return sendMessage({ text }, requestOptions(options));
-		},
+		journeyIdOf: (index: number) => journeyOf(messages[index - 1]),
+		send: (text: string, options: SendOptions = {}) =>
+			sendMessage(
+				{ text, metadata: journeyMetadata(options) },
+				requestOptions(options),
+			),
 		retry: (options: SendOptions = {}) => {
-			rememberJourney(
-				miraChat.messages.findLastIndex((message) => message.role === "user"),
-				options.journeyContext && options.journeyId,
+			const index = miraChat.messages.findLastIndex(
+				(message) => message.role === "user",
+			);
+			setMessages(
+				miraChat.messages.map((message, i) =>
+					i === index
+						? { ...message, metadata: journeyMetadata(options) }
+						: message,
+				),
 			);
 			return regenerate(requestOptions(options));
 		},
@@ -77,7 +84,6 @@ export function useMiraChat() {
 			await stop();
 			clearError();
 			setMessages([]);
-			journeyByQuestion.clear();
 		},
 	};
 }
