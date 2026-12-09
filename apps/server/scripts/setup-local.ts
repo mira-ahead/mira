@@ -242,13 +242,19 @@ const run = async () => {
 		);
 	}
 
-	if (useDocker && config.CLICKHOUSE_INGEST_USER !== config.CLICKHOUSE_USER) {
-		step(`Creating the ingest account ${config.CLICKHOUSE_INGEST_USER}`);
-		for (const statement of ingestAccountStatements(
-			config.CLICKHOUSE_INGEST_USER,
-			config.CLICKHOUSE_INGEST_PASSWORD,
-		)) {
-			await admin(statement);
+	if (config.CLICKHOUSE_INGEST_USER !== config.CLICKHOUSE_USER) {
+		if (local) {
+			step(`Creating the ingest account ${config.CLICKHOUSE_INGEST_USER}`);
+			for (const statement of ingestAccountStatements(
+				config.CLICKHOUSE_INGEST_USER,
+				config.CLICKHOUSE_INGEST_PASSWORD,
+			)) {
+				await admin(statement);
+			}
+		} else {
+			console.info(
+				`\nNot creating ${config.CLICKHOUSE_INGEST_USER} on a remote ClickHouse: it must already exist and be able to insert into lift_status_raw.`,
+			);
 		}
 	}
 
