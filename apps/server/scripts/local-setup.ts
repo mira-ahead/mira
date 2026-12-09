@@ -4,9 +4,7 @@ export class SetupError extends Error {
 	override name = "SetupError";
 }
 
-// Dependency order: the views read lift_status_raw.
-// Left out on purpose: elevator-availability-hourly.sql reads the Dispotrains history tables and
-// backtest.sql holds evaluation results. Only the ML code uses them.
+// elevator-availability-hourly.sql and backtest.sql are left out: only the ML code uses them.
 export const SCHEMA_FILES = [
 	"lift-status-raw.sql",
 	"elevator-views.sql",
@@ -163,12 +161,10 @@ const identifier = (value: string, name: string) => {
 const literal = (value: string) =>
 	`'${value.replaceAll("\\", "\\\\").replaceAll("'", "\\'")}'`;
 
-// Same rights as the production `ingest` account (mira-docs/acces-clickhouse.md).
 export const ingestAccountStatements = (user: string, password: string) => {
 	const name = identifier(user, "CLICKHOUSE_INGEST_USER");
 	return [
 		`CREATE USER IF NOT EXISTS ${name} IDENTIFIED BY ${literal(password)}`,
-		// Keeps the account in step with .env when the password changes.
 		`ALTER USER ${name} IDENTIFIED BY ${literal(password)}`,
 		`GRANT INSERT ON lift_status_raw TO ${name}`,
 		`GRANT SELECT(fetched_at) ON lift_status_raw TO ${name}`,
@@ -230,7 +226,6 @@ export const KEY_CHECKS: KeyCheck[] = [
 	},
 ];
 
-// Only a refusal is certain: a timeout or a 5xx says nothing about the key.
 export const keyCheckProblem = (
 	check: Pick<KeyCheck, "name" | "service">,
 	status: number | null,

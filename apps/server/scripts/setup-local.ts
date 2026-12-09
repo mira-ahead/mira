@@ -1,4 +1,3 @@
-// Safe to run again: the schema uses IF NOT EXISTS / OR REPLACE and the data stays in the Docker volume.
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -109,7 +108,6 @@ const waitUntilReady = async (config: Config, local: boolean) => {
 			return;
 		} catch (error) {
 			if (!(error instanceof ClickHouseError)) throw error;
-			// A wrong password does not get better by waiting.
 			if (error.failure.kind === "rejected" || Date.now() >= deadline) {
 				throw new SetupError(
 					describeClickHouseFailure(error.failure, {
@@ -244,7 +242,6 @@ const run = async () => {
 		);
 	}
 
-	// A remote server has its own accounts: only the local one is created here.
 	if (useDocker && config.CLICKHOUSE_INGEST_USER !== config.CLICKHOUSE_USER) {
 		step(`Creating the ingest account ${config.CLICKHOUSE_INGEST_USER}`);
 		for (const statement of ingestAccountStatements(

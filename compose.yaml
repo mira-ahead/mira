@@ -1,14 +1,10 @@
-# By hand, give Compose the same file: it needs the variables for every command.
-#   docker compose --env-file apps/server/.env up -d --wait
-#   docker compose --env-file apps/server/.env down      stops it, the data stays
-#   docker compose --env-file apps/server/.env down -v   stops it and erases the data
+# Run by `pnpm setup:local`. By hand, pass `--env-file apps/server/.env` to every docker compose command.
 name: mira
 
 services:
   clickhouse:
     image: clickhouse/clickhouse-server:25.8
     ports:
-      # Loopback only: the database is for this machine.
       - "127.0.0.1:${CLICKHOUSE_HTTP_PORT:-8123}:8123"
     environment:
       CLICKHOUSE_USER: ${CLICKHOUSE_USER:?Set CLICKHOUSE_USER in apps/server/.env}

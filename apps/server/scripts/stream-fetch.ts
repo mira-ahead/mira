@@ -1,5 +1,4 @@
-// The ingest streams the IDFM export into ClickHouse as a request body. The Worker runtime accepts that,
-// Node's fetch (which runs setup:local) wants `duplex: "half"` for it. Load this before the ingest code.
+// Node's fetch needs `duplex: "half"` to send the streamed IDFM export; the Worker runtime doesn't.
 const nodeFetch = globalThis.fetch;
 
 globalThis.fetch = ((input: Parameters<typeof fetch>[0], init?: RequestInit) =>
