@@ -118,10 +118,7 @@ export function RouteStrip({
 	);
 }
 
-/**
- * What the route list knows: the latest status report of each elevator. It says "Reported working",
- * never "No issues detected", because it holds no forecast for the time you pass.
- */
+// Reports only, no forecast: never say "No issues detected".
 export function WatchState({
 	route,
 	elevators,

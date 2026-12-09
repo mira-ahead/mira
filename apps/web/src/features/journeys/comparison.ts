@@ -29,10 +29,6 @@ export const checkEvidence = (
 	forecast: evidenceOf(check.madeAt, now),
 });
 
-/**
- * One elevator at the time the traveller reaches it: the forecast when there is one,
- * else the latest status report, saying that the forecast is unavailable.
- */
 export const checkWord = (check: ElevatorCheck, now: string): string => {
 	if (check.risky) return riskWord(check);
 	if (check.label) return LABEL_WORDS[check.label];
@@ -57,7 +53,6 @@ export type RouteChecks =
 	| "unchecked"
 	| "checked";
 
-/** What the elevators of a route can show: nothing verified, none needed, no check back, or the checks. */
 export function routeChecksOf(
 	route: Route,
 	checks: ElevatorCheck[],

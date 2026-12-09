@@ -5,12 +5,7 @@ import { elevatorDependencies } from "./dependencies";
 
 type State = Elevator["state"];
 
-/**
- * What a route list can say about a route's elevators.
- *
- * It only has the latest status report of each elevator, not a forecast for the time the
- * traveller passes it. "Working" therefore means "reported working", never "no issue expected".
- */
+// The route list has no passage-time forecast: "working" only ever means "reported working".
 export type RouteStatus =
 	| { kind: "unverified" }
 	| { kind: "elevator-free" }

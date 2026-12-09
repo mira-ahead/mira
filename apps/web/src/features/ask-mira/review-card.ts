@@ -110,10 +110,6 @@ const atTime = (elevator: Raw) =>
 const hasIssue = (elevator: Raw, issue: string) =>
 	Array.isArray(elevator.issues) && elevator.issues.includes(issue);
 
-/**
- * How an elevator looks at the time you pass, in words: the forecast when there is one.
- * Without it, the latest status report says what it can, and the forecast gap is named.
- */
 const statusOf = (elevator: Raw) => {
 	if (isNonEmpty(elevator.forecast) && FORECASTS[elevator.forecast]) {
 		return FORECASTS[elevator.forecast];
