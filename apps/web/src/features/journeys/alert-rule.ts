@@ -108,6 +108,28 @@ export function hasVerifiedDependencies(route: Route, checks: ElevatorCheck[]) {
 	);
 }
 
+const STALE_AFTER_MS = 24 * 60 * 60 * 1000;
+
+const isStale = (time: string | null, now: Date) =>
+	time === null || now.getTime() - Date.parse(time) > STALE_AFTER_MS;
+
+/** Same bar as the server review: a missing or day-old report or forecast, or sources that disagree. */
+export const isWeak = (check: ElevatorCheck, now: Date) => {
+	const state = check.elevator?.state;
+	return (
+		isStale(check.reportedAt, now) ||
+		state === "no_recent_data" ||
+		isStale(check.madeAt, now) ||
+		(state === "working" && check.label === "unavailable") ||
+		(state === "out_of_service" && check.label === "likely_available")
+	);
+};
+
+/** An alternative Mira can still stand behind: verified dependencies, all evidence fresh and consistent. */
+export const isConfirmed = (route: Route, checks: ElevatorCheck[], now: Date) =>
+	hasVerifiedDependencies(route, checks) &&
+	checks.every((check) => !isWeak(check, now));
+
 export function verificationOf(
 	route: Route,
 	checks: ElevatorCheck[],

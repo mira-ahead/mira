@@ -13,7 +13,18 @@ export function messageText(message: UIMessage) {
 		.join("");
 }
 
-export type SendOptions = { journeyContext?: JourneyContext };
+export type SendOptions = {
+	journeyContext?: JourneyContext;
+	journeyId?: string;
+};
+
+// The journey each question was asked about, by position: the history outlives the attached journey.
+const journeyByQuestion = new Map<number, string>();
+
+const rememberJourney = (index: number, journeyId: string | undefined) =>
+	journeyId && index >= 0
+		? journeyByQuestion.set(index, journeyId)
+		: journeyByQuestion.delete(index);
 
 // Only sent while a journey is attached; a request without the key carries no journey.
 const requestOptions = ({ journeyContext }: SendOptions) =>
@@ -46,14 +57,27 @@ export function useMiraChat() {
 		error,
 		isBusy,
 		isWaitingForFirstToken,
-		send: (text: string, options: SendOptions = {}) =>
-			sendMessage({ text }, requestOptions(options)),
-		retry: (options: SendOptions = {}) => regenerate(requestOptions(options)),
+		journeyIdOf: (index: number) => journeyByQuestion.get(index - 1),
+		send: (text: string, options: SendOptions = {}) => {
+			rememberJourney(
+				miraChat.messages.length,
+				options.journeyContext && options.journeyId,
+			);
+			return sendMessage({ text }, requestOptions(options));
+		},
+		retry: (options: SendOptions = {}) => {
+			rememberJourney(
+				miraChat.messages.findLastIndex((message) => message.role === "user"),
+				options.journeyContext && options.journeyId,
+			);
+			return regenerate(requestOptions(options));
+		},
 		stop,
 		reset: async () => {
 			await stop();
 			clearError();
 			setMessages([]);
+			journeyByQuestion.clear();
 		},
 	};
 }

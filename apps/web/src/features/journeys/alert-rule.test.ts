@@ -4,6 +4,7 @@ import {
 	type ElevatorCheck,
 	elevatorStops,
 	freshnessOf,
+	isConfirmed,
 	isRisky,
 	parseDismissed,
 	pendingRisk,
@@ -115,6 +116,43 @@ describe("journey watch", () => {
 			checks: [],
 		};
 		expect(pickBetter(planned, [noChecks, noEvidence, noStep])).toBeNull();
+	});
+});
+
+describe("confirmed alternative", () => {
+	const alternative = route("a", "72", "2026-12-05T08:00:00.000Z", ["e1"]);
+	const now = new Date("2026-12-05T08:00:00.000Z");
+
+	it("accepts fresh, consistent evidence", () => {
+		expect(isConfirmed(alternative, [verifiedCheck("e1", false)], now)).toBe(
+			true,
+		);
+	});
+
+	it("rejects a report and a forecast two days old", () => {
+		const stale = {
+			...verifiedCheck("e1", false),
+			reportedAt: "2026-12-03T07:50:00.000Z",
+			madeAt: "2026-12-03T06:00:00.000Z",
+		};
+		expect(isConfirmed(alternative, [stale], now)).toBe(false);
+	});
+
+	it("rejects a missing forecast", () => {
+		const noForecast = {
+			...verifiedCheck("e1", false),
+			label: null,
+			madeAt: null,
+		};
+		expect(isConfirmed(alternative, [noForecast], now)).toBe(false);
+	});
+
+	it("rejects a report and a forecast that contradict each other", () => {
+		const contradictory = {
+			...verifiedCheck("e1", true),
+			label: "unavailable" as const,
+		};
+		expect(isConfirmed(alternative, [contradictory], now)).toBe(false);
 	});
 });
 

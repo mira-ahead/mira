@@ -12,7 +12,7 @@ import {
 	type ElevatorCheck,
 	elevatorStops,
 	freshnessOf,
-	hasVerifiedDependencies,
+	isConfirmed,
 	isRisky,
 	parseDismissed,
 	pendingRisk,
@@ -115,7 +115,7 @@ export async function watchJourney(
 				? (alternatives.find(
 						({ route, checks }) =>
 							route.id === reviewed.routeId &&
-							hasVerifiedDependencies(route, checks),
+							isConfirmed(route, checks, new Date(checkedAt)),
 					) ?? null)
 				: pickBetter({ route: planned, checks }, alternatives),
 			checkedAt,

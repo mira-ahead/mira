@@ -49,7 +49,7 @@ export function AskMiraScreen({ journeyId }: { journeyId?: string }) {
 	const sendOptions = () => {
 		const current = attachedId ? attachmentOf(attachedId) : null;
 		return current?.status === "attached"
-			? { journeyContext: current.context }
+			? { journeyContext: current.context, journeyId: attachedId ?? undefined }
 			: {};
 	};
 	const apiStatus = useApiStatus();
@@ -101,7 +101,7 @@ export function AskMiraScreen({ journeyId }: { journeyId?: string }) {
 								</MessageScrollerItem>
 							)}
 
-							{chat.messages.map((message) => {
+							{chat.messages.map((message, index) => {
 								const text = messageText(message);
 								if (message.role === "user") {
 									return (
@@ -111,17 +111,18 @@ export function AskMiraScreen({ journeyId }: { journeyId?: string }) {
 									);
 								}
 								if (!text) return null;
-								const reviewed = attachedId
+								const reviewedId = chat.journeyIdOf(index);
+								const reviewed = reviewedId
 									? reviewedAlternative(message)
 									: null;
 								return (
 									<MessageScrollerItem key={message.id}>
 										<AssistantMessage
 											action={
-												attachedId && reviewed ? (
+												reviewedId && reviewed ? (
 													<Link
 														to="/journeys/$journeyId/recommendation"
-														params={{ journeyId: attachedId }}
+														params={{ journeyId: reviewedId }}
 														search={{
 															alternative: reviewed.routeId,
 															departAt: reviewed.departAt,
