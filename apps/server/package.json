@@ -9,7 +9,8 @@
 		"test": "NODE_ENV=test varlock run -- vitest run",
 		"deploy": "varlock-wrangler deploy",
 		"cf-typegen": "varlock-wrangler types",
-		"env:generate": "varlock codegen"
+		"env:generate": "varlock codegen",
+		"setup:local": "tsx scripts/setup-local.ts"
 	},
 	"dependencies": {
 		"@ai-sdk/mistral": "^4.0.89",
@@ -33,6 +34,7 @@
 		"@cloudflare/workers-types": "catalog:",
 		"@mira/config": "workspace:*",
 		"@types/node": "catalog:",
+		"tsx": "^4.23.15",
 		"typescript": "catalog:",
 		"vitest": "^5.1.1",
 		"wrangler": "4.166.0"
