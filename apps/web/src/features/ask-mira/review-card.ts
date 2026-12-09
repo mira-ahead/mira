@@ -31,7 +31,23 @@ const UNVERIFIED: Record<string, string> = {
 	journey_over: "anything, because this journey is already over",
 };
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
+// What the review tool may return, read defensively: nothing is trusted until checked.
+type Raw = {
+	outcome?: unknown;
+	plan?: unknown;
+	elevators?: unknown;
+	alternative?: unknown;
+	uncertainty?: unknown;
+	error?: unknown;
+	id?: unknown;
+	departAt?: unknown;
+	departShiftMinutes?: unknown;
+	arriveShiftMinutes?: unknown;
+	durationMinutes?: unknown;
+	avoidsAtRiskElevators?: unknown;
+};
+
+const isRecord = (value: unknown): value is Raw =>
 	typeof value === "object" && value !== null;
 
 const isNonEmpty = (value: unknown): value is string =>
@@ -40,13 +56,15 @@ const isNonEmpty = (value: unknown): value is string =>
 const plural = (count: number, word: string) =>
 	`${count} ${word}${count === 1 ? "" : "s"}`;
 
-const shift = (minutes: number, early: string, late: string) =>
-	`${minutes < 0 ? early : late} ${plural(Math.abs(minutes), "min")}`;
+const shift = (minutes: number) =>
+	`${Math.abs(minutes)} min ${minutes < 0 ? "earlier" : "later"}`;
 
 const finiteInt = (value: unknown) =>
-	typeof value === "number" && Number.isFinite(value) ? Math.round(value) : null;
+	typeof value === "number" && Number.isFinite(value)
+		? Math.round(value)
+		: null;
 
-const keepDetail = (output: Record<string, unknown>) => {
+const keepDetail = (output: Raw) => {
 	const plan = isRecord(output.plan) ? output.plan : {};
 	const count = Array.isArray(plan.elevators) ? plan.elevators.length : 0;
 	return count > 0
@@ -54,15 +72,15 @@ const keepDetail = (output: Record<string, unknown>) => {
 		: "Nothing on your route looks at risk.";
 };
 
-const alternativeDetail = (alternative: Record<string, unknown>) => {
+const alternativeDetail = (alternative: Raw) => {
 	const parts: string[] = [];
 	const depart = finiteInt(alternative.departShiftMinutes);
 	if (depart !== null && depart !== 0) {
-		parts.push(`Leaves ${shift(depart, "earlier", "later")}`);
+		parts.push(`Leaves ${shift(depart)}`);
 	}
 	const arrive = finiteInt(alternative.arriveShiftMinutes);
 	if (arrive !== null && arrive !== 0) {
-		parts.push(`arrives ${shift(arrive, "earlier", "later")}`);
+		parts.push(`arrives ${shift(arrive)}`);
 	}
 	const duration = finiteInt(alternative.durationMinutes);
 	if (duration !== null && duration > 0) parts.push(`takes ${duration} min`);
@@ -70,12 +88,13 @@ const alternativeDetail = (alternative: Record<string, unknown>) => {
 	if (avoids !== null && avoids > 0) {
 		parts.push(`avoids ${plural(avoids, "at-risk elevator")}`);
 	}
-	if (parts.length === 0) return "Mira found a route that fits your plan better.";
+	if (parts.length === 0)
+		return "Mira found a route that fits your plan better.";
 	const [first = "", ...rest] = parts;
 	return `${[first, ...rest].join(", ")}.`;
 };
 
-const uncertainDetail = (output: Record<string, unknown>) => {
+const uncertainDetail = (output: Raw) => {
 	const reasons = [
 		...(Array.isArray(output.uncertainty) ? output.uncertainty : []),
 		...(isNonEmpty(output.error) ? [output.error] : []),
@@ -89,16 +108,20 @@ const uncertainDetail = (output: Record<string, unknown>) => {
 		: "Mira could not verify enough to recommend keeping or changing this journey.";
 };
 
-/** The card for a finished journey review in this message, or null for plain text. */
+/** The card for the last finished journey review in this message, or null for plain text. */
 export function reviewCard(message: UIMessage): ReviewCard | null {
-	for (const part of message.parts) {
+	for (const part of [...message.parts].reverse()) {
 		if (part.type !== "tool-review_journey") continue;
 		if (!("state" in part) || part.state !== "output-available") continue;
 		const { output } = part as { output?: unknown };
 		if (!isRecord(output)) continue;
 		const { outcome } = output;
 		if (outcome === "keep") {
-			return { verdict: "keep", title: TITLES.keep, detail: keepDetail(output) };
+			return {
+				verdict: "keep",
+				title: TITLES.keep,
+				detail: keepDetail(output),
+			};
 		}
 		if (outcome === "uncertain") {
 			return {

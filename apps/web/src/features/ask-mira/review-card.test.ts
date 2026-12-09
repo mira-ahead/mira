@@ -42,7 +42,7 @@ test("review_alternative carries the trade-off and the exact alternative", () =>
 		alternative: { routeId: alternative.id, departAt: alternative.departAt },
 	});
 	expect(card?.detail).toBe(
-		"Leaves earlier 10 min, arrives later 5 min, takes 32 min, avoids 1 at-risk elevator.",
+		"Leaves 10 min earlier, arrives 5 min later, takes 32 min, avoids 1 at-risk elevator.",
 	);
 });
 
@@ -53,7 +53,10 @@ test("uncertain says what could not be verified", () => {
 			uncertainty: ["stale_report", "missing_forecast", "journey_over"],
 		}),
 	);
-	expect(card).toMatchObject({ verdict: "uncertain", title: "Needs verification" });
+	expect(card).toMatchObject({
+		verdict: "uncertain",
+		title: "Needs verification",
+	});
 	expect(card?.detail).toBe(
 		"Mira could not verify an elevator report that is over a day old or a forecast for an elevator.",
 	);
@@ -67,7 +70,13 @@ test("a failed review is still needs verification", () => {
 });
 
 test.each([
-	["an alternative without a valid departure", { outcome: "review_alternative", alternative: { id: "x", departAt: "soon" } }],
+	[
+		"an alternative without a valid departure",
+		{
+			outcome: "review_alternative",
+			alternative: { id: "x", departAt: "soon" },
+		},
+	],
 	["an unknown outcome", { outcome: "maybe" }],
 	["a missing output", undefined],
 ])("renders as text for %s", (_, output) => {
@@ -75,7 +84,9 @@ test.each([
 });
 
 test("renders as text while running, for other tools and older messages", () => {
-	expect(reviewCard(message({ outcome: "keep" }, "input-available"))).toBeNull();
+	expect(
+		reviewCard(message({ outcome: "keep" }, "input-available")),
+	).toBeNull();
 	expect(
 		reviewCard({
 			id: "m",
@@ -87,7 +98,33 @@ test("renders as text while running, for other tools and older messages", () => 
 		reviewCard({
 			id: "m",
 			role: "assistant",
-			parts: [{ type: "tool-get_elevator_status", state: "output-available", output: { outcome: "keep" } }],
+			parts: [
+				{
+					type: "tool-get_elevator_status",
+					state: "output-available",
+					output: { outcome: "keep" },
+				},
+			],
 		} as unknown as UIMessage),
 	).toBeNull();
+});
+
+test("the last finished review wins", () => {
+	const card = reviewCard({
+		id: "m",
+		role: "assistant",
+		parts: [
+			{
+				type: "tool-review_journey",
+				state: "output-available",
+				output: { outcome: "uncertain" },
+			},
+			{
+				type: "tool-review_journey",
+				state: "output-available",
+				output: { outcome: "keep" },
+			},
+		],
+	} as unknown as UIMessage);
+	expect(card?.verdict).toBe("keep");
 });

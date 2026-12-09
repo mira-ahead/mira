@@ -18,25 +18,27 @@ export function UserMessage({ text }: { text: string }) {
 export function AssistantMessage({
 	children,
 	isStreaming = false,
-	action,
+	footer,
 }: {
 	children: string;
 	isStreaming?: boolean;
-	action?: ReactNode;
+	footer?: ReactNode;
 }) {
 	return (
 		<div className="flex gap-2.5">
 			<MiraAvatar className="mt-0.5 size-9" />
 			<div className="min-w-0 flex-1">
 				<span className="sr-only">Mira said:</span>
-				<div
-					className={cn(
-						"ui-card w-fit max-w-full rounded-[22px] rounded-tl-[6px] px-4 py-3 text-[1rem] leading-6",
-					)}
-				>
-					<Streamdown isAnimating={isStreaming}>{children}</Streamdown>
-					{action}
-				</div>
+				{children && (
+					<div
+						className={cn(
+							"ui-card w-fit max-w-full rounded-[22px] rounded-tl-[6px] px-4 py-3 text-[1rem] leading-6",
+						)}
+					>
+						<Streamdown isAnimating={isStreaming}>{children}</Streamdown>
+					</div>
+				)}
+				{footer}
 			</div>
 		</div>
 	);

@@ -8,7 +8,6 @@ import {
 	MessageScrollerViewport,
 } from "@mira/ui/components/message-scroller";
 import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react";
-import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { ScreenHeader } from "@/components/shell/screen-header";
@@ -26,9 +25,10 @@ import {
 } from "./components/chat-messages";
 import { ChatSuggestions } from "./components/chat-suggestions";
 import { JourneyChip } from "./components/journey-chip";
+import { JourneyReviewCard } from "./components/journey-review-card";
 import { messageText, useMiraChat } from "./hooks/use-mira-chat";
 import { buildJourneyAttachment } from "./journey-context";
-import { reviewedAlternative } from "./review-alternative";
+import { reviewCard } from "./review-card";
 
 const attachmentOf = (journeyId: string) =>
 	buildJourneyAttachment(getJourney(journeyId), {
@@ -110,27 +110,20 @@ export function AskMiraScreen({ journeyId }: { journeyId?: string }) {
 										</MessageScrollerItem>
 									);
 								}
-								if (!text) return null;
 								const reviewedId = chat.journeyIdOf(index);
-								const reviewed = reviewedId
-									? reviewedAlternative(message)
-									: null;
+								const found = reviewCard(message);
+								// An alternative with no journey to open it in stays plain text.
+								const card = found?.alternative && !reviewedId ? null : found;
+								if (!text && !card) return null;
 								return (
 									<MessageScrollerItem key={message.id}>
 										<AssistantMessage
-											action={
-												reviewedId && reviewed ? (
-													<Link
-														to="/journeys/$journeyId/recommendation"
-														params={{ journeyId: reviewedId }}
-														search={{
-															alternative: reviewed.routeId,
-															departAt: reviewed.departAt,
-														}}
-														className="text-primary mt-2 inline-flex min-h-11 items-center text-[0.9375rem] font-semibold underline-offset-4 hover:underline"
-													>
-														Open the comparison
-													</Link>
+											footer={
+												card ? (
+													<JourneyReviewCard
+														card={card}
+														journeyId={reviewedId}
+													/>
 												) : undefined
 											}
 											isStreaming={
