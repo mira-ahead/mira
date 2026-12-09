@@ -1,24 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { AskMiraScreen } from "@/features/ask-mira/ask-mira-screen";
+import { parseAskSearch } from "@/features/ask-mira/review-question";
 
 export const Route = createFileRoute("/_app/ask")({
-	validateSearch: (search: {
-		journey?: unknown;
-		review?: unknown;
-	}): { journey?: string; review?: true } => {
-		const journey =
-			typeof search.journey === "string" && search.journey
-				? search.journey
-				: undefined;
-		return {
-			journey,
-			review:
-				journey && (search.review === true || search.review === "true")
-					? true
-					: undefined,
-		};
-	},
+	validateSearch: parseAskSearch,
 	head: () => ({ meta: [{ title: "Ask Mira - Mira" }] }),
 	component: AskRoute,
 });

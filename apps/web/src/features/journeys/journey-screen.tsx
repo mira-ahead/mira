@@ -204,9 +204,7 @@ function JourneyDetails({ journey }: { journey: SavedJourney }) {
 
 			<WatchFreshness journey={journey} />
 
-			<JourneyTimeline journey={journey} />
-
-			<div className="mt-9 px-5">
+			<div className="mt-6 px-5">
 				<Link
 					to="/ask"
 					search={{ journey: journey.id, review: true }}
@@ -214,9 +212,14 @@ function JourneyDetails({ journey }: { journey: SavedJourney }) {
 				>
 					Check this journey
 				</Link>
-				<p className="text-caption text-muted-foreground mb-5 text-center">
+				<p className="text-caption text-muted-foreground text-center">
 					Mira tells you whether to keep it or take another route.
 				</p>
+			</div>
+
+			<JourneyTimeline journey={journey} />
+
+			<div className="mt-9 px-5">
 				<OtherRoutes journey={journey} />
 				<WatchLog journey={journey} elevators={elevators} />
 				<JourneyRiskEntry journeyId={journey.id} />

@@ -29,7 +29,7 @@ import { JourneyReviewCard } from "./components/journey-review-card";
 import { messageText, useMiraChat } from "./hooks/use-mira-chat";
 import { buildJourneyAttachment } from "./journey-context";
 import { reviewCard } from "./review-card";
-import { REVIEW_QUESTION } from "./review-question";
+import { reviewPrefill } from "./review-question";
 
 const attachmentOf = (journeyId: string) =>
 	buildJourneyAttachment(getJourney(journeyId), {
@@ -59,7 +59,7 @@ export function AskMiraScreen({
 			? { journeyContext: current.context, journeyId: attachedId ?? undefined }
 			: {};
 	};
-	const prefill = Boolean(review && attachment?.status === "attached");
+	const prefill = reviewPrefill(review, attachment);
 	const apiStatus = useApiStatus();
 	const lastMessage = chat.messages.at(-1);
 
@@ -178,10 +178,10 @@ export function AskMiraScreen({
 
 			<div className="shrink-0 px-4 pt-1 pb-3">
 				<ChatComposer
-					key={`${attachedId}:${prefill}`}
+					key={`${attachedId}:${prefill !== ""}`}
 					isBusy={chat.isBusy}
 					placeholder="Ask Mira anything…"
-					initialValue={prefill ? REVIEW_QUESTION : ""}
+					initialValue={prefill}
 					onSend={(text) => void chat.send(text, sendOptions())}
 					onStop={() => void chat.stop()}
 					attachment={
