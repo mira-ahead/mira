@@ -27,6 +27,7 @@ import {
 	elevatorDependencies,
 	isElevatorFree,
 } from "@/features/routes/dependencies";
+import { NO_ELEVATOR_NEEDED } from "@/features/routes/route-status";
 import type { api } from "@/lib/api-client";
 
 import { routeName } from "./alert-rule";
@@ -141,7 +142,7 @@ export function JourneySummary({ journey }: { journey: Itinerary }) {
 						? "elevators not verified"
 						: elevatorIds.length
 							? `${elevatorIds.length} elevator${elevatorIds.length > 1 ? "s" : ""}`
-							: "no elevator"}
+							: NO_ELEVATOR_NEEDED}
 				</span>
 			</div>
 		</section>
@@ -565,7 +566,7 @@ function ElevatorCard({
 					) : isPending ? (
 						"Loading the forecast…"
 					) : (
-						`No forecast for ${formatTime(at)}`
+						`Forecast unavailable for ${formatTime(at)}`
 					)}
 				</span>
 				{elevator && (

@@ -6,9 +6,9 @@ import { useId, useReducer, useState } from "react";
 
 import { formatPercent, formatTime } from "@/features/forecast/format";
 
-import { routeName } from "./alert-rule";
+import { riskWord, routeName } from "./alert-rule";
 import type { SavedJourney } from "./store";
-import { keepPlan, pendingAlert, riskWord, useJourneyWatch } from "./watch";
+import { keepPlan, pendingAlert, useJourneyWatch } from "./watch";
 import { WatchFailure } from "./watch-status";
 
 /** Mira's alert for one saved journey; renders nothing while the journey looks good. */

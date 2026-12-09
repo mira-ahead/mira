@@ -180,14 +180,3 @@ export function hasKeptPlan(journeyId: string) {
 		key.startsWith(`${journeyId}:`),
 	);
 }
-
-export const LABEL_WORDS = {
-	likely_available: "likely available",
-	uncertain: "uncertain",
-	unavailable: "unavailable",
-} as const;
-
-export const riskWord = (check: ElevatorCheck) =>
-	check.elevator?.state === "out_of_service"
-		? "out of service"
-		: LABEL_WORDS[check.label ?? "uncertain"];

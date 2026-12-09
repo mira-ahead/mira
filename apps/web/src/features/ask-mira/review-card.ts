@@ -35,9 +35,9 @@ const MAX_EVIDENCE = 3;
 // Plain-language account of what Mira could not verify, by reason code.
 const UNVERIFIED: Record<string, string> = {
 	dependencies_unverified: "which elevators this route depends on",
-	missing_report: "a recent report for an elevator",
+	missing_report: "a recent status report for an elevator",
 	stale_report: "an elevator report that is over a day old",
-	missing_forecast: "a forecast for an elevator",
+	missing_forecast: "a forecast for when you reach an elevator",
 	stale_forecast: "a forecast that is over a day old",
 	contradictory_evidence: "elevator reports that contradict each other",
 	passage_time_unknown: "when you reach an elevator",
@@ -107,13 +107,27 @@ const stationOf = (elevator: Raw) =>
 const atTime = (elevator: Raw) =>
 	isNonEmpty(elevator.passageAtParis) ? ` at ${elevator.passageAtParis}` : "";
 
-/** How an elevator looks at the time you pass, in words. */
+const hasIssue = (elevator: Raw, issue: string) =>
+	Array.isArray(elevator.issues) && elevator.issues.includes(issue);
+
 const statusOf = (elevator: Raw) => {
-	if (elevator.state === "out_of_service") return "out of service";
 	if (isNonEmpty(elevator.forecast) && FORECASTS[elevator.forecast]) {
 		return FORECASTS[elevator.forecast];
 	}
-	return "no recent data";
+	if (elevator.state === "out_of_service") {
+		return hasIssue(elevator, "stale_report") ||
+			hasIssue(elevator, "missing_report")
+			? "reported out of service over a day ago, forecast unavailable"
+			: "reported out of service, forecast unavailable";
+	}
+	if (
+		elevator.state === "working" &&
+		!hasIssue(elevator, "stale_report") &&
+		!hasIssue(elevator, "missing_report")
+	) {
+		return "reported working, forecast unavailable";
+	}
+	return "no recent status report";
 };
 
 const toneOf = (elevator: Raw): Evidence["tone"] => {

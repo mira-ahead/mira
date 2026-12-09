@@ -335,7 +335,7 @@ function RiskResult({
 					>
 						<span className="text-body min-w-0">{nameOf(id)}</span>
 						<Badge variant="unknown" icon={<QuestionIcon aria-hidden />}>
-							No forecast
+							Forecast unavailable
 						</Badge>
 					</li>
 				))}
