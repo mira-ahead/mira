@@ -206,16 +206,22 @@ function JourneyDetails({ journey }: { journey: SavedJourney }) {
 
 			<WatchFreshness journey={journey} />
 
+			<div className="mt-6 px-5">
+				<Link
+					to="/ask"
+					search={{ journey: journey.id, review: true }}
+					className={cn(buttonVariants({ size: "lg" }), "mb-2 w-full")}
+				>
+					Check this journey
+				</Link>
+				<p className="text-caption text-muted-foreground text-center">
+					Mira tells you whether to keep it or take another route.
+				</p>
+			</div>
+
 			<JourneyTimeline journey={journey} />
 
 			<div className="mt-9 px-5">
-				<Link
-					to="/ask"
-					search={{ journey: journey.id }}
-					className={cn(buttonVariants({ variant: "outline" }), "mb-5 w-full")}
-				>
-					Ask Mira about this journey
-				</Link>
 				<OtherRoutes journey={journey} />
 				<WatchLog journey={journey} elevators={elevators} />
 				<JourneyRiskEntry journeyId={journey.id} />
