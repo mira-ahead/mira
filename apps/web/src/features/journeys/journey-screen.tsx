@@ -29,7 +29,7 @@ import {
 } from "@/features/routes/dependencies";
 import type { api } from "@/lib/api-client";
 
-import { routeLines, routeName } from "./alert-rule";
+import { routeName } from "./alert-rule";
 import { WatchHeadline } from "./journey-status";
 import { type SavedJourney, useJourneys } from "./store";
 import { useJourneyWatch } from "./watch";
@@ -106,7 +106,9 @@ export function JourneySummary({ journey }: { journey: Itinerary }) {
 	const { elevatorIds } = useRouteElevators(route);
 	const dependencies = elevatorDependencies(route);
 	const duration = minutesBetween(journey.departAt, journey.arriveAt);
-	const rideLines = routeLines(route);
+	const rides = route.steps.flatMap((step) =>
+		step.type === "ride" && step.line ? [step] : [],
+	);
 
 	return (
 		<section aria-label="Journey summary" className="px-5">
@@ -120,11 +122,11 @@ export function JourneySummary({ journey }: { journey: Itinerary }) {
 				/>
 			</div>
 			<div className="text-caption text-muted-foreground mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-				{rideLines.length > 0 && (
+				{rides.length > 0 && (
 					<ul aria-label="Lines" className="flex gap-1">
-						{rideLines.map((code, i) => (
-							<li key={`${code}-${i}`}>
-								<RideBadge code={code} size="md" />
+						{rides.map((ride, i) => (
+							<li key={`${ride.line}-${i}`}>
+								<RideBadge code={ride.line ?? ""} mode={ride.mode} size="md" />
 							</li>
 						))}
 					</ul>
@@ -235,9 +237,17 @@ function OtherRoutes({ journey }: { journey: SavedJourney }) {
 			<div className="grid justify-items-start gap-3">
 				<p className="flex flex-wrap items-center gap-2 text-[15px] font-semibold">
 					<span className="flex gap-1">
-						{routeLines(better.route).map((code, i) => (
-							<RideBadge key={`${code}-${i}`} code={code} />
-						))}
+						{better.route.steps.flatMap((step, i) =>
+							step.type === "ride" && step.line ? (
+								<RideBadge
+									key={`${step.line}-${i}`}
+									code={step.line}
+									mode={step.mode}
+								/>
+							) : (
+								[]
+							),
+						)}
 					</span>
 					{routeName(better.route)}
 				</p>
@@ -441,12 +451,14 @@ function Segment({
 }
 
 function RideSegment({ step, next }: { step: Step; next: string }) {
-	const line = useLine(step.line);
+	const line = useLine(step.line, step.mode);
 	return (
 		<Segment railColor={line?.color ?? "var(--track)"}>
 			<div className="ui-card my-1 rounded-[16px] px-3.5 py-3">
 				<p className="flex flex-wrap items-center gap-2 text-[15px] font-semibold">
-					{step.line && <RideBadge code={step.line} size="md" />}
+					{step.line && (
+						<RideBadge code={step.line} mode={step.mode} size="md" />
+					)}
 					to {step.to}
 				</p>
 				<p className="text-caption text-muted-foreground tabular mt-1">

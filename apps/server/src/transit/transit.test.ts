@@ -128,6 +128,60 @@ describe("buildRoutes", () => {
 		expect(buildRoutes([stairs, escalator], stationElevators, [])).toEqual([]);
 	});
 
+	it("names the mode of each ride", () => {
+		const bus = journey([
+			walk(),
+			{
+				...ride(chatelet, gareDeLyon, "91"),
+				display_informations: { code: "91", commercial_mode: "Bus" },
+			},
+		]);
+		const metro = journey([
+			walk(),
+			{
+				...ride(chatelet, gareDeLyon, "14"),
+				display_informations: { code: "14", commercial_mode: "Métro" },
+			},
+		]);
+		const [busRoute, metroRoute] = buildRoutes(
+			[bus, metro],
+			stationElevators,
+			[],
+		);
+		expect(busRoute?.steps.find((step) => step.type === "ride")?.mode).toBe(
+			"bus",
+		);
+		expect(metroRoute?.steps.find((step) => step.type === "ride")?.mode).toBe(
+			"metro",
+		);
+	});
+
+	it("treats a bus-only route as needing no elevator", () => {
+		const bus = journey([
+			walk(),
+			{
+				...ride(chatelet, gareDeLyon, "91"),
+				display_informations: { code: "91", commercial_mode: "Bus" },
+			},
+		]);
+		const [route] = buildRoutes([bus], stationElevators, []);
+		expect(route?.elevatorFree).toBe(true);
+		expect(route?.elevators).toEqual([]);
+	});
+
+	it("keeps a mixed bus and metro route unverified", () => {
+		const mixed = journey([
+			walk(),
+			{
+				...ride(chatelet, gareDeLyon, "91"),
+				display_informations: { code: "91", commercial_mode: "Bus" },
+			},
+			ride(gareDeLyon, chatelet, "14"),
+		]);
+		const [route] = buildRoutes([mixed], stationElevators, []);
+		expect(route?.elevatorFree).toBeUndefined();
+	});
+
 	it("drops a walk-only route", () => {
 		expect(buildRoutes([journey([walk()])], stationElevators, [])).toEqual([]);
 	});

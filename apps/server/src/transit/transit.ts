@@ -8,12 +8,15 @@ const STAIRS_INSTRUCTION = /escalier/i;
 const STAIRS_PATHWAY_MODES = new Set([2, 4]);
 const STOP_AREA_PREFIX = "stop_area:IDFM:";
 
+export type RideMode = "bus" | "metro" | "rer" | "train" | "tram";
+
 export type Step = {
 	type: "walk" | "elevator" | "ride";
 	from: string;
 	to: string;
 	at: string;
 	line?: string;
+	mode?: RideMode;
 	elevatorId?: string;
 };
 
@@ -40,7 +43,7 @@ export type NavitiaSection = {
 	arrival_date_time: string;
 	from?: NavitiaPlace;
 	to?: NavitiaPlace;
-	display_informations?: { code?: string };
+	display_informations?: { code?: string; commercial_mode?: string };
 	path?: { instruction?: string }[];
 	vias?: { id?: string; pathway_mode?: number }[];
 };
@@ -132,6 +135,28 @@ const hasStairs = (journey: NavitiaJourney) =>
 const rides = (journey: NavitiaJourney) =>
 	journey.sections.filter((section) => section.type === "public_transport");
 
+// Navitia names the commercial mode in French ("Bus", "Métro", "Tramway", ...).
+const modeOf = (section: NavitiaSection): RideMode | undefined => {
+	const name = (section.display_informations?.commercial_mode ?? "")
+		.normalize("NFD")
+		.replace(/[\u0300-\u036f]/g, "")
+		.toLowerCase();
+	if (name.startsWith("bus") || name.includes("autocar")) return "bus";
+	if (name.startsWith("metro")) return "metro";
+	if (name.startsWith("tram")) return "tram";
+	if (name === "rer") return "rer";
+	if (name.includes("train") || name === "ter" || name === "transilien") {
+		return "train";
+	}
+	return undefined;
+};
+
+// A bus has no elevator: a journey made of buses only depends on none.
+const busOnly = (journey: NavitiaJourney) => {
+	const legs = rides(journey);
+	return legs.length > 0 && legs.every((leg) => modeOf(leg) === "bus");
+};
+
 export const stationsOf = (journey: NavitiaJourney) => {
 	const legs = rides(journey);
 	const [first] = legs;
@@ -189,6 +214,7 @@ const toSteps = (journey: NavitiaJourney, passages?: DemoPassage[]): Step[] => {
 					to,
 					at,
 					line: section.display_informations?.code ?? "",
+					...(modeOf(section) ? { mode: modeOf(section) } : {}),
 				},
 				...(section === lastRide
 					? elevatorSteps(
@@ -258,22 +284,27 @@ export const buildRoutes = (
 					sameList(route.stations, stations) && sameList(route.lines, lines),
 			);
 			const passages = demo ? passagesFor(demo, journey) : undefined;
+			const noElevator = busOnly(journey);
 			return {
-				...(passages?.length === 0 ? { elevatorFree: true as const } : {}),
+				...(passages?.length === 0 || noElevator
+					? { elevatorFree: true as const }
+					: {}),
 				id: `${lines.join("+")}-${journey.departure_date_time}`,
 				departAt: fromNavitiaDatetime(journey.departure_date_time),
 				arriveAt: fromNavitiaDatetime(journey.arrival_date_time),
 				durationMin: Math.round(journey.duration / 60),
 				steps: toSteps(journey, passages),
-				elevators: passages
-					? passages.flatMap((passage) => passage.elevatorIds)
-					: [
-							...new Set(
-								stations.flatMap((station) =>
-									elevatorsAt(journey, station, stationElevators),
+				elevators: noElevator
+					? []
+					: passages
+						? passages.flatMap((passage) => passage.elevatorIds)
+						: [
+								...new Set(
+									stations.flatMap((station) =>
+										elevatorsAt(journey, station, stationElevators),
+									),
 								),
-							),
-						],
+							],
 			};
 		});
 
