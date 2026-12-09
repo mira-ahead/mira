@@ -12,44 +12,100 @@ const message = (output: unknown, state = "output-available") =>
 
 const alternative = {
 	id: "1-20261208T085000",
+	label: "Bus 72",
 	departAt: "2026-12-08T07:50:00.000Z",
-	departShiftMinutes: -10,
-	arriveShiftMinutes: 5,
+	arriveAtParis: "09:30",
+	departShiftMinutes: -7,
+	arriveShiftMinutes: 0,
 	durationMinutes: 32,
-	avoidsAtRiskElevators: 1,
+	elevators: 0,
+	avoidsAtRiskElevators: 0,
+};
+
+const gareDeLyon = {
+	station: "Gare de Lyon",
+	passageAtParis: "09:26",
+	state: "working",
+	forecast: "uncertain",
+	atRisk: true,
+	issues: [],
 };
 
 test("keep reads as keep with a supported reason", () => {
 	const card = reviewCard(
 		message({
 			outcome: "keep",
-			plan: { state: "clear", elevators: [{ id: "a" }, { id: "b" }] },
+			plan: {
+				state: "clear",
+				elevators: [
+					{ ...gareDeLyon, forecast: "likely_available", atRisk: false },
+					{ station: "Auber", forecast: "likely_available", issues: [] },
+				],
+			},
 			uncertainty: [],
 		}),
 	);
 	expect(card).toMatchObject({ verdict: "keep", title: "Keep this journey" });
 	expect(card?.detail).toContain("2 elevators");
+	expect(card?.chips).toEqual(["2 elevators checked", "All look available"]);
+	expect(card?.evidence[0]).toEqual({
+		tone: "ok",
+		text: "Gare de Lyon · likely available at 09:26",
+	});
 	expect(card?.alternative).toBeUndefined();
 });
 
-test("review_alternative carries the trade-off and the exact alternative", () => {
+test("review_alternative carries the trade-off, the evidence and the exact alternative", () => {
 	const card = reviewCard(
-		message({ outcome: "review_alternative", alternative }),
+		message({
+			outcome: "review_alternative",
+			plan: { state: "risky", elevators: [gareDeLyon] },
+			alternative,
+		}),
+		{ currentRoute: "Line 14" },
 	);
 	expect(card).toMatchObject({
 		verdict: "review_alternative",
 		title: "View an alternative",
+		detail: "Take Bus 72 instead of Line 14.",
 		alternative: { routeId: alternative.id, departAt: alternative.departAt },
 	});
-	expect(card?.detail).toBe(
-		"Leaves 10 min earlier, arrives 5 min later, takes 32 min, avoids 1 at-risk elevator.",
+	expect(card?.chips).toEqual([
+		"Same arrival, 09:30",
+		"Leave 7 min earlier",
+		"No elevator needed",
+		"32 min",
+	]);
+	expect(card?.evidence).toEqual([
+		{ tone: "risk", text: "Avoids Gare de Lyon · uncertain at 09:26" },
+	]);
+});
+
+test("an alternative that still needs elevators says what it avoids", () => {
+	const card = reviewCard(
+		message({
+			outcome: "review_alternative",
+			alternative: {
+				...alternative,
+				elevators: 1,
+				avoidsAtRiskElevators: 1,
+				arriveShiftMinutes: 5,
+			},
+		}),
 	);
+	expect(card?.chips).toContain("Avoids 1 at-risk elevator");
+	expect(card?.chips[0]).toBe("Arrive 09:30, 5 min later");
+	expect(card?.detail).toBe("Take Bus 72.");
 });
 
 test("uncertain says what could not be verified", () => {
 	const card = reviewCard(
 		message({
 			outcome: "uncertain",
+			plan: {
+				state: "uncertain",
+				elevators: [{ station: "Auber", issues: ["stale_report"] }],
+			},
 			uncertainty: ["stale_report", "missing_forecast", "journey_over"],
 		}),
 	);
@@ -60,6 +116,9 @@ test("uncertain says what could not be verified", () => {
 	expect(card?.detail).toBe(
 		"Mira could not verify an elevator report that is over a day old or a forecast for an elevator.",
 	);
+	expect(card?.evidence).toEqual([
+		{ tone: "unknown", text: "Auber · no recent data" },
+	]);
 });
 
 test("a failed review is still needs verification", () => {

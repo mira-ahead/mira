@@ -2,11 +2,26 @@ import type { UIMessage } from "ai";
 
 export type ReviewVerdict = "keep" | "review_alternative" | "uncertain";
 
+export type Evidence = {
+	tone: "ok" | "risk" | "unknown";
+	text: string;
+};
+
 export type ReviewCard = {
 	verdict: ReviewVerdict;
 	title: string;
+	/** One line on what Mira recommends or could not verify. */
 	detail: string;
+	/** Short facts, the most important first. */
+	chips: string[];
+	/** What the verdict rests on, one line per elevator or gap. */
+	evidence: Evidence[];
 	alternative?: { routeId: string; departAt: string };
+};
+
+export type ReviewContext = {
+	/** The route of the saved journey, to say what an alternative replaces. */
+	currentRoute?: string;
 };
 
 const TITLES: Record<ReviewVerdict, string> = {
@@ -14,6 +29,8 @@ const TITLES: Record<ReviewVerdict, string> = {
 	review_alternative: "View an alternative",
 	uncertain: "Needs verification",
 };
+
+const MAX_EVIDENCE = 3;
 
 // Plain-language account of what Mira could not verify, by reason code.
 const UNVERIFIED: Record<string, string> = {
@@ -31,6 +48,12 @@ const UNVERIFIED: Record<string, string> = {
 	journey_over: "anything, because this journey is already over",
 };
 
+const FORECASTS: Record<string, string> = {
+	likely_available: "likely available",
+	uncertain: "uncertain",
+	unavailable: "likely unavailable",
+};
+
 // What the review tool may return, read defensively: nothing is trusted until checked.
 type Raw = {
 	outcome?: unknown;
@@ -40,11 +63,19 @@ type Raw = {
 	uncertainty?: unknown;
 	error?: unknown;
 	id?: unknown;
+	label?: unknown;
 	departAt?: unknown;
+	arriveAtParis?: unknown;
 	departShiftMinutes?: unknown;
 	arriveShiftMinutes?: unknown;
 	durationMinutes?: unknown;
 	avoidsAtRiskElevators?: unknown;
+	station?: unknown;
+	passageAtParis?: unknown;
+	state?: unknown;
+	forecast?: unknown;
+	atRisk?: unknown;
+	issues?: unknown;
 };
 
 const isRecord = (value: unknown): value is Raw =>
@@ -64,36 +95,99 @@ const finiteInt = (value: unknown) =>
 		? Math.round(value)
 		: null;
 
-const keepDetail = (output: Raw) => {
-	const plan = isRecord(output.plan) ? output.plan : {};
-	const count = Array.isArray(plan.elevators) ? plan.elevators.length : 0;
-	return count > 0
-		? `The ${plural(count, "elevator")} on your route look available at the time you pass.`
-		: "Nothing on your route looks at risk.";
+const list = (value: unknown): Raw[] =>
+	Array.isArray(value) ? value.filter(isRecord) : [];
+
+const planElevators = (output: Raw) =>
+	list(isRecord(output.plan) ? output.plan.elevators : undefined);
+
+const stationOf = (elevator: Raw) =>
+	isNonEmpty(elevator.station) ? elevator.station : "An elevator";
+
+const atTime = (elevator: Raw) =>
+	isNonEmpty(elevator.passageAtParis) ? ` at ${elevator.passageAtParis}` : "";
+
+/** How an elevator looks at the time you pass, in words. */
+const statusOf = (elevator: Raw) => {
+	if (elevator.state === "out_of_service") return "out of service";
+	if (isNonEmpty(elevator.forecast) && FORECASTS[elevator.forecast]) {
+		return FORECASTS[elevator.forecast];
+	}
+	return "no recent data";
 };
 
-const alternativeDetail = (alternative: Raw) => {
-	const parts: string[] = [];
-	const depart = finiteInt(alternative.departShiftMinutes);
-	if (depart !== null && depart !== 0) {
-		parts.push(`Leaves ${shift(depart)}`);
-	}
+const toneOf = (elevator: Raw): Evidence["tone"] => {
+	if (elevator.atRisk === true) return "risk";
+	const issues = Array.isArray(elevator.issues) ? elevator.issues.length : 0;
+	return issues === 0 && elevator.forecast === "likely_available"
+		? "ok"
+		: "unknown";
+};
+
+const elevatorEvidence = (elevator: Raw, prefix = ""): Evidence => ({
+	tone: toneOf(elevator),
+	text: `${prefix}${stationOf(elevator)} · ${statusOf(elevator)}${atTime(elevator)}`,
+});
+
+const keepCard = (output: Raw): Omit<ReviewCard, "verdict" | "title"> => {
+	const elevators = planElevators(output);
+	return {
+		detail:
+			elevators.length > 0
+				? `The ${plural(elevators.length, "elevator")} on your route look available at the time you pass.`
+				: "Nothing on your route looks at risk.",
+		chips:
+			elevators.length > 0
+				? [
+						`${plural(elevators.length, "elevator")} checked`,
+						"All look available",
+					]
+				: [],
+		evidence: elevators.slice(0, MAX_EVIDENCE).map((e) => elevatorEvidence(e)),
+	};
+};
+
+const arrivalChip = (alternative: Raw) => {
 	const arrive = finiteInt(alternative.arriveShiftMinutes);
-	if (arrive !== null && arrive !== 0) {
-		parts.push(`arrives ${shift(arrive)}`);
-	}
-	const duration = finiteInt(alternative.durationMinutes);
-	if (duration !== null && duration > 0) parts.push(`takes ${duration} min`);
-	const avoids = finiteInt(alternative.avoidsAtRiskElevators);
-	if (avoids !== null && avoids > 0) {
-		parts.push(`avoids ${plural(avoids, "at-risk elevator")}`);
-	}
-	if (parts.length === 0)
-		return "Mira found a route that fits your plan better.";
-	return `${parts.join(", ")}.`;
+	const at = isNonEmpty(alternative.arriveAtParis)
+		? alternative.arriveAtParis
+		: null;
+	if (arrive === 0) return at ? `Same arrival, ${at}` : "Same arrival";
+	if (arrive === null) return at ? `Arrive ${at}` : null;
+	return `Arrive ${at ? `${at}, ` : ""}${shift(arrive)}`;
 };
 
-const uncertainDetail = (output: Raw) => {
+const alternativeCard = (
+	output: Raw,
+	alternative: Raw,
+	{ currentRoute }: ReviewContext,
+): Omit<ReviewCard, "verdict" | "title" | "alternative"> => {
+	const chips: string[] = [];
+	const arrival = arrivalChip(alternative);
+	if (arrival) chips.push(arrival);
+	const depart = finiteInt(alternative.departShiftMinutes);
+	if (depart) chips.push(`Leave ${shift(depart)}`);
+	const avoids = finiteInt(alternative.avoidsAtRiskElevators);
+	if (alternative.elevators === 0) chips.push("No elevator needed");
+	else if (avoids) chips.push(`Avoids ${plural(avoids, "at-risk elevator")}`);
+	const duration = finiteInt(alternative.durationMinutes);
+	if (duration && duration > 0) chips.push(`${duration} min`);
+
+	const target = isNonEmpty(alternative.label) ? alternative.label : null;
+	const detail = target
+		? `Take ${target}${currentRoute ? ` instead of ${currentRoute}` : ""}.`
+		: "Mira found a route that fits your plan better.";
+	return {
+		detail,
+		chips,
+		evidence: planElevators(output)
+			.filter((e) => e.atRisk === true)
+			.slice(0, MAX_EVIDENCE)
+			.map((e) => elevatorEvidence(e, "Avoids ")),
+	};
+};
+
+const uncertainCard = (output: Raw): Omit<ReviewCard, "verdict" | "title"> => {
 	const reasons = [
 		...(Array.isArray(output.uncertainty) ? output.uncertainty : []),
 		...(isNonEmpty(output.error) ? [output.error] : []),
@@ -102,13 +196,24 @@ const uncertainDetail = (output: Raw) => {
 		.map((reason) => UNVERIFIED[reason])
 		.filter(isNonEmpty);
 	const unique = [...new Set(reasons)].slice(0, 2);
-	return unique.length > 0
-		? `Mira could not verify ${unique.join(" or ")}.`
-		: "Mira could not verify enough to recommend keeping or changing this journey.";
+	return {
+		detail:
+			unique.length > 0
+				? `Mira could not verify ${unique.join(" or ")}.`
+				: "Mira could not verify enough to recommend keeping or changing this journey.",
+		chips: [],
+		evidence: planElevators(output)
+			.filter((e) => Array.isArray(e.issues) && e.issues.length > 0)
+			.slice(0, MAX_EVIDENCE)
+			.map((e) => ({ ...elevatorEvidence(e), tone: "unknown" as const })),
+	};
 };
 
 /** The card for the last finished journey review in this message, or null for plain text. */
-export function reviewCard(message: UIMessage): ReviewCard | null {
+export function reviewCard(
+	message: UIMessage,
+	context: ReviewContext = {},
+): ReviewCard | null {
 	for (const part of [...message.parts].reverse()) {
 		if (part.type !== "tool-review_journey") continue;
 		if (!("state" in part) || part.state !== "output-available") continue;
@@ -116,17 +221,13 @@ export function reviewCard(message: UIMessage): ReviewCard | null {
 		if (!isRecord(output)) continue;
 		const { outcome } = output;
 		if (outcome === "keep") {
-			return {
-				verdict: "keep",
-				title: TITLES.keep,
-				detail: keepDetail(output),
-			};
+			return { verdict: "keep", title: TITLES.keep, ...keepCard(output) };
 		}
 		if (outcome === "uncertain") {
 			return {
 				verdict: "uncertain",
 				title: TITLES.uncertain,
-				detail: uncertainDetail(output),
+				...uncertainCard(output),
 			};
 		}
 		if (outcome !== "review_alternative") continue;
@@ -138,7 +239,7 @@ export function reviewCard(message: UIMessage): ReviewCard | null {
 		return {
 			verdict: "review_alternative",
 			title: TITLES.review_alternative,
-			detail: alternativeDetail(alternative),
+			...alternativeCard(output, alternative, context),
 			alternative: { routeId: id, departAt },
 		};
 	}

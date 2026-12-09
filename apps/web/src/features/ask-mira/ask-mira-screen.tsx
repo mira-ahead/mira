@@ -111,7 +111,12 @@ export function AskMiraScreen({ journeyId }: { journeyId?: string }) {
 									);
 								}
 								const reviewedId = chat.journeyIdOf(index);
-								const found = reviewCard(message);
+								const reviewed = reviewedId ? attachmentOf(reviewedId) : null;
+								const chip =
+									reviewed?.status === "attached" ? reviewed.chip : null;
+								const found = reviewCard(message, {
+									currentRoute: chip?.routeLabel,
+								});
 								// An alternative with no journey to open it in stays plain text.
 								const card = found?.alternative && !reviewedId ? null : found;
 								if (!text && !card) return null;
@@ -123,6 +128,7 @@ export function AskMiraScreen({ journeyId }: { journeyId?: string }) {
 													<JourneyReviewCard
 														card={card}
 														journeyId={reviewedId}
+														journeyTitle={chip?.title}
 													/>
 												) : undefined
 											}
