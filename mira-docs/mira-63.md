@@ -37,7 +37,7 @@ Rien n'est connu sur l'accès choisi. Une gare à 4 ou 18 ascenseurs reste un en
 | Passage | Ce que PRIM donne | Ascenseurs IDFM | Statut |
 |---|---|---|---|
 | Entrée → quai L, Nanterre Université | pas de `via` | mêmes 4 candidats qu'au trajet 1 (tous citent aussi la ligne L) | Candidat |
-| Correspondance L → ligne 14, Pont Cardinet (71475) | section `transfer`, `transfer_type=walking`, pas de `via`, même `stop_area` | 9 ascenseurs : 6 RATP (`…118201-SY-ASC-ASC01` à `ASC06`, ligne 14 et accès 1 rue Cardinet) et 3 SNCF sans texte utile (« QUAI B », « Quai C », « QUAI D ») | Inconnu : on ignore si le trajet est intérieur ou passe par la rue |
+| Correspondance L → ligne 14, Pont Cardinet (71475) | section `transfer`, `transfer_type=walking`, pas de `via`, même `stop_area` | 9 ascenseurs : 6 RATP (`…118201-SY-ASC-ASC01` à `ASC06`, ligne 14 et accès 1 rue Cardinet) et 3 SNCF sans texte utile (« QUAI B », « Quai C », « QUAI D ») | Inconnu : la fiche officielle indiquerait un trajet par la voie publique (voir plus bas), les ascenseurs entre quais et rue restent à identifier |
 | Quai ligne 14 Pont Cardinet | pas de `via` ; sens « Aéroport d'Orly » | `ASC01` et `ASC02` portent « direction Aéroport d'Orly » | Candidat, réduit par le sens (non vérifié) |
 | Quai ligne 14 Châtelet (71264) → sortie | `via` `access_point:IDFM:StopPlaceEntrance:50148558` « Forum - Pte Lescot », code 3, mode 1 | 2 ascenseurs seulement (`…118051-SY-ASC-ASC_1` quai 1 direction Orly, `ASC_2` quai 2), tous deux vers « accès place Sainte-Opportune » | Inconnu : aucun ascenseur ne cite l'accès 3 ; le point d'accès est rattaché à deux zones (Châtelet 71264 et Châtelet - Les Halles 474151) |
 
@@ -54,7 +54,7 @@ Rien n'est connu sur l'accès choisi. Une gare à 4 ou 18 ascenseurs reste un en
 
 ### Vérification contre une carte officielle
 
-**Non faite.** Les deux pages officielles visées (Gares & Connexions pour Pont Cardinet, Bonjour RATP pour Nanterre Université) ont répondu `403` au récupérateur de pages, et je n'ai pas contourné le blocage. Une recherche web signale des pistes non lues : la fiche Gares & Connexions de Pont Cardinet indiquerait la correspondance avec la ligne 14 « par la voie publique » et 4 ascenseurs ; les pages `ratp.fr/services/etat-equipement/...` listent les ascenseurs par gare. Ce sont des pistes, pas des sources lues. À faire à la main depuis un navigateur : la correspondance de Pont Cardinet (trajet 2) est le meilleur cas, car on y saurait si le trajet est extérieur et donc sans ascenseur.
+**Partielle, et non lue par moi.** Les deux pages visées au départ (Gares & Connexions pour Pont Cardinet, Bonjour RATP pour Nanterre Université) ont répondu `403` au récupérateur de pages, et je n'ai pas contourné le blocage. Une relecture de la PR rapporte que la fiche [Gares & Connexions, Pont Cardinet → métro ligne 14](https://www.garesetconnexions.sncf/fr/gares-services/pont-cardinet/intermodalites/metro-ligne-14-ratp) confirme que la correspondance se fait **par la voie publique**. Je n'ai pas pu relire cette page moi-même (même `403` le 2026-12-09) : à confirmer depuis un navigateur. Si c'est exact, la conclusion de la note ne change pas : le trajet 2 reste « Inconnu » côté ascenseurs, car il faut encore identifier ceux entre les quais SNCF, la rue et le quai de la ligne 14. Les pages `ratp.fr/services/etat-equipement/...` (ascenseurs par gare) restent des pistes non lues.
 
 ## Ce qu'on peut tirer des données
 

@@ -24,7 +24,8 @@ export type ElevatorCheck = {
 export type Watch = {
 	planned: Route;
 	checks: ElevatorCheck[];
-	risk: ElevatorCheck;
+	/** The earliest at-risk elevator, or null when the plan is only unconfirmed. */
+	risk: ElevatorCheck | null;
 	better: { route: Route; checks: ElevatorCheck[] } | null;
 	checkedAt: string;
 };
