@@ -58,18 +58,27 @@ export const routeAgent = (input: RouteAgentInput): Promise<Strategy> =>
 			});
 			return output;
 		},
+		(strategy) => ({ searches: String(strategy.searches.length) }),
 	);
 
 export const critic = (input: CriticInput): Promise<Verdict> =>
-	observeHandoff("critic", { handoff: "route-agent-to-critic" }, async () => {
-		const { output } = await generateText({
-			model: mistral(MODEL_ID),
-			system: CRITIC_PROMPT,
-			prompt: JSON.stringify(input),
-			output: Output.object({ schema: verdictSchema }),
-			providerOptions: { mistral: { reasoningEffort: "low" } },
-			abortSignal: AbortSignal.timeout(TIMEOUT_MS),
-			telemetry: telemetry("critic"),
-		});
-		return output;
-	});
+	observeHandoff(
+		"critic",
+		{ handoff: "route-agent-to-critic" },
+		async () => {
+			const { output } = await generateText({
+				model: mistral(MODEL_ID),
+				system: CRITIC_PROMPT,
+				prompt: JSON.stringify(input),
+				output: Output.object({ schema: verdictSchema }),
+				providerOptions: { mistral: { reasoningEffort: "low" } },
+				abortSignal: AbortSignal.timeout(TIMEOUT_MS),
+				telemetry: telemetry("critic"),
+			});
+			return output;
+		},
+		(verdict) => ({
+			verdict: verdict.reason,
+			chose: verdict.chosenId === null ? "none" : "one",
+		}),
+	);

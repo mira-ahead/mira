@@ -6,7 +6,12 @@ import {
 	DEMO_NOW,
 	demoDeps,
 } from "../review/fixtures/demo-scenario";
-import { createReviewJourney } from "./review-journey";
+import { reviewJourney } from "../review/review";
+import {
+	createReviewJourney,
+	reviewFailed,
+	reviewMetadata,
+} from "./review-journey";
 
 const call = (journey = DEMO_JOURNEY, deps = demoDeps("compare")) => {
 	const execute = createReviewJourney(journey, deps).execute;
@@ -56,6 +61,32 @@ describe("review_journey", () => {
 		expect(result).toEqual({
 			outcome: "uncertain",
 			error: "review_unavailable",
+		});
+	});
+});
+
+describe("reviewMetadata", () => {
+	it("keeps the outcome and the reason codes, and nothing else", async () => {
+		const review = await reviewJourney(
+			DEMO_JOURNEY,
+			demoDeps("uncertain"),
+			DEMO_NOW,
+		);
+		const metadata = reviewMetadata(review);
+
+		expect(Object.keys(metadata).sort()).toEqual(["outcome", "reasons"]);
+		expect(metadata["outcome"]).toBe(review.outcome);
+		expect(metadata["reasons"]).toBe(review.uncertainty.join(","));
+		const text = JSON.stringify(metadata);
+		for (const name of ["Châtelet", "Gare de Lyon", "Auber"]) {
+			expect(text).not.toContain(name);
+		}
+	});
+
+	it("reports a failed review by its error code", () => {
+		expect(reviewMetadata(reviewFailed)).toEqual({
+			outcome: "uncertain",
+			reasons: "review_unavailable",
 		});
 	});
 });

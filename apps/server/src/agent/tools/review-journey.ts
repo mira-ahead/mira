@@ -1,6 +1,6 @@
 import { tool } from "ai";
 import { z } from "zod";
-
+import { observeHandoff } from "../../lib/langfuse";
 import type { ResolvedJourney } from "../journey-context";
 import { liveDeps } from "../review/live-deps";
 import { reviewJourney } from "../review/review";
@@ -10,6 +10,13 @@ export const reviewFailed = {
 	outcome: "uncertain",
 	error: "review_unavailable",
 } as const;
+
+export const reviewMetadata = (
+	result: ReviewResult | typeof reviewFailed,
+): Record<string, string> =>
+	"error" in result
+		? { outcome: result.outcome, reasons: result.error }
+		: { outcome: result.outcome, reasons: result.uncertainty.join(",") };
 
 export const createReviewJourney = (
 	journey: ResolvedJourney,
@@ -21,7 +28,12 @@ export const createReviewJourney = (
 		inputSchema: z.object({}),
 		execute: async (): Promise<ReviewResult | typeof reviewFailed> => {
 			try {
-				return await reviewJourney(journey, deps, new Date());
+				return await observeHandoff(
+					"review-journey",
+					{ handoff: "planner-to-review" },
+					() => reviewJourney(journey, deps, new Date()),
+					reviewMetadata,
+				);
 			} catch (error) {
 				console.error("Journey review failed", error);
 				return reviewFailed;

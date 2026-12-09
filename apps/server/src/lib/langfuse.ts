@@ -47,13 +47,16 @@ export const observeHandoff = <T>(
 	name: string,
 	metadata: Record<string, string>,
 	run: () => Promise<T>,
+	describe?: (result: T) => Record<string, string>,
 ): Promise<T> =>
 	processor
 		? startActiveObservation(
 				name,
-				(span) => {
+				async (span) => {
 					span.update({ metadata });
-					return run();
+					const result = await run();
+					if (describe) span.update({ metadata: describe(result) });
+					return result;
 				},
 				{ asType: "agent" },
 			)

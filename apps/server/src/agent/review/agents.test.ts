@@ -1,7 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 
 const { generateText } = vi.hoisted(() => ({
-	generateText: vi.fn(async () => ({ output: {} })),
+	generateText: vi.fn(async () => ({
+		output: {
+			searches: [{ anchor: "arrive_by", shiftMinutes: 0 }],
+			chosenId: null,
+			reason: "evidence_insufficient",
+		},
+	})),
 }));
 vi.mock("ai", async (importOriginal) => ({
 	...(await importOriginal<typeof import("ai")>()),
