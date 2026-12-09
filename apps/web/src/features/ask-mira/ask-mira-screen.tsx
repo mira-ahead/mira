@@ -8,6 +8,7 @@ import {
 	MessageScrollerViewport,
 } from "@mira/ui/components/message-scroller";
 import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react";
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { ScreenHeader } from "@/components/shell/screen-header";
@@ -27,6 +28,7 @@ import { ChatSuggestions } from "./components/chat-suggestions";
 import { JourneyChip } from "./components/journey-chip";
 import { messageText, useMiraChat } from "./hooks/use-mira-chat";
 import { buildJourneyAttachment } from "./journey-context";
+import { reviewedAlternative } from "./review-alternative";
 
 const attachmentOf = (journeyId: string) =>
 	buildJourneyAttachment(getJourney(journeyId), {
@@ -47,7 +49,7 @@ export function AskMiraScreen({ journeyId }: { journeyId?: string }) {
 	const sendOptions = () => {
 		const current = attachedId ? attachmentOf(attachedId) : null;
 		return current?.status === "attached"
-			? { journeyContext: current.context }
+			? { journeyContext: current.context, journeyId: attachedId ?? undefined }
 			: {};
 	};
 	const apiStatus = useApiStatus();
@@ -99,7 +101,7 @@ export function AskMiraScreen({ journeyId }: { journeyId?: string }) {
 								</MessageScrollerItem>
 							)}
 
-							{chat.messages.map((message) => {
+							{chat.messages.map((message, index) => {
 								const text = messageText(message);
 								if (message.role === "user") {
 									return (
@@ -109,9 +111,28 @@ export function AskMiraScreen({ journeyId }: { journeyId?: string }) {
 									);
 								}
 								if (!text) return null;
+								const reviewedId = chat.journeyIdOf(index);
+								const reviewed = reviewedId
+									? reviewedAlternative(message)
+									: null;
 								return (
 									<MessageScrollerItem key={message.id}>
 										<AssistantMessage
+											action={
+												reviewedId && reviewed ? (
+													<Link
+														to="/journeys/$journeyId/recommendation"
+														params={{ journeyId: reviewedId }}
+														search={{
+															alternative: reviewed.routeId,
+															departAt: reviewed.departAt,
+														}}
+														className="text-primary mt-2 inline-flex min-h-11 items-center text-[0.9375rem] font-semibold underline-offset-4 hover:underline"
+													>
+														Open the comparison
+													</Link>
+												) : undefined
+											}
 											isStreaming={
 												chat.status === CHAT_STATUS.STREAMING &&
 												message === lastMessage

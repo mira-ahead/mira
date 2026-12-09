@@ -11,6 +11,7 @@ import { ENV } from "../env.server";
 import { journeyTraceMetadata, type ResolvedJourney } from "./journey-context";
 import { buildSystemPrompt } from "./prompt";
 import { getElevatorStatus } from "./tools/get-elevator-status";
+import { createReviewJourney } from "./tools/review-journey";
 
 export const MODEL_ID = "mistral-large-4";
 
@@ -18,7 +19,10 @@ const mistral = createMistral({
 	apiKey: ENV.MISTRAL_API_KEY,
 });
 
-export const tools = { get_elevator_status: getElevatorStatus };
+export const toolsFor = (journey?: ResolvedJourney) => ({
+	get_elevator_status: getElevatorStatus,
+	...(journey ? { review_journey: createReviewJourney(journey) } : {}),
+});
 
 export const runAgent = async (
 	uiMessages: UIMessage[],
@@ -32,13 +36,11 @@ export const runAgent = async (
 				model: mistral(MODEL_ID),
 				system: buildSystemPrompt(journey),
 				messages,
-				tools,
+				tools: toolsFor(journey),
 				providerOptions: {
 					mistral: { reasoningEffort: "low" },
 				},
 				stopWhen: isStepCount(5),
-				// Chat history can carry journey details after the chip is removed,
-				// so conversation content is never recorded.
 				telemetry: {
 					functionId: "mira-agent",
 					recordInputs: false,

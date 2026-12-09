@@ -8,11 +8,16 @@ const text = z.string().trim().min(1).max(200);
 const timestamp = z.iso.datetime({ offset: true });
 
 const baseRoute = z.object({
+	id: text.optional(),
 	label: text,
 	elevators: z.discriminatedUnion("verification", [
 		z.object({
 			verification: z.literal("verified"),
 			ids: z.array(text).max(MAX_ELEVATORS),
+			passages: z
+				.array(z.object({ id: text, at: timestamp }))
+				.max(MAX_ELEVATORS)
+				.optional(),
 		}),
 		z.object({ verification: z.literal("unverified") }),
 	]),
@@ -31,6 +36,8 @@ export const journeyContextSchema = z
 	.object({
 		origin: text,
 		destination: text,
+		originId: text.optional(),
+		destinationId: text.optional(),
 		departAt: timestamp,
 		arriveAt: timestamp,
 		preferences: z.object({ stepFree: z.boolean() }),

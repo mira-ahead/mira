@@ -1,4 +1,4 @@
-import { routeLines, routeName } from "../journeys/alert-rule";
+import { elevatorStops, routeLines, routeName } from "../journeys/alert-rule";
 import type { SavedJourney } from "../journeys/store";
 import { elevatorDependencies } from "../routes/dependencies";
 
@@ -14,6 +14,8 @@ type Decision =
 export type JourneyContext = {
 	origin: string;
 	destination: string;
+	originId?: string;
+	destinationId?: string;
 	departAt: string;
 	arriveAt: string;
 	preferences: { stepFree: boolean };
@@ -108,6 +110,15 @@ export function buildJourneyAttachment(
 			? dependencies.elevatorIds
 			: null;
 
+	const passages = ids
+		? elevatorStops(journey.route).flatMap(({ id, at }) =>
+				ids.includes(id) && isIsoWithOffset(at) ? [{ id, at }] : [],
+			)
+		: [];
+	const routeId = text(journey.route.id);
+	const originId = text(journey.from?.id);
+	const destinationId = text(journey.to?.id);
+
 	const previousLabel = text(state.previousLabel);
 	// A switch saves a new journey, so a keep on this journey came after the switch.
 	const decision: Decision = state.kept
@@ -121,14 +132,21 @@ export function buildJourneyAttachment(
 		context: {
 			origin,
 			destination,
+			...(originId ? { originId } : {}),
+			...(destinationId ? { destinationId } : {}),
 			departAt: journey.departAt,
 			arriveAt: journey.arriveAt,
 			preferences: { stepFree: true },
 			route: {
 				...decision,
+				...(routeId ? { id: routeId } : {}),
 				label: routeLabel,
 				elevators: ids
-					? { verification: "verified", ids }
+					? {
+							verification: "verified",
+							ids,
+							...(passages.length > 0 ? { passages } : {}),
+						}
 					: { verification: "unverified" },
 			},
 		},

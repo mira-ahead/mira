@@ -31,13 +31,22 @@ test("builds the context of a planned journey with verified elevators", () => {
 	expect(context).toEqual({
 		origin: "Gare de Lyon",
 		destination: "Nation",
+		originId: "a",
+		destinationId: "b",
 		departAt: "2026-12-06T12:00:00.000Z",
 		arriveAt: "2026-12-06T12:30:00.000Z",
 		preferences: { stepFree: true },
 		route: {
 			decision: "planned",
 			label: "Line 1",
-			elevators: { verification: "verified", ids: ["e1", "e2"] },
+			elevators: {
+				verification: "verified",
+				ids: ["e1", "e2"],
+				passages: [
+					{ id: "e1", at: "2026-12-06T12:05:00.000Z" },
+					{ id: "e2", at: "2026-12-06T12:05:00.000Z" },
+				],
+			},
 		},
 	});
 	expect(chip).toEqual({
@@ -151,4 +160,25 @@ test("treats a step with a non-text field as unavailable", () => {
 			{ kept: false },
 		),
 	).toEqual({ status: "unavailable" });
+});
+
+test("sends no place id or passage time the saved journey cannot vouch for", () => {
+	const { context } = attached(
+		journey({
+			from: { id: " ", name: "Gare de Lyon" },
+			route: {
+				steps: [
+					{ type: "ride", line: "1" },
+					{ type: "elevator", elevatorId: "e1" },
+				],
+				elevators: ["e1"],
+			},
+		}),
+		{ kept: false },
+	);
+	expect(context).not.toHaveProperty("originId");
+	expect(context.route.elevators).toEqual({
+		verification: "verified",
+		ids: ["e1"],
+	});
 });

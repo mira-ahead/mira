@@ -1,4 +1,5 @@
 import { cn } from "@mira/ui/lib/utils";
+import type { ReactNode } from "react";
 import { Streamdown } from "streamdown";
 
 import { MiraAvatar } from "@/components/brand/mira-avatar";
@@ -17,9 +18,11 @@ export function UserMessage({ text }: { text: string }) {
 export function AssistantMessage({
 	children,
 	isStreaming = false,
+	action,
 }: {
 	children: string;
 	isStreaming?: boolean;
+	action?: ReactNode;
 }) {
 	return (
 		<div className="flex gap-2.5">
@@ -32,6 +35,7 @@ export function AssistantMessage({
 					)}
 				>
 					<Streamdown isAnimating={isStreaming}>{children}</Streamdown>
+					{action}
 				</div>
 			</div>
 		</div>

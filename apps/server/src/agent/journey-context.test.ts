@@ -64,6 +64,46 @@ describe("resolveJourneyContext", () => {
 		]);
 	});
 
+	it("accepts place ids and passage times, and journeys saved without them", async () => {
+		stubRows([row({ id: "lift-1" }), row({ id: "lift-2" })]);
+		const withReview = context({
+			originId: "stop_area:IDFM:71264",
+			destinationId: "stop_area:IDFM:73626",
+			route: {
+				label: "Line 14",
+				decision: "planned",
+				elevators: {
+					verification: "verified",
+					ids: ["lift-1", "lift-2"],
+					passages: [{ id: "lift-1", at: "2026-12-05T13:05:00Z" }],
+				},
+			},
+		});
+
+		expect((await resolveJourneyContext(withReview, now)).ok).toBe(true);
+		expect((await resolveJourneyContext(context(), now)).ok).toBe(true);
+	});
+
+	it("rejects a passage with an invalid time or an empty place id", async () => {
+		stubRows([row({ id: "lift-1" }), row({ id: "lift-2" })]);
+		const badTime = context({
+			route: {
+				label: "Line 14",
+				decision: "planned",
+				elevators: {
+					verification: "verified",
+					ids: ["lift-1"],
+					passages: [{ id: "lift-1", at: "soon" }],
+				},
+			},
+		});
+
+		expect((await resolveJourneyContext(badTime, now)).ok).toBe(false);
+		expect(
+			(await resolveJourneyContext(context({ originId: " " }), now)).ok,
+		).toBe(false);
+	});
+
 	it("does not query the status data for a route verified with no elevator", async () => {
 		const fetchMock = stubRows([]);
 

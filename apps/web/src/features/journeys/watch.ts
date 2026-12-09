@@ -7,11 +7,12 @@ import {
 import { elevatorQueryOptions } from "@/features/elevators/api/get-elevators";
 import { forecastQueryOptions } from "@/features/forecast/api/get-forecast";
 import { api } from "@/lib/api-client";
-
+import type { ReviewedAlternative } from "../ask-mira/review-alternative";
 import {
 	type ElevatorCheck,
 	elevatorStops,
 	freshnessOf,
+	isConfirmed,
 	isRisky,
 	parseDismissed,
 	pendingRisk,
@@ -53,20 +54,38 @@ async function checkRoute(
 	);
 }
 
-async function findAlternatives(journey: SavedJourney): Promise<Route[]> {
+async function searchRoutes(
+	journey: SavedJourney,
+	time: "arriveBy" | "departAt",
+	at: string,
+): Promise<Route[]> {
 	const url = api.routes.$url();
 	url.searchParams.set("from", journey.from.id);
 	url.searchParams.set("to", journey.to.id);
-	url.searchParams.set("arriveBy", journey.arriveAt);
+	url.searchParams.set(time, at);
 	const response = await fetch(url);
 	if (!response.ok) return [];
 	const { routes } = (await response.json()) as { routes: Route[] };
 	return routes;
 }
 
+async function findAlternatives(
+	journey: SavedJourney,
+	reviewed?: ReviewedAlternative,
+): Promise<Route[]> {
+	const [byArrival, byDeparture] = await Promise.all([
+		searchRoutes(journey, "arriveBy", journey.arriveAt),
+		reviewed ? searchRoutes(journey, "departAt", reviewed.departAt) : [],
+	]);
+	return [
+		...new Map([...byArrival, ...byDeparture].map((r) => [r.id, r])).values(),
+	];
+}
+
 export async function watchJourney(
 	queryClient: QueryClient,
 	journey: SavedJourney,
+	reviewed?: ReviewedAlternative,
 ): Promise<WatchResult | null> {
 	const planned = journey.route as Route;
 	if (Date.parse(journey.arriveAt) < Date.now()) return null;
@@ -79,7 +98,7 @@ export async function watchJourney(
 	const verification = verificationOf(planned, checks);
 	if (!risk) return { checkedAt, freshness, verification, watch: null };
 	const alternatives = await Promise.all(
-		(await findAlternatives(journey)).map(async (route) => ({
+		(await findAlternatives(journey, reviewed)).map(async (route) => ({
 			route,
 			checks: await checkRoute(queryClient, route),
 		})),
@@ -92,17 +111,26 @@ export async function watchJourney(
 			planned,
 			checks,
 			risk,
-			better: pickBetter({ route: planned, checks }, alternatives),
+			better: reviewed
+				? (alternatives.find(
+						({ route, checks }) =>
+							route.id === reviewed.routeId &&
+							isConfirmed(route, checks, new Date(checkedAt)),
+					) ?? null)
+				: pickBetter({ route: planned, checks }, alternatives),
 			checkedAt,
 		},
 	};
 }
 
-export function useJourneyWatch(journey: SavedJourney) {
+export function useJourneyWatch(
+	journey: SavedJourney,
+	reviewed?: ReviewedAlternative,
+) {
 	const queryClient = useQueryClient();
 	return useQuery({
-		queryKey: ["journey-watch", journey.id],
-		queryFn: () => watchJourney(queryClient, journey),
+		queryKey: ["journey-watch", journey.id, reviewed?.routeId ?? null],
+		queryFn: () => watchJourney(queryClient, journey, reviewed),
 		staleTime: TEN_MINUTES,
 		refetchInterval: TEN_MINUTES,
 		retry: 1,
