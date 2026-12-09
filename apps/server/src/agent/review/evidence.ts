@@ -224,7 +224,7 @@ export const eligibleAlternatives = (
 			if (Date.parse(route.departAt) < constraints.notBefore.getTime()) {
 				return false;
 			}
-			if (!assessment.verified) return false;
+			if (!assessment.verified || assessment.weak.length > 0) return false;
 			const better = assessment.risky.length < planned.risky.length;
 			const moreCertain =
 				planned.state === "uncertain" && assessment.state === "clear";

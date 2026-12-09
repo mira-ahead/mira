@@ -320,3 +320,41 @@ describe("review: a journey that is over", () => {
 		expect(review.outcome).toBe("uncertain");
 	});
 });
+
+describe("review: stale evidence on the alternative", () => {
+	const staleAt = new Date(DEMO_NOW.getTime() - 48 * 3_600_000).toISOString();
+
+	it("does not recommend an alternative whose report and forecast are 48 h old", async () => {
+		const deps = demoDeps("compare");
+		const critic = vi.fn(deps.critic);
+
+		const review = await reviewJourney(
+			DEMO_JOURNEY,
+			{
+				...deps,
+				critic,
+				readElevators: async (ids, now) =>
+					(await deps.readElevators(ids, now)).map((elevator) =>
+						elevator.id === "demo:line-1-gare-de-lyon"
+							? { ...elevator, reportedAt: staleAt }
+							: elevator,
+					),
+				readForecasts: async (stops, now) => {
+					const forecasts = await deps.readForecasts(stops, now);
+					const stale = forecasts.get("demo:line-1-gare-de-lyon");
+					if (stale)
+						forecasts.set("demo:line-1-gare-de-lyon", {
+							...stale,
+							madeAt: staleAt,
+						});
+					return forecasts;
+				},
+			},
+			DEMO_NOW,
+		);
+
+		expect(review.outcome).toBe("uncertain");
+		expect(review.alternative).toBeUndefined();
+		expect(critic).not.toHaveBeenCalled();
+	});
+});

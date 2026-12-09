@@ -11,12 +11,12 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
-
 import { MiraAvatar } from "@/components/brand/mira-avatar";
 import { BackButton } from "@/components/shell/back-button";
 import { ScreenHeader } from "@/components/shell/screen-header";
 import { LineBadge } from "@/components/transit/line-badge";
 import { StatusGlyph } from "@/components/transit/status-glyph";
+import type { ReviewedAlternative } from "@/features/ask-mira/review-alternative";
 import { elevatorsQueryOptions } from "@/features/elevators/api/get-elevators";
 import { formatPercent, formatTime } from "@/features/forecast/format";
 import { elevatorDependencies } from "@/features/routes/dependencies";
@@ -589,9 +589,17 @@ function Plain({
 	);
 }
 
-function Loaded({ journey }: { journey: SavedJourney }) {
-	const { data, isPending, isError, isFetching, refetch } =
-		useJourneyWatch(journey);
+function Loaded({
+	journey,
+	reviewed,
+}: {
+	journey: SavedJourney;
+	reviewed?: ReviewedAlternative;
+}) {
+	const { data, isPending, isError, isFetching, refetch } = useJourneyWatch(
+		journey,
+		reviewed,
+	);
 	if (isPending) {
 		return (
 			<Plain journey={journey}>
@@ -639,13 +647,15 @@ function Loaded({ journey }: { journey: SavedJourney }) {
 
 export function RecommendationScreen({
 	journey,
+	reviewed,
 }: {
 	journey: SavedJourney | undefined;
+	reviewed?: ReviewedAlternative;
 }) {
 	return (
 		<div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
 			{journey ? (
-				<Loaded journey={journey} />
+				<Loaded journey={journey} reviewed={reviewed} />
 			) : (
 				<>
 					<ScreenHeader backTo="/journeys" title="Mira's recommendation" />
