@@ -1,4 +1,3 @@
-// One IDFM collection with the production ingest code. Run by `pnpm setup:local` under `varlock run`.
 import "./stream-fetch";
 
 import { collect } from "../src/ingest/ingest";

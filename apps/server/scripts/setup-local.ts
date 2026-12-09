@@ -1,7 +1,4 @@
-// `pnpm setup:local`: from a clean clone to a ClickHouse the app can run against.
-// Starts ClickHouse (Docker, local URLs only), waits for it, applies the live schema,
-// then collects the IDFM lift statuses once with the ingest code of the cron.
-// Safe to run again: the schema uses IF NOT EXISTS / OR REPLACE, data stays in the Docker volume.
+// Safe to run again: the schema uses IF NOT EXISTS / OR REPLACE and the data stays in the Docker volume.
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -30,7 +27,6 @@ const serverDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const repoDir = resolve(serverDir, "../..");
 const READY_TIMEOUT_MS = 120_000;
 
-// This script runs outside the Worker and varlock: the shell and the .env files are its only inputs.
 // biome-ignore lint/style/noProcessEnv: setup tooling, not application code
 const shellEnv: Env = process.env;
 

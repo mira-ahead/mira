@@ -1,12 +1,12 @@
-// Pure helpers of `pnpm setup:local`. No env import here: tests and the collect script load this file.
+// No env import here: the tests and the collect script load this file.
 
 export class SetupError extends Error {
 	override name = "SetupError";
 }
 
-// The live schema, in dependency order: the views read lift_status_raw.
-// Left out on purpose: elevator-availability-hourly.sql reads the Dispotrains history tables, and
-// backtest.sql holds evaluation results. Only the ML code uses them, the application never does.
+// Dependency order: the views read lift_status_raw.
+// Left out on purpose: elevator-availability-hourly.sql reads the Dispotrains history tables and
+// backtest.sql holds evaluation results. Only the ML code uses them.
 export const SCHEMA_FILES = [
 	"lift-status-raw.sql",
 	"elevator-views.sql",
@@ -111,7 +111,6 @@ const parseUrl = (value: string) => {
 	}
 };
 
-// A local URL means the Docker ClickHouse of compose.yaml, anything else is an external server.
 export const isLocalClickHouse = (value: string) =>
 	LOCAL_HOSTS.has(parseUrl(value).hostname);
 
@@ -120,7 +119,6 @@ export const clickHouseHttpPort = (value: string) => {
 	return url.port || (url.protocol === "https:" ? "443" : "80");
 };
 
-// Splits a SQL file into statements. Quotes hide `;` and `--`, comments are dropped.
 export const splitStatements = (sql: string): string[] => {
 	const statements: string[] = [];
 	let current = "";
@@ -199,7 +197,6 @@ export const describeClickHouseFailure = (
 	return `ClickHouse answered ${failure.status}: ${failure.body.slice(0, 300)}`;
 };
 
-// Turns the error of the ingest code into a setup message that says what to fix.
 export const describeCollectionFailure = (message: string) => {
 	const status = /IDFM export failed with status (\d+)/.exec(message)?.[1];
 	if (status === "401" || status === "403") {
@@ -218,7 +215,6 @@ export type KeyCheck = {
 	headers: (key: string) => Record<string, string>;
 };
 
-// Cheap authenticated reads, to learn that a key is refused before the app fails on it.
 export const KEY_CHECKS: KeyCheck[] = [
 	{
 		name: "PRIM_API_KEY",
