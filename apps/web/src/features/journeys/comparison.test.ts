@@ -4,7 +4,9 @@ import type { ElevatorCheck, Route } from "./alert-rule";
 import {
 	advantageOf,
 	checkEvidence,
+	checkWord,
 	evidenceOf,
+	routeChecksOf,
 	weakChecks,
 } from "./comparison";
 
@@ -144,5 +146,60 @@ describe("advantage of an alternative", () => {
 			checks: [check("e3", true), check("e4", true)],
 		};
 		expect(advantageOf(planned, alternative)).toBeNull();
+	});
+});
+
+describe("what a check says at the time of passage", () => {
+	const working = (extra: Partial<ElevatorCheck> = {}) =>
+		check("e1", false, { madeAt: null, ...extra });
+
+	it("reads a recent working report without a forecast as reported working", () => {
+		expect(checkWord(working(), NOW)).toBe(
+			"Reported working, forecast unavailable for this time",
+		);
+	});
+
+	it("tells a stale or missing report apart from a recent one", () => {
+		expect(
+			checkWord(working({ reportedAt: "2026-12-03T08:00:00.000Z" }), NOW),
+		).toBe(
+			"Reported working over a day ago, forecast unavailable for this time",
+		);
+		expect(
+			checkWord({ ...working({ reportedAt: null }), elevator: null }, NOW),
+		).toBe("No recent status report, forecast unavailable for this time");
+	});
+
+	it("keeps a recent outage identifiable, with or without a forecast", () => {
+		const out = {
+			elevator: { state: "out_of_service" },
+		} as Partial<ElevatorCheck>;
+		expect(checkWord(working({ ...out, risky: true }), NOW)).toBe(
+			"out of service",
+		);
+		expect(checkWord(check("e1", true, out), NOW)).toBe("out of service");
+	});
+
+	it("says the forecast when there is one", () => {
+		expect(checkWord(check("e1", false), NOW)).toBe("likely available");
+		expect(
+			checkWord(check("e1", true, { label: "unavailable" } as never), NOW),
+		).toBe("unavailable");
+	});
+});
+
+describe("what the elevators of a route show", () => {
+	const flat = { ...route("f", []), steps: [], elevatorFree: true } as Route;
+
+	it("shows no elevator needed only for a confirmed elevator-free route", () => {
+		expect(routeChecksOf(flat, [])).toBe("elevator-free");
+		expect(routeChecksOf(route("u", [], false), [])).toBe("unverified");
+	});
+
+	it("keeps a missing check for a route that does need elevators", () => {
+		expect(routeChecksOf(route("a", ["e1"]), [])).toBe("unchecked");
+		expect(routeChecksOf(route("a", ["e1"]), [check("e1", false)])).toBe(
+			"checked",
+		);
 	});
 });

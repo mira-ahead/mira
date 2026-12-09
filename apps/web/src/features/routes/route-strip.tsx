@@ -3,12 +3,10 @@ import { cn } from "@mira/ui/lib/utils";
 import { LineBadge } from "@/components/transit/line-badge";
 import { StatusGlyph } from "@/components/transit/status-glyph";
 import type { Elevator } from "@/features/elevators/api/get-elevators";
-import {
-	ELEVATOR_STATES,
-	ELEVATOR_STATES_WORST_FIRST,
-} from "@/features/elevators/constants";
+import { ELEVATOR_STATES } from "@/features/elevators/constants";
 import type { Route } from "./api/get-routes";
 import { elevatorDependencies } from "./dependencies";
+import { NO_ELEVATOR_NEEDED, routeStatus } from "./route-status";
 
 type Line = Parameters<typeof LineBadge>[0]["line"];
 
@@ -86,7 +84,7 @@ export function RouteStrip({
 		<div
 			className="flex h-6 items-center"
 			role="img"
-			aria-label={`${lines.length} line${lines.length === 1 ? "" : "s"}${dependencies.verified ? `, ${elevatorIds.length} elevator${elevatorIds.length === 1 ? "" : "s"}` : ", elevator details not verified"}`}
+			aria-label={`${lines.length} line${lines.length === 1 ? "" : "s"}${dependencies.verified ? (elevatorIds.length === 0 ? `, ${NO_ELEVATOR_NEEDED.toLowerCase()}` : `, ${elevatorIds.length} elevator${elevatorIds.length === 1 ? "" : "s"}`) : ", elevator details not verified"}`}
 		>
 			{items.map((item, i) =>
 				item.kind === "walk" ? (
@@ -117,7 +115,10 @@ export function RouteStrip({
 	);
 }
 
-/** "No issues detected · Watching 2 elevators", the worst elevator state, or that nothing is verified. */
+/**
+ * What the route list knows: the latest status report of each elevator. It says "Reported working",
+ * never "No issues detected", because it holds no forecast for the time you pass.
+ */
 export function WatchState({
 	route,
 	elevators,
@@ -127,28 +128,28 @@ export function WatchState({
 	elevators: Map<string, Elevator>;
 	className?: string;
 }) {
-	const dependencies = elevatorDependencies(route);
-	if (!dependencies.verified)
+	const status = routeStatus(route, elevators);
+	if (status.kind === "unverified")
 		return (
 			<p className={cn("text-caption text-muted-foreground", className)}>
 				Elevator details not verified for this route
 			</p>
 		);
-	const { elevatorIds } = dependencies;
-	const count = elevatorIds.length;
-	const states = elevatorIds.map((id) => stateOf(id, elevators));
-	const worst =
-		ELEVATOR_STATES_WORST_FIRST.find((state) => states.includes(state)) ??
-		"working";
-	const { label, text } = ELEVATOR_STATES[worst];
+	if (status.kind === "elevator-free")
+		return (
+			<p className={cn("text-caption flex items-center gap-1.5", className)}>
+				<StatusGlyph state="working" size={18} />
+				<span className="text-success font-semibold">{NO_ELEVATOR_NEEDED}</span>
+			</p>
+		);
 	return (
 		<p className={cn("text-caption flex items-center gap-1.5", className)}>
-			<StatusGlyph state={worst} size={18} />
-			<span className={cn("font-semibold", text)}>
-				{worst === "working" ? "No issues detected" : label}
+			<StatusGlyph state={status.state} size={18} />
+			<span className={cn("font-semibold", ELEVATOR_STATES[status.state].text)}>
+				{status.label}
 			</span>
 			<span className="text-muted-foreground truncate">
-				Watching {count} elevator{count === 1 ? "" : "s"}
+				Current status · {status.count} elevator{status.count === 1 ? "" : "s"}
 			</span>
 		</p>
 	);

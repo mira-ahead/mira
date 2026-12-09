@@ -1,8 +1,10 @@
+import { elevatorDependencies } from "../routes/dependencies";
 import {
 	type ElevatorCheck,
 	hasVerifiedDependencies,
 	type Route,
 } from "./alert-rule";
+import { LABEL_WORDS, riskWord } from "./watch";
 
 const STALE_AFTER_MS = 24 * 60 * 60 * 1000;
 
@@ -25,6 +27,40 @@ export const checkEvidence = (
 	report: evidenceOf(check.reportedAt, now),
 	forecast: evidenceOf(check.madeAt, now),
 });
+
+/**
+ * One elevator at the time the traveller reaches it: the forecast when there is one,
+ * else the latest status report, saying that the forecast is unavailable.
+ */
+export const checkWord = (check: ElevatorCheck, now: string): string => {
+	if (check.risky) return riskWord(check);
+	if (check.label) return LABEL_WORDS[check.label];
+	const state = check.elevator?.state;
+	const gap = "forecast unavailable for this time";
+	if (state === "working") {
+		const { report } = checkEvidence(check, now);
+		if (report === "fresh") return `Reported working, ${gap}`;
+		if (report === "stale") return `Reported working over a day ago, ${gap}`;
+	}
+	return `No recent status report, ${gap}`;
+};
+
+export type RouteChecks =
+	| "unverified"
+	| "elevator-free"
+	| "unchecked"
+	| "checked";
+
+/** What the elevators of a route can show: nothing verified, none needed, no check back, or the checks. */
+export function routeChecksOf(
+	route: Route,
+	checks: ElevatorCheck[],
+): RouteChecks {
+	const dependencies = elevatorDependencies(route);
+	if (!dependencies.verified) return "unverified";
+	if (dependencies.elevatorIds.length === 0) return "elevator-free";
+	return checks.length === 0 ? "unchecked" : "checked";
+}
 
 export const isWeak = (check: ElevatorCheck, now: string) => {
 	const { report, forecast } = checkEvidence(check, now);

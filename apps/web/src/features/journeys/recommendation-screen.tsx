@@ -19,7 +19,7 @@ import { StatusGlyph } from "@/components/transit/status-glyph";
 import type { ReviewedAlternative } from "@/features/ask-mira/review-alternative";
 import { elevatorsQueryOptions } from "@/features/elevators/api/get-elevators";
 import { formatPercent, formatTime } from "@/features/forecast/format";
-import { elevatorDependencies } from "@/features/routes/dependencies";
+import { NO_ELEVATOR_NEEDED } from "@/features/routes/route-status";
 import { elevatorMap, routeLines } from "@/features/routes/route-strip";
 import {
 	type ElevatorCheck,
@@ -33,12 +33,14 @@ import {
 	type Advantage,
 	advantageOf,
 	checkEvidence,
+	checkWord,
 	type Evidence,
+	routeChecksOf,
 	weakChecks,
 } from "./comparison";
 import { deleteJourney, type SavedJourney, saveJourney } from "./store";
 import { recordSwitch } from "./switched-routes";
-import { keepPlan, LABEL_WORDS, riskWord, useJourneyWatch } from "./watch";
+import { keepPlan, riskWord, useJourneyWatch } from "./watch";
 import { formatWhen, MonitoringLimits, WatchFailure } from "./watch-status";
 
 const minutesBetween = (a: string, b: string) =>
@@ -139,12 +141,21 @@ function ElevatorRows({
 	checks: ElevatorCheck[];
 	now: string;
 }) {
-	if (!elevatorDependencies(route).verified) {
+	const shown = routeChecksOf(route, checks);
+	if (shown === "unverified") {
 		return (
 			<Unverified>Elevator details not verified for this route</Unverified>
 		);
 	}
-	if (checks.length === 0) {
+	if (shown === "elevator-free") {
+		return (
+			<p className="text-caption text-success flex items-center gap-1.5 font-semibold">
+				<StatusGlyph state="working" size={18} />
+				{NO_ELEVATOR_NEEDED}
+			</p>
+		);
+	}
+	if (shown === "unchecked") {
 		return <Unverified>No elevator check came back for this route</Unverified>;
 	}
 	return (
@@ -163,11 +174,7 @@ function ElevatorRows({
 							<span className="tabular">{formatTime(check.at)}</span>
 						</p>
 						<p className="text-caption text-muted-foreground">
-							{check.risky
-								? riskWord(check)
-								: check.label
-									? LABEL_WORDS[check.label]
-									: "No forecast"}
+							{checkWord(check, now)}
 							{check.median !== null &&
 								`, ${formatPercent(check.median)} estimated availability`}
 						</p>
