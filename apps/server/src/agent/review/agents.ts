@@ -37,7 +37,7 @@ Rules, applied in order:
 const CRITIC_PROMPT = `You pick one alternative route for a traveller who needs step-free access, or none. The server already checked that every option is verified, step-free and arrives in time. Answer with the JSON only, no explanation.
 
 Rules, applied in order:
-1. Keep only options whose riskyElevators is lower than the plan's riskyElevators.
+1. Keep only options that are a real gain: riskyElevators lower than the plan's riskyElevators, or, when the plan state is "uncertain", riskyElevators equal to 0 (every option already has complete evidence, so it removes the uncertainty).
 2. If none is left, or the best one leaves more than 45 minutes earlier or later, return chosenId null with reason "trade_off_too_large" or "evidence_insufficient".
 3. Otherwise pick the one with the lowest riskyElevators, then the highest avoidsAtRiskElevators, then the smallest absolute departShiftMinutes, and return its id with reason "clear_gain".
 Copy the id exactly from the options. Never invent one.`;

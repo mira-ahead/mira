@@ -102,7 +102,10 @@ describe("review: the server decides", () => {
 			critic: async () => ({ chosenId: null, reason: "trade_off_too_large" }),
 		});
 
-		expect((await result).outcome).toBe("uncertain");
+		const review = await result;
+		expect(review.outcome).toBe("uncertain");
+		expect(review.uncertainty).toContain("trade_off_too_large");
+		expect(review.uncertainty).not.toContain("no_verified_alternative");
 	});
 
 	it("is uncertain, not recommended, when the Critic fails", async () => {

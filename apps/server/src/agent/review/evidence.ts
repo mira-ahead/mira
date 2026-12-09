@@ -30,6 +30,8 @@ export type UncertaintyReason =
 	| "route_search_unavailable"
 	| "no_verified_alternative"
 	| "review_unavailable"
+	| "trade_off_too_large"
+	| "evidence_insufficient"
 	| "journey_over";
 
 export type PlanState = "clear" | "risky" | "uncertain";

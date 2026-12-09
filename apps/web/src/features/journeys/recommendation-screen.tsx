@@ -416,9 +416,11 @@ function Switched({
 function Recommendation({
 	journey,
 	watch,
+	reviewed,
 }: {
 	journey: SavedJourney;
 	watch: Watch;
+	reviewed?: ReviewedAlternative;
 }) {
 	const navigate = useNavigate();
 	const { data: elevatorList } = useQuery(elevatorsQueryOptions);
@@ -467,10 +469,14 @@ function Recommendation({
 				/>
 				<div className="space-y-4 px-5">
 					<h1 className="font-display text-[1.75rem] leading-9">
-						No other step-free route avoids the {risk.elevator?.stationName}{" "}
-						elevator yet.
+						{reviewed
+							? "The alternative Mira reviewed is no longer available."
+							: `No other step-free route avoids the ${risk.elevator?.stationName} elevator yet.`}
 					</h1>
 					<p className="text-muted-foreground">
+						{reviewed
+							? "It may have left, or its elevator data is out of date. "
+							: ""}
 						I'll keep looking. Routes whose elevators Mira cannot verify are
 						never suggested as safer.
 					</p>
@@ -642,7 +648,9 @@ function Loaded({
 			</Plain>
 		);
 	}
-	return <Recommendation journey={journey} watch={data.watch} />;
+	return (
+		<Recommendation journey={journey} watch={data.watch} reviewed={reviewed} />
+	);
 }
 
 export function RecommendationScreen({

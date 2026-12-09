@@ -233,7 +233,10 @@ export const reviewJourney = async (
 				journey.context.departAt,
 			),
 		})
-		.catch(() => DEFAULT_STRATEGY);
+		.catch((error) => {
+			console.error("Route agent failed, using the default strategy", error);
+			return DEFAULT_STRATEGY;
+		});
 
 	const { routes, failed } = await searchAlternatives(
 		journey,
@@ -273,8 +276,18 @@ export const reviewJourney = async (
 			},
 			options,
 		})
-		.catch(() => undefined);
+		.catch((error) => {
+			console.error("Critic failed", error);
+			return undefined;
+		});
 	if (!verdict) return uncertain(["review_unavailable"]);
+	if (verdict.chosenId === null) {
+		return uncertain([
+			verdict.reason === "clear_gain"
+				? "no_verified_alternative"
+				: verdict.reason,
+		]);
+	}
 
 	const index = eligible.findIndex(
 		(option) => option.route.id === verdict.chosenId,

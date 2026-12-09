@@ -12,6 +12,7 @@ Informations partagées entre les membres du projet sur les données ascenseurs 
 | [mira-42.md](mira-42.md) | Métriques du backtest : définitions, tables `backtest_*`, commande du rapport |
 | [backtest-report.md](backtest-report.md) | Rapport du backtest 2017 (généré par `ml/evaluation/report_backtest.py`) |
 | [mira-22.md](mira-22.md) | Chargement Dispotrains et correspondance avec IDFM : tables, règles, résultats, relecture |
+| [mira-63.md](mira-63.md) | Dépendances ascenseurs de trajets réels : ce que PRIM et les données IDFM exposent, trois trajets tracés, recommandation |
 
 ## Tables ClickHouse du projet
 
