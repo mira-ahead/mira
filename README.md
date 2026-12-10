@@ -63,3 +63,7 @@ pnpm dev
 To run against real data with your own IDFM, PRIM and Mistral keys and a local ClickHouse, copy `apps/server/.env.example` to `apps/server/.env`, then run `pnpm setup:local` before `pnpm dev`.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for environment variables, checks, and how we branch, commit and open pull requests.
+
+## License and data
+
+The code is released under the [MIT License](LICENSE). The data Mira uses (IDFM, PRIM, Dispotrains) is not covered by it and has its own terms: see [data sources](mira-docs/data-sources.md).
