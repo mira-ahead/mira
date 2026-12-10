@@ -2,33 +2,16 @@ import { cn } from "@mira/ui/lib/utils";
 import {
 	ArrowRightIcon,
 	CheckCircleIcon,
-	QuestionIcon,
-	SwapIcon,
 	WarningCircleIcon,
 } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 
 import type { Evidence, ReviewCard, ReviewVerdict } from "../review-card";
 
-const STYLES: Record<
-	ReviewVerdict,
-	{ tile: string; border: string; Icon: typeof CheckCircleIcon }
-> = {
-	keep: {
-		tile: "bg-success-surface text-success",
-		border: "border-success/25",
-		Icon: CheckCircleIcon,
-	},
-	review_alternative: {
-		tile: "bg-accent text-accent-foreground",
-		border: "border-brand/30",
-		Icon: SwapIcon,
-	},
-	uncertain: {
-		tile: "bg-warning-surface text-warning",
-		border: "border-warning/30",
-		Icon: QuestionIcon,
-	},
+const BORDERS: Record<ReviewVerdict, string> = {
+	keep: "border-success/25",
+	review_alternative: "border-brand/30",
+	uncertain: "border-warning/30",
 };
 
 const TONES: Record<
@@ -53,35 +36,23 @@ export function JourneyReviewCard({
 	journeyId?: string;
 	journeyTitle?: string;
 }) {
-	const { tile, border, Icon } = STYLES[card.verdict];
 	const { alternative } = card;
 	return (
 		<section
 			aria-label={`Recommendation: ${card.title}`}
 			className={cn(
 				"bg-surface shadow-soft flex w-full max-w-[24rem] flex-col gap-3 rounded-[20px] border p-4",
-				border,
+				BORDERS[card.verdict],
 			)}
 		>
 			<p className="text-caption text-muted-foreground font-semibold">
 				Mira's recommendation{journeyTitle ? ` · ${journeyTitle}` : ""}
 			</p>
-			<div className="flex items-start gap-3">
-				<span
-					aria-hidden
-					className={cn(
-						"flex size-10 shrink-0 items-center justify-center rounded-xl",
-						tile,
-					)}
-				>
-					<Icon weight="bold" className="size-5" />
-				</span>
-				<div className="min-w-0">
-					<h3 className="font-display text-heading text-foreground">
-						{card.title}
-					</h3>
-					<p className="text-body text-muted-foreground mt-1">{card.detail}</p>
-				</div>
+			<div className="min-w-0">
+				<h3 className="font-display text-heading text-foreground">
+					{card.title}
+				</h3>
+				<p className="text-body text-muted-foreground mt-1">{card.detail}</p>
 			</div>
 			{card.chips.length > 0 && (
 				<ul className="flex flex-wrap gap-2">
