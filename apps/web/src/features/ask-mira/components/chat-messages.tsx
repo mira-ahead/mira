@@ -1,4 +1,5 @@
 import { cn } from "@mira/ui/lib/utils";
+import { CaretDownIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { Streamdown } from "streamdown";
 
@@ -18,27 +19,49 @@ export function UserMessage({ text }: { text: string }) {
 export function AssistantMessage({
 	children,
 	isStreaming = false,
-	footer,
+	verdict,
 }: {
 	children: string;
 	isStreaming?: boolean;
-	footer?: ReactNode;
+	/** The structured answer: shown first, with the prose kept behind "Why?". */
+	verdict?: ReactNode;
 }) {
+	const explanation = children && (
+		<div
+			className={cn(
+				"ui-card w-fit max-w-full rounded-[22px] rounded-tl-[6px] px-4 py-3 text-[1rem] leading-6",
+				verdict && "mt-2 rounded-tl-[22px]",
+			)}
+		>
+			<Streamdown isAnimating={isStreaming}>{children}</Streamdown>
+		</div>
+	);
 	return (
 		<div className="flex gap-2.5">
 			<MiraAvatar className="mt-0.5 size-9" />
 			<div className="min-w-0 flex-1">
 				<span className="sr-only">Mira said:</span>
-				{children && (
-					<div
-						className={cn(
-							"ui-card w-fit max-w-full rounded-[22px] rounded-tl-[6px] px-4 py-3 text-[1rem] leading-6",
+				{verdict ? (
+					<>
+						{verdict}
+						{explanation && (
+							// Native disclosure: Enter and Space toggle it, and it is announced as expandable.
+							<details className="group mt-1">
+								<summary className="text-primary flex min-h-11 w-fit cursor-pointer list-none items-center gap-1 text-[0.9375rem] font-semibold [&::-webkit-details-marker]:hidden">
+									Why?
+									<CaretDownIcon
+										aria-hidden
+										weight="bold"
+										className="size-4 transition-transform group-open:rotate-180"
+									/>
+								</summary>
+								{explanation}
+							</details>
 						)}
-					>
-						<Streamdown isAnimating={isStreaming}>{children}</Streamdown>
-					</div>
+					</>
+				) : (
+					explanation
 				)}
-				{footer}
 			</div>
 		</div>
 	);

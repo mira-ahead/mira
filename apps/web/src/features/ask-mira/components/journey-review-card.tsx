@@ -59,7 +59,7 @@ export function JourneyReviewCard({
 		<section
 			aria-label={`Recommendation: ${card.title}`}
 			className={cn(
-				"bg-surface shadow-soft mt-2 flex w-full max-w-[24rem] flex-col gap-3 rounded-[20px] border p-4",
+				"bg-surface shadow-soft flex w-full max-w-[24rem] flex-col gap-3 rounded-[20px] border p-4",
 				border,
 			)}
 		>
@@ -100,6 +100,20 @@ export function JourneyReviewCard({
 					))}
 				</ul>
 			)}
+			{alternative && journeyId && (
+				<Link
+					to="/journeys/$journeyId/recommendation"
+					params={{ journeyId }}
+					search={{
+						alternative: alternative.routeId,
+						departAt: alternative.departAt,
+					}}
+					className="btn-primary pressable inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-[0.9375rem] font-semibold"
+				>
+					Compare routes
+					<ArrowRightIcon aria-hidden weight="bold" className="size-4" />
+				</Link>
+			)}
 			{card.evidence.length > 0 && (
 				<ul className="flex flex-col gap-1.5">
 					{card.evidence.map(({ tone, text }) => {
@@ -120,20 +134,6 @@ export function JourneyReviewCard({
 						);
 					})}
 				</ul>
-			)}
-			{alternative && journeyId && (
-				<Link
-					to="/journeys/$journeyId/recommendation"
-					params={{ journeyId }}
-					search={{
-						alternative: alternative.routeId,
-						departAt: alternative.departAt,
-					}}
-					className="btn-primary pressable inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-[0.9375rem] font-semibold"
-				>
-					Compare routes
-					<ArrowRightIcon aria-hidden weight="bold" className="size-4" />
-				</Link>
 			)}
 		</section>
 	);
