@@ -23,7 +23,6 @@ export function AssistantMessage({
 }: {
 	children: string;
 	isStreaming?: boolean;
-	/** The structured answer: shown first, with the prose kept behind "Why?". */
 	verdict?: ReactNode;
 }) {
 	const explanation = children && (
@@ -45,7 +44,6 @@ export function AssistantMessage({
 					<>
 						{verdict}
 						{explanation && (
-							// Native disclosure: Enter and Space toggle it, and it is announced as expandable.
 							<details className="group mt-1">
 								<summary className="text-primary flex min-h-11 w-fit cursor-pointer list-none items-center gap-1 text-[0.9375rem] font-semibold [&::-webkit-details-marker]:hidden">
 									Why?

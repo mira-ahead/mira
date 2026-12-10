@@ -61,7 +61,6 @@ export function AskMiraScreen({
 			? { journeyContext: current.context, journeyId: attachedId ?? undefined }
 			: {};
 	};
-	// Once a question is on the thread the prefill has done its job.
 	const prefill = lastMessage ? "" : reviewPrefill(review, attachment);
 	const apiStatus = useApiStatus();
 
