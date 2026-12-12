@@ -3,8 +3,9 @@ import os
 import time
 import urllib.request
 from datetime import datetime, timedelta, timezone
+from urllib.parse import urlparse
 
-import clickhouse_connect
+HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def load_env(path):
@@ -16,21 +17,24 @@ def load_env(path):
             if not line or line.startswith("#") or "=" not in line:
                 continue
             key, value = line.split("=", 1)
-            os.environ[key.strip()] = value.strip().strip("'\"")
+            os.environ.setdefault(key.strip(), value.strip().strip("'\""))
 
 
-load_env(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"))
-
-URL = os.environ["FORECAST_URL"]
-TOKEN = os.environ["FORECAST_TOKEN"]
+def load_envs():
+    # The shell wins, then ml/.env, then the server's .env that `pnpm setup:local` reads.
+    load_env(os.path.join(HERE, ".env"))
+    load_env(os.path.join(HERE, "..", "apps", "server", ".env"))
 
 
 def ask_timestral(items, horizon=24):
     body = json.dumps({"items": items, "horizon": horizon}).encode()
     request = urllib.request.Request(
-        URL + "/forecast",
+        os.environ["FORECAST_URL"].rstrip("/") + "/forecast",
         data=body,
-        headers={"Authorization": f"Bearer {TOKEN}", "Content-Type": "application/json"},
+        headers={
+            "Authorization": f"Bearer {os.environ['FORECAST_TOKEN']}",
+            "Content-Type": "application/json",
+        },
     )
     with urllib.request.urlopen(request, timeout=300) as response:
         return json.load(response)["items"]
@@ -40,14 +44,28 @@ DAYS = 14
 NIGHT_END_HOUR = 6
 
 
+def connection_settings(env):
+    # CLICKHOUSE_HOST + CLICKHOUSE_PORT is the Modal secret of production and is always HTTPS.
+    # CLICKHOUSE_URL is the variable of apps/server/.env: http:// for the local Docker, https:// for Cloud.
+    if env.get("CLICKHOUSE_HOST"):
+        host, port, secure = env["CLICKHOUSE_HOST"], int(env["CLICKHOUSE_PORT"]), True
+    else:
+        url = urlparse(env["CLICKHOUSE_URL"])
+        secure = url.scheme == "https"
+        host, port = url.hostname, url.port or (443 if secure else 80)
+    return {
+        "host": host,
+        "port": port,
+        "username": env["CLICKHOUSE_USER"],
+        "password": env["CLICKHOUSE_PASSWORD"],
+        "secure": secure,
+    }
+
+
 def connect():
-    return clickhouse_connect.get_client(
-        host=os.environ["CLICKHOUSE_HOST"],
-        port=int(os.environ["CLICKHOUSE_PORT"]),
-        username=os.environ["CLICKHOUSE_USER"],
-        password=os.environ["CLICKHOUSE_PASSWORD"],
-        secure=True,
-    )
+    import clickhouse_connect
+
+    return clickhouse_connect.get_client(**connection_settings(os.environ))
 
 
 def read_readings(client, now_ts):
@@ -84,7 +102,6 @@ def build_series(readings, now_ts):
     return items
 
 
-TABLE = os.environ.get("FORECASTS_TABLE", "default.forecasts")
 MODEL = "timestral-5m"
 COLUMNS = ["elevator_id", "made_at", "target_hour", "low", "median", "high", "model"]
 
@@ -109,27 +126,36 @@ def to_rows(forecasts, made_at):
     return rows
 
 
-def write_forecasts(client, rows):
-    client.insert(TABLE, rows, column_names=COLUMNS)
+def write_forecasts(client, table, rows):
+    client.insert(table, rows, column_names=COLUMNS)
 
 
 def run():
+    load_envs()
+    table = os.environ.get("FORECASTS_TABLE", "default.forecasts")
     now_ts = int(time.time())
-    print(
-        f"connexion {os.environ['CLICKHOUSE_USER']}@{os.environ['CLICKHOUSE_HOST']}"
-        f":{os.environ['CLICKHOUSE_PORT']} -> {TABLE}"
-    )
+    settings = connection_settings(os.environ)
+    scheme = "https" if settings["secure"] else "http"
+    print(f"connexion {settings['username']}@{scheme}://{settings['host']}:{settings['port']} -> {table}")
     client = connect()
     items = build_series(read_readings(client, now_ts), now_ts)
+    print(f"{len(items)} séries d'entrée, longueur max {max((len(i['series']) for i in items), default=0)} h")
+    if not items:
+        raise SystemExit("aucune série exploitable: collecte plus de relevés (voir CONTRIBUTING.md)")
     forecasts = ask_timestral(items)
     made_at = datetime.fromtimestamp(now_ts, tz=timezone.utc)
     rows = to_rows(forecasts, made_at)
-    write_forecasts(client, rows)
+    write_forecasts(client, table, rows)
     written = client.query(
-        f"SELECT count(), uniqExact(elevator_id) FROM {TABLE} WHERE made_at = {{made_at:DateTime}}",
+        "SELECT count(), uniqExact(elevator_id), any(model), min(target_hour), max(target_hour) "
+        f"FROM {table} WHERE made_at = {{made_at:DateTime}}",
         parameters={"made_at": made_at},
     ).result_rows[0]
-    print(f"envoyé {len(rows)} lignes, relu {written[0]} lignes pour {written[1]} ascenseurs dans {TABLE}")
+    print(
+        f"envoyé {len(rows)} lignes, relu {written[0]} lignes pour {written[1]} ascenseurs dans {table}\n"
+        f"modèle {written[2]}, made_at {made_at:%Y-%m-%d %H:%M:%S} UTC, "
+        f"target_hour de {written[3]:%Y-%m-%d %H:%M} à {written[4]:%Y-%m-%d %H:%M} UTC"
+    )
 
 
 if __name__ == "__main__":
