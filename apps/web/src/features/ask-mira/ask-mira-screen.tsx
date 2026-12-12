@@ -85,7 +85,7 @@ export function AskMiraScreen({
 		<div className="flex min-h-0 flex-1 flex-col">
 			<ScreenHeader
 				title="Ask Mira"
-				backTo="/journeys"
+				backTo={journeyId || elevatorId ? "/journeys" : undefined}
 				subtitle={apiStatus === "mock" ? "Simulated replies" : undefined}
 				actions={
 					chat.messages.length > 0 && (
