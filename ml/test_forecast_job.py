@@ -2,31 +2,29 @@ import unittest
 
 from datetime import datetime, timezone
 
-from forecast_job import build_series, connection_settings, to_rows
+from clickhouse_env import connection_settings
+from forecast_job import build_series, to_rows
 
 USER = {"CLICKHOUSE_USER": "mira", "CLICKHOUSE_PASSWORD": "secret"}
 
 
 class ConnectionSettingsTest(unittest.TestCase):
-    def test_local_http_url(self):
-        settings = connection_settings({**USER, "CLICKHOUSE_URL": "http://localhost:8123"})
-        self.assertEqual(
-            settings,
-            {"host": "localhost", "port": 8123, "username": "mira", "password": "secret", "secure": False},
-        )
-
-    def test_cloud_https_url(self):
-        settings = connection_settings({**USER, "CLICKHOUSE_URL": "https://abc.clickhouse.cloud:8443"})
-        self.assertEqual((settings["host"], settings["port"], settings["secure"]), ("abc.clickhouse.cloud", 8443, True))
-
-    def test_url_without_port_uses_the_scheme_default(self):
-        self.assertEqual(connection_settings({**USER, "CLICKHOUSE_URL": "https://abc.clickhouse.cloud"})["port"], 443)
-        self.assertEqual(connection_settings({**USER, "CLICKHOUSE_URL": "http://localhost"})["port"], 80)
-
-    def test_production_host_and_port_stay_https(self):
-        env = {**USER, "CLICKHOUSE_HOST": "abc.clickhouse.cloud", "CLICKHOUSE_PORT": "8443"}
-        settings = connection_settings({**env, "CLICKHOUSE_URL": "http://localhost:8123"})
-        self.assertEqual((settings["host"], settings["port"], settings["secure"]), ("abc.clickhouse.cloud", 8443, True))
+    def test_settings_follow_the_url_scheme_or_the_production_host(self):
+        cases = [
+            ({"CLICKHOUSE_URL": "http://localhost:8123"}, ("localhost", 8123, False)),
+            ({"CLICKHOUSE_URL": "https://abc.clickhouse.cloud:8443"}, ("abc.clickhouse.cloud", 8443, True)),
+            ({"CLICKHOUSE_URL": "https://abc.clickhouse.cloud"}, ("abc.clickhouse.cloud", 443, True)),
+            ({"CLICKHOUSE_URL": "http://localhost"}, ("localhost", 80, False)),
+            (
+                {"CLICKHOUSE_URL": "http://localhost:8123", "CLICKHOUSE_HOST": "h.cloud", "CLICKHOUSE_PORT": "8443"},
+                ("h.cloud", 8443, True),
+            ),
+        ]
+        for env, expected in cases:
+            with self.subTest(env=env):
+                settings = connection_settings({**USER, **env})
+                self.assertEqual((settings["host"], settings["port"], settings["secure"]), expected)
+                self.assertEqual((settings["username"], settings["password"]), ("mira", "secret"))
 
 
 class SeriesAndRowsTest(unittest.TestCase):
