@@ -1,6 +1,6 @@
 import { buttonVariants } from "@mira/ui/components/button";
 import { cn } from "@mira/ui/lib/utils";
-import { CaretRightIcon, WheelchairIcon } from "@phosphor-icons/react";
+import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { InferResponseType } from "hono/client";
@@ -27,15 +27,15 @@ import {
 	elevatorDependencies,
 	isElevatorFree,
 } from "@/features/routes/dependencies";
-import { NO_ELEVATOR_NEEDED } from "@/features/routes/route-status";
 import type { api } from "@/lib/api-client";
 
-import { routeName } from "./alert-rule";
-import { WatchHeadline } from "./journey-status";
+import type { ElevatorCheck } from "./alert-rule";
+import { ElevatorRows } from "./elevator-rows";
+import { JourneyStatus } from "./journey-status";
 import { type SavedJourney, useJourneys } from "./store";
+import { previousRouteLabel } from "./switched-routes";
 import { useJourneyWatch } from "./watch";
 import { watchLog } from "./watch-log";
-import { WatchFreshness } from "./watch-status";
 
 type Route = InferResponseType<
 	(typeof api.routes)["$get"],
@@ -77,17 +77,6 @@ export function JourneyScreen({ journeyId }: { journeyId: string }) {
 	return <JourneyDetails journey={journey} />;
 }
 
-function useRouteElevators(route: Route) {
-	const { data } = useQuery(elevatorsQueryOptions);
-	const byId = new Map(data?.elevators.map((e) => [e.id, e]));
-	// The elevators the user passes, not the station's spares in route.elevators.
-	const elevatorIds = route.steps.flatMap((s) =>
-		s.type === "elevator" && s.elevatorId ? [s.elevatorId] : [],
-	);
-	const elevators = elevatorIds.flatMap((id) => byId.get(id) ?? []);
-	return { byId, elevatorIds, elevators };
-}
-
 type Itinerary = Pick<
 	SavedJourney,
 	"from" | "to" | "departAt" | "arriveAt" | "route"
@@ -104,7 +93,7 @@ export function JourneyItinerary({ journey }: { journey: Itinerary }) {
 
 export function JourneySummary({ journey }: { journey: Itinerary }) {
 	const route = journey.route as Route;
-	const { elevatorIds } = useRouteElevators(route);
+
 	const dependencies = elevatorDependencies(route);
 	const duration = minutesBetween(journey.departAt, journey.arriveAt);
 	const rides = route.steps.flatMap((step) =>
@@ -124,7 +113,7 @@ export function JourneySummary({ journey }: { journey: Itinerary }) {
 			</div>
 			<div className="text-caption text-muted-foreground mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5">
 				{rides.length > 0 && (
-					<ul aria-label="Lines" className="flex gap-1">
+					<ul aria-label="Lines" className="flex flex-wrap gap-1">
 						{rides.map((ride, i) => (
 							<li key={`${ride.line}-${i}`}>
 								<RideBadge code={ride.line ?? ""} mode={ride.mode} size="md" />
@@ -133,25 +122,22 @@ export function JourneySummary({ journey }: { journey: Itinerary }) {
 					</ul>
 				)}
 				<span>{duration} min</span>
-				<span className="text-success inline-flex items-center gap-1 font-semibold">
-					<WheelchairIcon aria-hidden weight="bold" className="size-4" />
-					Step-free
-				</span>
-				<span>
-					{!dependencies.verified
-						? "elevators not verified"
-						: elevatorIds.length
-							? `${elevatorIds.length} elevator${elevatorIds.length > 1 ? "s" : ""}`
-							: NO_ELEVATOR_NEEDED}
-				</span>
+				{!dependencies.verified && <span>Elevators not verified</span>}
 			</div>
 		</section>
 	);
 }
 
-function JourneyTimeline({ journey }: { journey: Itinerary }) {
+function JourneyTimeline({
+	journey,
+	checks,
+}: {
+	journey: Itinerary;
+	checks?: ElevatorCheck[];
+}) {
 	const route = journey.route as Route;
-	const { byId } = useRouteElevators(route);
+	const { data } = useQuery(elevatorsQueryOptions);
+	const byId = new Map(data?.elevators.map((e) => [e.id, e]));
 
 	return (
 		<section aria-labelledby="journey-title">
@@ -161,10 +147,7 @@ function JourneyTimeline({ journey }: { journey: Itinerary }) {
 			>
 				Your journey
 			</h2>
-			<p className="text-caption text-muted-foreground px-5 pt-1 pb-4">
-				Elevator estimates are for the moment you reach each one, not for now.
-			</p>
-			<ol className="pr-5 pl-1">
+			<ol className="mt-4 pr-5 pl-1">
 				<Stop
 					time={journey.departAt}
 					title={journey.from.name}
@@ -177,6 +160,7 @@ function JourneyTimeline({ journey }: { journey: Itinerary }) {
 						step={step}
 						next={route.steps[i + 1]?.at ?? journey.arriveAt}
 						elevator={step.elevatorId ? byId.get(step.elevatorId) : undefined}
+						check={checks?.find((c) => c.elevatorId === step.elevatorId)}
 					/>
 				))}
 				<Stop
@@ -191,138 +175,64 @@ function JourneyTimeline({ journey }: { journey: Itinerary }) {
 }
 
 function JourneyDetails({ journey }: { journey: SavedJourney }) {
-	const { elevators } = useRouteElevators(journey.route as Route);
+	const previous = previousRouteLabel(journey.id);
+	const query = useJourneyWatch(journey);
+	const { data } = query;
 
 	return (
 		<div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-8">
 			<ScreenHeader
-				backTo="/journeys"
+				leading={
+					<Link
+						to="/journeys"
+						aria-label="Back to Journeys"
+						className="ui-raised flex size-11 shrink-0 items-center justify-center rounded-full"
+					>
+						<CaretLeftIcon aria-hidden className="size-5" />
+					</Link>
+				}
 				title={journey.to.name}
 				subtitle={dayLabel(journey.departAt)}
 			/>
-
-			<JourneySummary journey={journey} />
-
-			<WatchHeadline journey={journey} />
-
-			<WatchFreshness journey={journey} />
-
-			<div className="mt-6 px-5">
-				<Link
-					to="/ask"
-					search={{ journey: journey.id, review: true }}
-					className={cn(buttonVariants({ size: "lg" }), "mb-2 w-full")}
-				>
-					Check this journey
-				</Link>
-				<p className="text-caption text-muted-foreground text-center">
-					Mira tells you whether to keep it or take another route.
+			{previous && (
+				<p className="text-caption mx-5 mb-2 font-semibold">
+					Changed from {previous}
 				</p>
-			</div>
+			)}
+			<JourneySummary journey={journey} />
+			<JourneyStatus journey={journey} query={query} />
 
-			<JourneyTimeline journey={journey} />
+			{data && data.checks.length > 0 && (
+				<div className="mt-3 px-4">
+					<Disclosure
+						title="Reports & forecasts"
+						summary="Sources and times for each elevator"
+					>
+						<div className="space-y-3 px-4">
+							<ElevatorRows
+								route={journey.route as Route}
+								checks={data.checks}
+								now={data.checkedAt}
+							/>
+							<p className="text-caption text-muted-foreground">
+								Reports from Île-de-France Mobilités. Mira forecasts
+								availability at your passage time. Estimates can change.
+							</p>
+						</div>
+					</Disclosure>
+				</div>
+			)}
+
+			<JourneyTimeline journey={journey} checks={data?.checks} />
 
 			<div className="mt-9 px-5">
-				<OtherRoutes journey={journey} />
-				<WatchLog journey={journey} elevators={elevators} />
+				<WatchLog
+					journey={journey}
+					elevators={data?.checks.flatMap((c) => c.elevator ?? []) ?? []}
+				/>
 				<JourneyRiskEntry journeyId={journey.id} />
 			</div>
 		</div>
-	);
-}
-
-function OtherRoutes({ journey }: { journey: SavedJourney }) {
-	const { data, isPending, isError } = useJourneyWatch(journey);
-	const watch = data?.watch;
-	const better = watch?.better;
-
-	let summary: string;
-	let body: React.ReactNode;
-	if (better) {
-		summary = `${routeName(better.route)} avoids the at-risk elevator`;
-		body = (
-			<div className="grid justify-items-start gap-3">
-				<p className="flex flex-wrap items-center gap-2 text-[15px] font-semibold">
-					<span className="flex gap-1">
-						{better.route.steps.flatMap((step, i) =>
-							step.type === "ride" && step.line ? (
-								<RideBadge
-									key={`${step.line}-${i}`}
-									code={step.line}
-									mode={step.mode}
-								/>
-							) : (
-								[]
-							),
-						)}
-					</span>
-					{routeName(better.route)}
-				</p>
-				<p className="text-caption text-muted-foreground tabular">
-					{formatTime(better.route.departAt)} to{" "}
-					{formatTime(better.route.arriveAt)}, step-free
-				</p>
-				<Link
-					to="/journeys/$journeyId/recommendation"
-					params={{ journeyId: journey.id }}
-					className={buttonVariants({ variant: "outline" })}
-				>
-					Compare with my route
-				</Link>
-			</div>
-		);
-	} else if (watch) {
-		summary = "None avoids the at-risk elevator yet";
-		body = (
-			<p className="text-caption text-muted-foreground">
-				No other step-free route avoids the{" "}
-				{watch.risk?.elevator?.stationName ?? journey.from.name} elevator yet.
-			</p>
-		);
-	} else if (data === null) {
-		summary = "This journey is over";
-		body = (
-			<p className="text-caption text-muted-foreground">
-				Mira no longer watches this journey, so it looks for no other route.
-			</p>
-		);
-	} else if (isPending) {
-		summary = "Checking";
-		body = (
-			<p className="text-caption text-muted-foreground">
-				Checking your elevators…
-			</p>
-		);
-	} else if (isError) {
-		summary = "Could not check";
-		body = (
-			<p className="text-caption text-muted-foreground">
-				Mira couldn't check your elevators, so it can't look for other routes.
-			</p>
-		);
-	} else if (data?.verification === "unverified") {
-		summary = "Can't tell yet";
-		body = (
-			<p className="text-caption text-muted-foreground">
-				Mira can't verify the elevators on this route, so it can't tell whether
-				another route would be better.
-			</p>
-		);
-	} else {
-		summary = "Not needed right now";
-		body = (
-			<p className="text-caption text-muted-foreground">
-				{data?.verification === "elevator-free"
-					? "This route needs no elevator, so Mira is not looking for another route."
-					: "Your elevators look fine, so Mira is not looking for another route."}
-			</p>
-		);
-	}
-
-	return (
-		<Disclosure title="Other step-free routes" summary={summary}>
-			<div className="px-4">{body}</div>
-		</Disclosure>
 	);
 }
 
@@ -369,9 +279,8 @@ function Time({
 	return (
 		<div className={cn("min-w-0", end && "text-right")}>
 			<p className="text-caption text-muted-foreground">{label}</p>
-			<p className="tabular text-[2.5rem] leading-none font-semibold tracking-[-0.035em]">
-				<span aria-hidden>{formatTime(iso).replace(/ (AM|PM)$/, "")}</span>
-				<span className="sr-only">{formatTime(iso)}</span>
+			<p className="tabular text-[clamp(1.35rem,7vw,2rem)] leading-none font-semibold tracking-[-0.035em]">
+				{formatTime(iso)}
 			</p>
 			<p
 				className={cn(
@@ -398,7 +307,7 @@ function Stop({
 	kind: "start" | "stop" | "end";
 }) {
 	return (
-		<li className="grid grid-cols-[4.25rem_1.5rem_1fr] items-start">
+		<li className="grid grid-cols-[4.75rem_1.5rem_minmax(0,1fr)] items-start">
 			<span className="tabular pt-px text-right text-[15px] font-semibold">
 				{formatTime(time)}
 			</span>
@@ -438,7 +347,7 @@ function Segment({
 	children: React.ReactNode;
 }) {
 	return (
-		<li className="grid grid-cols-[4.25rem_1.5rem_1fr]">
+		<li className="grid grid-cols-[4.75rem_1.5rem_minmax(0,1fr)]">
 			<span className="tabular text-caption text-muted-foreground pt-1.5 text-right">
 				{time && formatTime(time)}
 			</span>
@@ -480,10 +389,12 @@ function StepRows({
 	step,
 	next,
 	elevator,
+	check,
 }: {
 	step: Step;
 	next: string;
 	elevator?: Elevator;
+	check?: ElevatorCheck;
 }) {
 	if (step.type === "walk") {
 		return (
@@ -501,7 +412,8 @@ function StepRows({
 				<ElevatorCard
 					elevatorId={step.elevatorId}
 					at={step.at}
-					elevator={elevator}
+					elevator={check ? (check.elevator ?? undefined) : elevator}
+					check={check}
 				/>
 			</Segment>
 		);
@@ -528,15 +440,24 @@ function ElevatorCard({
 	elevatorId,
 	at,
 	elevator,
+	check,
 }: {
 	elevatorId: string;
 	at: string;
 	elevator?: Elevator;
+	check?: ElevatorCheck;
 }) {
-	const { data: forecast, isPending } = useQuery(
-		forecastQueryOptions(elevatorId, at),
-	);
-	const ready = forecast && !("error" in forecast) ? forecast : undefined;
+	const { data: forecast, isPending } = useQuery({
+		...forecastQueryOptions(elevatorId, at),
+		enabled: !check,
+	});
+	const ready = check
+		? check.label && check.median !== null
+			? { label: check.label, median: check.median }
+			: undefined
+		: forecast && !("error" in forecast)
+			? forecast
+			: undefined;
 
 	return (
 		<Link
@@ -560,10 +481,13 @@ function ElevatorCard({
 							<span className={LABELS[ready.label].tone}>
 								<ForecastGlyph label={ready.label} median={ready.median} />
 							</span>
-							{LABELS[ready.label].label} · {formatPercent(ready.median)} at{" "}
-							{formatTime(at)}
+							Forecast:{" "}
+							{ready.label === "unavailable"
+								? "likely out of service"
+								: LABELS[ready.label].label}{" "}
+							· {formatPercent(ready.median)} at {formatTime(at)}
 						</>
-					) : isPending ? (
+					) : isPending && !check ? (
 						"Loading the forecast…"
 					) : (
 						`Forecast unavailable for ${formatTime(at)}`
@@ -601,8 +525,8 @@ function WatchLog({
 	const checks = log.filter((entry) => entry.kind === "check").length;
 	return (
 		<Disclosure
-			title="Mira's watch log"
-			summary={`${checks} check${checks === 1 ? "" : "s"} so far`}
+			title="Journey activity"
+			summary={`${checks} report time${checks === 1 ? "" : "s"}`}
 		>
 			<ol className="px-4">
 				{log.map((entry) => (

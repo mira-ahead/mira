@@ -38,6 +38,7 @@ export type Freshness = {
 export type Verification = "verified" | "unverified" | "elevator-free";
 
 export type WatchResult = {
+	checks: ElevatorCheck[];
 	checkedAt: string;
 	freshness: Freshness;
 	verification: Verification;
@@ -118,7 +119,9 @@ export function hasVerifiedDependencies(route: Route, checks: ElevatorCheck[]) {
 const STALE_AFTER_MS = 24 * 60 * 60 * 1000;
 
 const isStale = (time: string | null, now: Date) =>
-	time === null || now.getTime() - Date.parse(time) > STALE_AFTER_MS;
+	time === null ||
+	!Number.isFinite(Date.parse(time)) ||
+	now.getTime() - Date.parse(time) > STALE_AFTER_MS;
 
 /** Same bar as the server review: a missing or day-old report or forecast, or sources that disagree. */
 export const isWeak = (check: ElevatorCheck, now: Date) => {

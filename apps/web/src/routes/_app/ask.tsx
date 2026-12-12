@@ -10,6 +10,8 @@ export const Route = createFileRoute("/_app/ask")({
 });
 
 function AskRoute() {
-	const { journey, review } = Route.useSearch();
-	return <AskMiraScreen journeyId={journey} review={review} />;
+	const { journey, review, elevator } = Route.useSearch();
+	return (
+		<AskMiraScreen elevatorId={elevator} journeyId={journey} review={review} />
+	);
 }

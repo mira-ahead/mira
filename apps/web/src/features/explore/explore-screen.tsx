@@ -7,7 +7,6 @@ import {
 	XIcon,
 } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
 import * as maplibregl from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -320,6 +319,8 @@ function StationPanel({
 	);
 }
 
+const stationText = (text: string) =>
+	text.trim().normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 export function ExploreScreen() {
 	const container = useRef<HTMLDivElement>(null);
 	// The live map for async callbacks: undefined once the map is removed.
@@ -329,6 +330,7 @@ export function ExploreScreen() {
 	// Set once the user pans or picks a station: a late location answer is then ignored.
 	const movedOn = useRef(false);
 	const [map, setMap] = useState<maplibregl.Map>();
+	const [search, setSearch] = useState("");
 	const [selectedId, setSelectedId] = useState<string>();
 	const [bounds, setBounds] = useState<maplibregl.LngLatBounds>();
 	const [userPosition, setUserPosition] = useState<[number, number]>();
@@ -337,6 +339,7 @@ export function ExploreScreen() {
 		() => toStations(data?.elevators ?? []),
 		[data?.elevators],
 	);
+	const term = stationText(search);
 	const selected = stations.find((station) => station.id === selectedId);
 	const inView = useMemo(
 		() =>
@@ -455,23 +458,29 @@ export function ExploreScreen() {
 					/>
 				)}
 				<div className={cn("px-4", selected && "pt-4")}>
-					<Link
-						// Without a destination, the planner opens on the To search.
-						to="/plan"
-						className="pressable ui-field text-foreground flex h-[52px] items-center gap-3 rounded-full px-4 text-[1.0625rem] font-semibold"
-					>
-						<MagnifyingGlassIcon
-							aria-hidden
-							weight="bold"
-							className="text-muted-foreground size-5"
+					<label className="ui-field flex h-12 items-center gap-2 rounded-full px-4 focus-within:ring-2">
+						<MagnifyingGlassIcon aria-hidden className="size-5" />
+						<input
+							className="min-w-0 flex-1 outline-none"
+							type="search"
+							aria-label="Find a station"
+							placeholder="Find a station"
+							value={search}
+							onChange={(event) => setSearch(event.target.value)}
 						/>
-						Where to?
-					</Link>
+					</label>
 				</div>
 				<ElevatorConditions
 					// A new view starts on the first rows again.
 					key={bounds?.toString()}
-					elevators={inView}
+					searching={Boolean(term)}
+					elevators={
+						term
+							? (data?.elevators ?? [])
+									.filter((e) => stationText(e.stationName).includes(term))
+									.sort(byUrgency)
+							: inView
+					}
 					isPending={isPending}
 					isError={isError}
 				/>

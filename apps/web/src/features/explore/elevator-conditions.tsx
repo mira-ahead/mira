@@ -11,15 +11,18 @@ import { formatTime } from "@/features/forecast/format";
 
 const FIRST_ROWS = 5;
 
-function summary(elevators: Elevator[]) {
-	if (elevators.length === 0) return "No elevators in this part of the map";
+function summary(elevators: Elevator[], searching: boolean) {
+	if (elevators.length === 0)
+		return searching
+			? "No matching station"
+			: "No elevators in this part of the map";
 	const latest = new Date(
 		Math.max(...elevators.map(({ reportedAt }) => Date.parse(reportedAt))),
 	).toISOString();
 	const attention = elevators.filter(({ state }) => state !== "working").length;
 	const status = attention
 		? `${attention} need${attention === 1 ? "s" : ""} attention`
-		: "all working";
+		: "all reported working";
 	return `Updated at ${formatTime(latest)} · ${status}`;
 }
 
@@ -27,10 +30,12 @@ function summary(elevators: Elevator[]) {
 export function ElevatorConditions({
 	elevators,
 	isPending,
+	searching,
 	isError,
 }: {
 	elevators: Elevator[];
 	isPending: boolean;
+	searching: boolean;
 	isError: boolean;
 }) {
 	const [showAll, setShowAll] = useState(false);
@@ -47,7 +52,9 @@ export function ElevatorConditions({
 			{/* The sheet already says the request failed. */}
 			{!isError && (
 				<p className="text-caption text-muted-foreground -mt-2 px-5 pb-3">
-					{isPending ? "Loading the latest reports…" : summary(elevators)}
+					{isPending
+						? "Loading the latest reports…"
+						: summary(elevators, searching)}
 				</p>
 			)}
 			<ul

@@ -7,12 +7,10 @@ import {
 import { Link, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
-import { MiraAvatar } from "@/components/brand/mira-avatar";
-
 type TabIcon = (state: { active: boolean; className: string }) => ReactNode;
 
 type Tab = {
-	to: "/explore" | "/ask" | "/journeys";
+	to: "/explore" | "/journeys";
 	label: string;
 	icon: TabIcon;
 };
@@ -30,25 +28,13 @@ const glyph =
 const TABS: readonly Tab[] = [
 	{ to: "/journeys", label: "Journeys", icon: glyph(CalendarBlankIcon) },
 	{ to: "/explore", label: "Explore", icon: glyph(MapTrifoldIcon) },
-	{
-		to: "/ask",
-		label: "Ask Mira",
-		icon: ({ active, className }) => (
-			<MiraAvatar
-				className={cn(
-					className,
-					"border-0",
-					active && "ring-primary ring-surface ring-2 ring-offset-1",
-				)}
-			/>
-		),
-	},
 ];
 
 export function TabBar({ className }: { className?: string }) {
 	const pathname = useRouterState({
 		select: (state) => state.location.pathname,
 	});
+	if (!["/journeys", "/explore"].includes(pathname)) return null;
 	const activeIndex = Math.max(
 		0,
 		TABS.findIndex((tab) => pathname.startsWith(tab.to)),
@@ -66,7 +52,7 @@ export function TabBar({ className }: { className?: string }) {
 				<ul className="relative flex w-full items-center">
 					<span
 						aria-hidden
-						className="bg-primary/10 pointer-events-none absolute top-1/2 left-0 z-0 h-[60px] w-1/3 rounded-full transition-transform duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+						className="bg-primary/10 pointer-events-none absolute top-1/2 left-0 z-0 h-[60px] w-1/2 rounded-full transition-transform duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
 						style={{ transform: `translate3d(${activeIndex * 100}%, -50%, 0)` }}
 					/>
 					{TABS.map((tab) => (
@@ -80,7 +66,7 @@ export function TabBar({ className }: { className?: string }) {
 										<span className="group-focus-visible/tab:outline-ring flex h-7 shrink-0 items-center justify-center rounded-full group-focus-visible/tab:outline-3 group-focus-visible/tab:outline-solid">
 											{tab.icon({
 												active: isActive,
-												className: tab.to === "/ask" ? "size-7" : "size-[22px]",
+												className: "size-[22px]",
 											})}
 										</span>
 										<span>{tab.label}</span>

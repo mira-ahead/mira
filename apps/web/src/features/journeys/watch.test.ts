@@ -127,6 +127,7 @@ describe("watchJourney verification", () => {
 
 describe("statusMessage", () => {
 	const base = {
+		checks: [],
 		checkedAt: at,
 		freshness: { reportedAt: null, forecastMadeAt: null },
 		watch: null,
@@ -136,9 +137,9 @@ describe("statusMessage", () => {
 		expect(text).toMatch(/can't verify/);
 		expect(text).not.toMatch(/look fine/);
 	});
-	it("reassures only verified routes and names elevator-free ones", () => {
-		expect(statusMessage({ ...base, verification: "verified" })).toMatch(
-			/look fine/,
+	it("requires actual checks for reassurance and names elevator-free routes", () => {
+		expect(statusMessage({ ...base, verification: "verified" })).not.toMatch(
+			/likely to work/,
 		);
 		expect(statusMessage({ ...base, verification: "elevator-free" })).toMatch(
 			/No elevator needed/,
@@ -150,7 +151,7 @@ describe("watchJourney with a reviewed alternative", () => {
 	const now = new Date().toISOString();
 	const alternative = {
 		id: "alt",
-		departAt: at,
+		departAt: future,
 		arriveAt: future,
 		steps: [lift, ride],
 		elevators: ["e1"],
@@ -175,7 +176,7 @@ describe("watchJourney with a reviewed alternative", () => {
 		serve([alternative]);
 		const result = await watchJourney(fresh, unconfirmed, {
 			routeId: "alt",
-			departAt: at,
+			departAt: future,
 		});
 		expect(result?.watch?.risk).toBeNull();
 		expect(result?.watch?.better?.route.id).toBe("alt");
@@ -185,14 +186,107 @@ describe("watchJourney with a reviewed alternative", () => {
 		serve([]);
 		const result = await watchJourney(fresh, unconfirmed, {
 			routeId: "alt",
-			departAt: at,
+			departAt: future,
 		});
 		expect(result?.watch).toBeNull();
 	});
 
+	it("searches on request when the dependencies are unknown", async () => {
+		serve([alternative]);
+		const result = await watchJourney(fresh, unconfirmed, undefined, true);
+		expect(result?.verification).toBe("unverified");
+		expect(result?.watch?.better?.route.id).toBe("alt");
+	});
 	it("does not search without a review when nothing is at risk", async () => {
 		serve([alternative]);
 		const result = await watchJourney(fresh, unconfirmed);
 		expect(result?.watch).toBeNull();
+	});
+});
+
+describe("pre-departure decision", () => {
+	const now = new Date().toISOString();
+	const route = {
+		id: "metro",
+		departAt: future,
+		steps: [lift, ride],
+		elevators: ["e1"],
+	};
+	const journey = journeyWith(route);
+	const working = {
+		state: "working",
+		reportedAt: now,
+		stationName: "Châtelet",
+	};
+	const down = { ...working, state: "out_of_service" };
+	const forecast = { label: "likely_available", madeAt: now };
+	const serve = (routes: unknown[]) =>
+		vi.stubGlobal(
+			"fetch",
+			vi.fn(async () => ({ ok: true, json: async () => ({ routes }) })),
+		);
+	it("distinguishes reports, forecasts and data gaps", async () => {
+		serve([]);
+		for (const [report, prediction, expected] of [
+			[working, {}, /reported working.*No forecast/],
+			[working, forecast, /likely to work/],
+			[
+				working,
+				{ ...forecast, label: "unavailable" },
+				/forecast to be out of service/,
+			],
+			[down, forecast, /reported out of service/],
+			[null, {}, /Missing or outdated/],
+			[
+				working,
+				{ ...forecast, madeAt: new Date(Date.now() - 90000000).toISOString() },
+				/outdated/,
+			],
+		] as const) {
+			const data = await watchJourney(clientWith(report, prediction), journey);
+			expect(data && statusMessage(data)).toMatch(expected);
+		}
+	});
+	it("only offers verified alternatives and preserves the outage when none remain", async () => {
+		const bus = {
+			...route,
+			id: "bus",
+			steps: [{ ...ride, line: "29" }],
+			elevatorFree: true,
+			elevators: [],
+		};
+		const unknown = { ...bus, elevatorFree: undefined };
+		const departed = {
+			...bus,
+			departAt: new Date(Date.now() - 60000).toISOString(),
+		};
+		for (const candidate of [unknown, departed, bus]) {
+			serve([candidate]);
+			const data = await watchJourney(clientWith(down, {}), journey);
+			expect(data?.watch?.risk?.elevatorId).toBe("e1");
+			expect(data?.watch?.better?.route.id).toBe(
+				candidate === bus ? "bus" : undefined,
+			);
+		}
+	});
+	it("rejects a working report alone on the alternative, including a reviewed link", async () => {
+		const alternative = {
+			...route,
+			id: "alt",
+			steps: [
+				{ ...lift, elevatorId: "e2" },
+				{ ...ride, line: "7" },
+			],
+			elevators: ["e2"],
+		};
+		serve([alternative]);
+		const client = {
+			fetchQuery: async ({ queryKey: [kind, id] }: { queryKey: string[] }) =>
+				kind === "forecast" ? {} : id === "e1" ? down : working,
+		} as unknown as QueryClient;
+		for (const reviewed of [undefined, { routeId: "alt", departAt: future }]) {
+			const result = await watchJourney(client, journey, reviewed);
+			expect(result?.watch?.better).toBeNull();
+		}
 	});
 });

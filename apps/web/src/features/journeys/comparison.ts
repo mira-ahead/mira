@@ -12,7 +12,7 @@ const STALE_AFTER_MS = 24 * 60 * 60 * 1000;
 export type Evidence = "fresh" | "stale" | "missing";
 
 export const evidenceOf = (at: string | null, now: string): Evidence => {
-	if (at === null) return "missing";
+	if (at === null || !Number.isFinite(Date.parse(at))) return "missing";
 	return Date.parse(now) - Date.parse(at) > STALE_AFTER_MS ? "stale" : "fresh";
 };
 

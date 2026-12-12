@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 
+import type { Route } from "./alert-rule";
 import { forgetSwitch } from "./switched-routes";
 
 // Saved journeys stay on the device (GDPR): localStorage only, never the server.
@@ -61,6 +62,24 @@ export function saveJourney(
 	};
 	write([...listJourneys(), journey]);
 	return journey;
+}
+
+export function changeRoute(journey: SavedJourney, route: Route) {
+	const current = getJourney(journey.id);
+	if (
+		!current ||
+		current.departAt !== journey.departAt ||
+		(current.route as Route).id !== (journey.route as Route).id
+	)
+		return false;
+	write(
+		listJourneys().map((item) =>
+			item.id === journey.id
+				? { ...item, route, departAt: route.departAt, arriveAt: route.arriveAt }
+				: item,
+		),
+	);
+	return true;
 }
 
 export function deleteJourney(id: string): void {

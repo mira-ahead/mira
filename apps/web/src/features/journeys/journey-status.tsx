@@ -1,55 +1,175 @@
-import { CheckCircleIcon, QuestionIcon } from "@phosphor-icons/react";
-import { useReducer } from "react";
-
-import { JourneyAlert } from "./journey-alert";
+import { Button, buttonVariants } from "@mira/ui/components/button";
+import { cn } from "@mira/ui/lib/utils";
+import { ArrowsClockwiseIcon, WarningCircleIcon } from "@phosphor-icons/react";
+import { Link } from "@tanstack/react-router";
+import { MiraAvatar } from "@/components/brand/mira-avatar";
+import { formatTime } from "../forecast/format";
+import { isWeak, routeName } from "./alert-rule";
 import { statusMessage } from "./status-message";
 import type { SavedJourney } from "./store";
-import { pendingAlert, useJourneyWatch } from "./watch";
+import { pendingAlert, type useJourneyWatch } from "./watch";
+import { MonitoringLimits } from "./watch-status";
 
-export function WatchHeadline({ journey }: { journey: SavedJourney }) {
-	const { data, isPending, isError } = useJourneyWatch(journey);
-	const [, refresh] = useReducer((n: number) => n + 1, 0);
-	const alert = data?.watch
-		? pendingAlert(journey.id, data.watch.checks)
-		: null;
-
+export function JourneyStatus({
+	journey,
+	compact = false,
+	query,
+}: {
+	journey: SavedJourney;
+	compact?: boolean;
+	query: ReturnType<typeof useJourneyWatch>;
+}) {
+	const { data, isError, isFetching, refetch } = query;
+	const watch = data?.watch;
+	const pending = watch?.risk ? pendingAlert(journey.id, watch.checks) : null;
+	const kept = watch?.risk && !pending;
+	const better = !isError && watch?.better;
+	const free = data?.verification === "elevator-free";
+	const message = isError
+		? "Check failed. Try again before leaving."
+		: data === undefined
+			? "Checking elevators…"
+			: data === null
+				? "This journey is over."
+				: statusMessage(data, pending?.risk);
+	const incomplete =
+		data &&
+		(data.verification === "unverified" ||
+			data.checks.some((c) => isWeak(c, new Date(data.checkedAt))));
+	const compare = better && (!compact || !kept);
 	return (
-		<section aria-label="Journey status" className="space-y-3 px-4 pt-5 pb-2">
-			{isPending ? (
-				<p className="text-caption text-muted-foreground px-1" aria-busy="true">
-					Checking your elevators…
-				</p>
-			) : null}
-
-			<JourneyAlert journey={journey} onKeep={refresh} />
-
-			{data === null ? (
-				<p className="text-caption text-muted-foreground px-1">
-					This journey is over: Mira no longer watches it.
-				</p>
-			) : null}
-
-			{data && !isError && !alert ? (
-				<p
-					className="flex gap-2 px-1 text-[15px] font-semibold"
-					aria-live="polite"
+		<section
+			aria-label="Journey check"
+			className={cn(
+				"space-y-3",
+				!compact && "ui-raised rounded-panel mx-4 mt-4 p-4",
+			)}
+		>
+			<div aria-live="polite" className="flex items-start gap-2">
+				{watch?.risk ? (
+					<WarningCircleIcon
+						aria-hidden
+						weight="fill"
+						className="text-danger mt-0.5 size-6 shrink-0"
+					/>
+				) : (
+					!compact && <MiraAvatar className="size-8 shrink-0" />
+				)}
+				<div>
+					{pending?.reopened && (
+						<p className="text-danger font-semibold">
+							Risk increased since you chose to stay.
+						</p>
+					)}
+					{kept && (
+						<p className="text-caption text-muted-foreground">
+							You kept this route
+						</p>
+					)}
+					<p
+						className={cn(
+							"font-semibold",
+							compact ? "text-[15px]" : "text-[1.125rem] leading-6",
+						)}
+					>
+						{message}
+					</p>
+					{watch && !isError && (
+						<p className="text-caption text-muted-foreground mt-1">
+							{better
+								? `${routeName(better.route)} · Leave ${formatTime(better.route.departAt)} · Arrive ${formatTime(better.route.arriveAt)}`
+								: "No verified alternative found."}
+						</p>
+					)}
+				</div>
+			</div>
+			{compare && (
+				<Link
+					to="/journeys/$journeyId/recommendation"
+					params={{ journeyId: journey.id }}
+					search={{
+						alternative: better.route.id,
+						departAt: better.route.departAt,
+					}}
+					className={buttonVariants({
+						variant: kept ? "outline" : "default",
+						className: "w-full",
+					})}
 				>
-					{data.watch || data.verification !== "unverified" ? (
-						<CheckCircleIcon
-							aria-hidden
-							weight="fill"
-							className="text-success mt-0.5 size-5 shrink-0"
-						/>
-					) : (
-						<QuestionIcon
-							aria-hidden
-							weight="fill"
-							className="text-muted-foreground mt-0.5 size-5 shrink-0"
+					Compare routes
+				</Link>
+			)}
+			{compact && watch?.risk && !better && !kept && (
+				<Link
+					to="/journeys/$journeyId"
+					params={{ journeyId: journey.id }}
+					className={buttonVariants({
+						variant: "outline",
+						className: "w-full",
+					})}
+				>
+					Review journey
+				</Link>
+			)}
+			{!compact && data !== null && (
+				<>
+					{incomplete && !watch && (
+						<Button
+							className="w-full"
+							variant="outline"
+							onClick={query.searchAlternatives}
+						>
+							Find a verified route
+						</Button>
+					)}
+					{watch && !better && (
+						<Link
+							to="/plan"
+							search={{
+								from: journey.from.id,
+								fromName: journey.from.name,
+								to: journey.to.id,
+								toName: journey.to.name,
+							}}
+							className={buttonVariants({ className: "w-full" })}
+						>
+							Try another time
+						</Link>
+					)}
+					{!free && (
+						<div className="border-border/70 flex flex-wrap items-center justify-between gap-x-1 border-t pt-1">
+							{data?.checks.length !== 0 && (
+								<Button
+									variant="ghost"
+									className="px-2"
+									disabled={isFetching}
+									onClick={() => void refetch()}
+								>
+									<ArrowsClockwiseIcon aria-hidden />
+									{isFetching ? "Checking…" : "Check again"}
+								</Button>
+							)}
+							<Link
+								to="/ask"
+								search={{ journey: journey.id }}
+								className={buttonVariants({
+									variant: "ghost",
+									className: "px-2",
+								})}
+							>
+								<MiraAvatar className="size-6" />
+								Ask Mira
+							</Link>
+						</div>
+					)}
+					{!free && (
+						<MonitoringLimits
+							className="text-caption text-muted-foreground"
+							checkedAt={data?.checkedAt}
 						/>
 					)}
-					<span>{statusMessage(data)}</span>
-				</p>
-			) : null}
+				</>
+			)}
 		</section>
 	);
 }
