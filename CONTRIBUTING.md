@@ -91,7 +91,7 @@ You can run it again at any time: the schema statements are idempotent and the d
 
 **ClickHouse Cloud.** Set `CLICKHOUSE_URL` to the HTTPS endpoint of your service (for example `https://<host>:8443`) and `CLICKHOUSE_USER` / `CLICKHOUSE_PASSWORD` to a user that can create tables and views. Setup then skips Docker and does not create accounts: create the ingest account yourself, or set `CLICKHOUSE_INGEST_USER` to the same user.
 
-**Forecasts.** The `forecasts` table starts empty: it is filled by the forecasting code in `ml`, not by the setup. Without a forecast for a passage, Mira says it cannot verify that elevator and gives no probability, in the journey check and in Ask Mira.
+**Forecasts.** The `forecasts` table starts empty: it is filled by the forecasting code in `ml`, not by the setup. See [Forecasting](#forecasting) to fill it on your machine. Without a forecast for a passage, Mira says it cannot verify that elevator and gives no probability, in the journey check and in Ask Mira.
 
 Stop the local ClickHouse with `docker compose --env-file apps/server/.env down` (data stays), add `-v` to erase it. The default port is 8123: change the port of `CLICKHOUSE_URL` if it is taken. In several worktrees, they share one local ClickHouse and one `mira` Compose project.
 
@@ -137,6 +137,34 @@ When you're done with a worktree, `pnpm archive:workspace` stops the servers it 
 uv sync --project ml
 uv run --project ml python ml/try_timestral.py
 ```
+
+#### Run the forecast job on your local ClickHouse
+
+This runs the production model and job on the ClickHouse of [Run with real data](#run-with-real-data), after `pnpm setup:local`.
+
+1. **Collect readings.** The job reads `elevator_readings`, and `pnpm setup:local` adds one snapshot of the IDFM lift statuses per run. Run `pnpm setup:local --skip-key-checks --no-docker` about once an hour for a day or more, or load IDFM snapshots you already hold with `python3 scripts/import-idfm-history.py <folder of etat-ascenseurs_*.json>`. The job stops if no lift has a usable series. The shortest series the model accepts has not been measured.
+2. **Configure.** `CLICKHOUSE_URL` and the credentials come from `apps/server/.env` (`http://` for the local Docker, `https://` for Cloud). Add the endpoint settings with `cp ml/.env.example ml/.env`.
+3. **Start the model endpoint** (the app Modal serves). The first start downloads `mistralai/Timestral-5M`:
+
+   ```bash
+   uv sync --project ml
+   uv run --project ml python ml/serve_local.py
+   ```
+
+4. **Run the job** in a second terminal. It prints the model, the generation time (`made_at`) and the first and last `target_hour` it wrote, read back from ClickHouse:
+
+   ```bash
+   uv run --project ml python ml/forecast_job.py
+   ```
+
+5. **Check Mira's read.** Pick a lift and a time within the 24 h the forecast covers:
+
+   ```bash
+   pnpm dev:server
+   curl -s "http://localhost:3000/elevators/<elevator_id>/forecast?at=<ISO time>"
+   ```
+
+Production keeps its Modal secret `CLICKHOUSE_HOST` + `CLICKHOUSE_PORT` (always HTTPS), which wins over `CLICKHOUSE_URL`.
 
 Run the ML tests (the standard library only: no ClickHouse, model or `uv sync` needed). CI runs the same command and prints the number of tests run:
 

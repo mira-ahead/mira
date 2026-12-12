@@ -5,11 +5,11 @@ import json
 import os
 import sys
 from datetime import date
-from urllib.parse import urlparse
 
 # Run as a script, the package root (ml/) is not on sys.path yet.
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from clickhouse_env import connect
 from evaluation.eval_dataset import (
     Summary,
     build_window,
@@ -43,42 +43,6 @@ WHERE map.elevator_id != ''
 	AND toUnixTimestamp(readings.read_at) < {until:UInt32}
 ORDER BY elevator_id, ts, available
 """
-
-
-def load_env(path):
-    if not os.path.exists(path):
-        return
-    with open(path) as file:
-        for line in file:
-            line = line.strip()
-            if not line or line.startswith("#") or "=" not in line:
-                continue
-            key, value = line.split("=", 1)
-            os.environ.setdefault(key.strip(), value.strip().strip("'\""))
-
-
-def connect():
-    import clickhouse_connect
-
-    load_env(os.path.join(ROOT, ".env"))
-    load_env(os.path.join(ROOT, "..", "apps", "server", ".env"))
-    if "CLICKHOUSE_HOST" in os.environ:
-        return clickhouse_connect.get_client(
-            host=os.environ["CLICKHOUSE_HOST"],
-            port=int(os.environ["CLICKHOUSE_PORT"]),
-            username=os.environ["CLICKHOUSE_USER"],
-            password=os.environ["CLICKHOUSE_PASSWORD"],
-            secure=True,
-        )
-    url = urlparse(os.environ["CLICKHOUSE_URL"])
-    secure = url.scheme == "https"
-    return clickhouse_connect.get_client(
-        host=url.hostname,
-        port=url.port or (443 if secure else 80),
-        username=os.environ["CLICKHOUSE_USER"],
-        password=os.environ["CLICKHOUSE_PASSWORD"],
-        secure=secure,
-    )
 
 
 def read_rows(client, start, end):
