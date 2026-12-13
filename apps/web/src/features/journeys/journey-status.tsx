@@ -5,11 +5,12 @@ import { Link } from "@tanstack/react-router";
 import { MiraAvatar } from "@/components/brand/mira-avatar";
 import { formatTime } from "../forecast/format";
 import { isWeak, routeName } from "./alert-rule";
+import { checkedAtLabel } from "./checked-at";
 import { checkEvidence } from "./comparison";
 import { arrivalWarning, statusMessage } from "./status-message";
 import type { SavedJourney } from "./store";
 import type { useJourneyWatch } from "./watch";
-import { AlternativesFailure, MonitoringLimits } from "./watch-status";
+import { AlternativesFailure } from "./watch-status";
 
 export function JourneyStatus({
 	journey,
@@ -208,17 +209,24 @@ export function JourneyStatus({
 								!dusk && "border-border/70 border-t pt-1",
 							)}
 						>
-							{!searchFailed && data?.checks.length !== 0 && (
-								<Button
-									variant="ghost"
-									className={secondaryAction}
-									disabled={isFetching}
-									onClick={() => void refetch()}
-								>
-									<ArrowsClockwiseIcon aria-hidden />
-									{isFetching ? "Checking…" : "Check again"}
-								</Button>
-							)}
+							<div className="flex flex-wrap items-center gap-x-1">
+								{!searchFailed && data?.checks.length !== 0 && (
+									<Button
+										variant="ghost"
+										className={secondaryAction}
+										disabled={isFetching}
+										onClick={() => void refetch()}
+									>
+										<ArrowsClockwiseIcon aria-hidden />
+										{isFetching ? "Checking…" : "Check again"}
+									</Button>
+								)}
+								{data && (
+									<span className="text-caption text-muted-foreground">
+										{checkedAtLabel(data.checkedAt, isError)}
+									</span>
+								)}
+							</div>
 							<Link
 								to="/ask"
 								search={{ journey: journey.id }}
@@ -233,10 +241,9 @@ export function JourneyStatus({
 						</div>
 					)}
 					{!free && (
-						<MonitoringLimits
-							className="text-caption text-muted-foreground"
-							checkedAt={data?.checkedAt}
-						/>
+						<p className="text-caption text-muted-foreground">
+							Reopen Mira before you leave. No background alerts.
+						</p>
 					)}
 				</>
 			)}
