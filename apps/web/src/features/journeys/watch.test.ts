@@ -11,7 +11,11 @@ vi.mock("@/features/forecast/api/get-forecast", () => ({
 	forecastQueryOptions: (id: string) => ({ queryKey: ["forecast", id] }),
 }));
 
-import { arrivalWarning, statusMessage } from "./status-message";
+import {
+	arrivalWarning,
+	journeyHeadline,
+	statusMessage,
+} from "./status-message";
 import type { SavedJourney } from "./store";
 import { watchJourney } from "./watch";
 
@@ -132,6 +136,29 @@ describe("statusMessage", () => {
 		freshness: { reportedAt: null, forecastMadeAt: null },
 		watch: null,
 	};
+	it("distinguishes a pending check, a failed check and an ended journey", () => {
+		const query = { pending: null, isError: false, data: undefined };
+		expect(journeyHeadline(query)).toMatch(/Checking/);
+		expect(journeyHeadline({ ...query, isError: true })).toMatch(
+			/couldn’t check/,
+		);
+		expect(journeyHeadline({ ...query, data: null })).toMatch(/ended/);
+	});
+	it("only promises elevator-free travel for an explicit elevator-free route", () => {
+		const query = { pending: null, isError: false };
+		expect(
+			journeyHeadline({
+				...query,
+				data: { ...base, verification: "unverified" },
+			}),
+		).toMatch(/can’t confirm/);
+		expect(
+			journeyHeadline({
+				...query,
+				data: { ...base, verification: "elevator-free" },
+			}),
+		).toMatch(/won’t need/);
+	});
 	it("never reassures an unverified route", () => {
 		const text = statusMessage({ ...base, verification: "unverified" });
 		expect(text).toMatch(/can't verify/);
@@ -247,6 +274,28 @@ describe("pre-departure decision", () => {
 			expect(data && statusMessage(data)).toMatch(expected);
 		}
 	});
+	it("summarizes the evidence for the next journey", async () => {
+		serve([]);
+		for (const [report, prediction, expected] of [
+			[working, forecast, /likely to work/],
+			[working, {}, /forecast is missing/],
+			[null, {}, /incomplete/],
+			[working, { ...forecast, label: "uncertain" }, /uncertain/],
+			[working, { ...forecast, label: "unavailable" }, /outage is forecast/],
+			[down, forecast, /outage was reported/],
+			[{ ...down, reportedAt: "2020-01-01T00:00:00Z" }, forecast, /outdated/],
+		] as const) {
+			const data = await watchJourney(clientWith(report, prediction), journey);
+			const risk = data?.watch?.risk;
+			expect(
+				journeyHeadline({
+					data,
+					isError: false,
+					pending: risk ? { risk, reopened: false } : null,
+				}),
+			).toMatch(expected);
+		}
+	});
 	it("only offers verified alternatives and preserves the outage when none remain", async () => {
 		const bus = {
 			...route,
@@ -264,6 +313,23 @@ describe("pre-departure decision", () => {
 			serve([candidate]);
 			const data = await watchJourney(clientWith(down, {}), journey);
 			expect(data?.watch?.risk?.elevatorId).toBe("e1");
+			const risk = data?.watch?.risk;
+			if (!risk) throw new Error("Missing outage");
+			const query = {
+				data,
+				isError: false,
+				pending: { risk, reopened: false },
+			};
+			expect(journeyHeadline(query)).toMatch(
+				candidate === bus ? /alternative/ : /outage/,
+			);
+			expect(journeyHeadline({ ...query, pending: null })).toMatch(/kept/);
+			expect(
+				journeyHeadline({ ...query, pending: { risk, reopened: true } }),
+			).toMatch(/increased/);
+			expect(journeyHeadline({ ...query, isError: true })).toMatch(
+				/couldn’t check/,
+			);
 			expect(data?.watch?.better?.route.id).toBe(
 				candidate === bus ? "bus" : undefined,
 			);

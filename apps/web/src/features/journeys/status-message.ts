@@ -12,6 +12,57 @@ export function liftName(check: ElevatorCheck) {
 		: `Elevator ${check.elevatorId}`;
 }
 
+function missingEvidence(data: WatchResult) {
+	return data.checks.find((c) => {
+		const evidence = checkEvidence(c, data.checkedAt);
+		return (
+			evidence.report !== "fresh" ||
+			c.elevator?.state !== "working" ||
+			evidence.forecast === "stale" ||
+			(c.label && evidence.forecast !== "fresh")
+		);
+	});
+}
+
+export function journeyHeadline({
+	data,
+	isError,
+	pending,
+}: {
+	data: WatchResult | null | undefined;
+	isError: boolean;
+	pending: { risk: ElevatorCheck; reopened: boolean } | null;
+}) {
+	if (isError) return "I couldn’t check your journey.";
+	if (data === undefined) return "Checking your next journey…";
+	if (data === null) return "This journey has ended.";
+	const { watch, checks, verification } = data;
+	if (pending?.reopened) return "The elevator risk has increased.";
+	if (watch?.risk && !pending) return "You kept your original route.";
+	if (watch?.better) return "I’ve found an alternative for you.";
+	if (watch?.alternativesFailed) return "I couldn’t check other routes.";
+	if (pending) {
+		const { risk } = pending;
+		const { report, forecast } = checkEvidence(risk, data.checkedAt);
+		if (risk.elevator?.state === "out_of_service")
+			return report === "fresh"
+				? "An elevator outage was reported."
+				: "The outage report is outdated.";
+		if (forecast !== "fresh") return "The elevator forecast is outdated.";
+		return risk.label === "unavailable"
+			? "An elevator outage is forecast."
+			: "Elevator availability is uncertain.";
+	}
+	if (verification === "elevator-free") return "You won’t need an elevator.";
+	if (!checks.length) return "I can’t confirm elevator access.";
+	if (verification === "unverified" || missingEvidence(data))
+		return "Elevator data is incomplete.";
+	if (checks.some((check) => !check.label)) return "A forecast is missing.";
+	return checks.length === 1
+		? "Your elevator is likely to work."
+		: "Your elevators are likely to work.";
+}
+
 export function statusMessage(data: WatchResult, risk = data.watch?.risk) {
 	if (data.verification === "elevator-free") return "No elevator needed";
 	if (risk) {
@@ -27,15 +78,7 @@ export function statusMessage(data: WatchResult, risk = data.watch?.risk) {
 			: `Availability of ${place} is uncertain at ${time}.`;
 	}
 	if (!data.checks.length) return "Mira can't verify which elevators you need.";
-	const missing = data.checks.find((c) => {
-		const evidence = checkEvidence(c, data.checkedAt);
-		return (
-			evidence.report !== "fresh" ||
-			c.elevator?.state !== "working" ||
-			evidence.forecast === "stale" ||
-			(c.label && evidence.forecast !== "fresh")
-		);
-	});
+	const missing = missingEvidence(data);
 	if (missing)
 		return `Missing or outdated data for ${liftName(missing)} at ${formatTime(missing.at)}.`;
 	const gap = data.checks.find((c) => !c.label);

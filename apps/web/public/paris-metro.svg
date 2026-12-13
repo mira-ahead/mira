@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 144">
+  <title>Paris Métro crossing a viaduct near the Eiffel Tower</title>
+  <defs>
+    <pattern id="windows" width="10" height="13" patternUnits="userSpaceOnUse">
+      <path d="M2 3h4v7H2z" fill="#864559" opacity=".48"/>
+    </pattern>
+    <g id="house">
+      <path fill="#f3a173" d="M0 0h44v71H0z"/>
+      <path fill="#995366" d="M-2 0l6-12h36l6 12zM30-18h5v9h-5z"/>
+      <path fill="#ffdbac" d="M6-7h5v5H6zm14 0h5v5h-5zm14 0h5v5h-5z"/>
+      <path fill="url(#windows)" d="M2 2h40v52H2z"/>
+      <path stroke="#ffd19e" stroke-width="2" d="M0 14h44M0 40h44"/>
+    </g>
+    <g id="car">
+      <rect width="79" height="27" rx="4" fill="#fff5da"/>
+      <path stroke="#ec6233" stroke-width="5" d="M0 22h79"/>
+      <path fill="#62364e" d="M4 5h71v12H4z"/>
+      <path stroke="#fff5da" stroke-width="2" d="M16 4v14M28 4v14M51 4v14M63 4v14"/>
+      <rect x="31" y="4" width="17" height="23" rx="2" fill="#fd9254"/>
+      <path stroke="#472b40" stroke-width="5" d="M36 7v9m7-9v9"/>
+      <path fill="#ffc48f" d="M5 6h7l-6 10H5zm49 0h4l-5 9V8z"/>
+    </g>
+    <g id="tree"><path d="M0 0v30" stroke="#653349" stroke-width="3"/><ellipse cy="-3" rx="10" ry="17" fill="#cc6044"/><path d="M0 0v12l-6-7" fill="none" stroke="#903b43" stroke-width="2"/></g>
+  </defs>
+  <circle cx="252" cy="64" r="48" fill="#fff5c8"/>
+  <path fill="#fff9e6" d="M-12 44q6-10 20-9 12-23 32-6 15-2 21 15zm154 7q4-8 13-7 12-17 26-2 10-1 16 9zm148-14q7-11 20-10 14-21 34-1 16-2 23 11z"/>
+  <path stroke="#8e4a53" stroke-width="1.7" fill="none" stroke-linecap="round" d="M137 20q6-1 9 4 1-6 7-7m8 13q4-1 6 3 2-5 6-5m111-16q5 0 7 4 2-5 7-5"/>
+  <path fill="#f6af79" d="M0 74l34-12 40 14 56-13 18 5 31-9 40 14 25-8 42 13 40-20 34 8v78H0z"/>
+  <g fill="#9b5360">
+    <path d="M96 14h4q2 58 34 85h-14a22 22 0 0 0-44 0H62q32-27 34-85m2 32-6 24h12z" fill-rule="evenodd"/>
+    <path d="M97 3h2v13h-2zm-3 11h8v6h-8zm-6 34h20v4H88zm-9 22h38v5H79z"/>
+  </g>
+  <use href="#house" x="-14" y="64"/><use href="#house" x="30" y="78"/>
+  <use href="#house" x="127" y="83"/><use href="#house" x="170" y="74"/>
+  <use href="#house" x="288" y="73"/><use href="#house" x="332" y="57"/>
+  <use href="#tree" x="43" y="81"/><use href="#tree" x="279" y="84"/><use href="#tree" x="297" y="79"/>
+  <path fill="#ffba84" d="M0 110h360v34H0z"/>
+  <path fill="#f38a63" d="M0 127h360v17H0z"/>
+  <path stroke="#ffdb9c" stroke-width="2" d="M0 134h360M72 140h76m50-12h60m-34 12h92"/>
+  <g transform="translate(-28 76)">
+    <use href="#car"/><use href="#car" x="81"/><use href="#car" x="162"/>
+    <path fill="#fff5da" d="M243 4q0-4 4-4h39q9 0 16 16l2 5q1 6-6 6h-55z"/>
+    <path fill="#563449" d="M247 5h10v12h-10zm12 0h11v12h-11zm15 0h20l8 12h-28z"/>
+    <path fill="#ec6233" d="M243 19h60q3 6-4 6h-56z"/>
+    <circle cx="296" cy="21" r="2" fill="#fffbc5"/>
+  </g>
+  <path fill="#61354c" d="M0 103h360v41h-16a34 27 0 0 0-68 0h-12a34 27 0 0 0-68 0h-12a34 27 0 0 0-68 0h-12a34 27 0 0 0-68 0H24a34 27 0 0 0-68 0H0z"/>
+  <path stroke="#b36161" stroke-width="3" d="M0 110h360"/>
+  <path fill="#40263c" d="M289 144q-1-12 14-11 2-18 17-17 0-19 20-16 7-14 20-11v55zM0 115q10-2 15 9 17-3 17 10 13-1 15 10H0z"/>
+</svg>

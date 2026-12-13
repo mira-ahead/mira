@@ -8,7 +8,7 @@ import { isWeak, routeName } from "./alert-rule";
 import { checkEvidence } from "./comparison";
 import { arrivalWarning, statusMessage } from "./status-message";
 import type { SavedJourney } from "./store";
-import { pendingAlert, type useJourneyWatch } from "./watch";
+import type { useJourneyWatch } from "./watch";
 import { AlternativesFailure, MonitoringLimits } from "./watch-status";
 
 export function JourneyStatus({
@@ -22,9 +22,9 @@ export function JourneyStatus({
 	nextJourney?: boolean;
 	query: ReturnType<typeof useJourneyWatch>;
 }) {
-	const { data, isError, isFetching, refetch } = query;
+	const { data, isError, isFetching, refetch, pending } = query;
 	const watch = data?.watch;
-	const pending = watch?.risk ? pendingAlert(journey.id, watch.checks) : null;
+
 	const risk = pending?.risk;
 	const evidence = risk && watch && checkEvidence(risk, watch.checkedAt);
 	const dusk =
