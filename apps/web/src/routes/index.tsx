@@ -1,4 +1,5 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
+import { heroImage } from "@/features/landing/hero-image";
 import { LandingPage } from "@/features/landing/landing-page";
 
 export const Route = createFileRoute("/")({
@@ -21,7 +22,9 @@ export const Route = createFileRoute("/")({
 				rel: "preload",
 				as: "image",
 				media: "(width > 900px)",
-				href: "/landing/sunset.webp",
+				href: heroImage.src,
+				imageSrcSet: heroImage.srcSet,
+				imageSizes: heroImage.sizes,
 			},
 			{
 				rel: "preload",
