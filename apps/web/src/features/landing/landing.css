@@ -1,0 +1,219 @@
+@font-face {
+	font-family: "Plus Jakarta Sans";
+	src: url("/landing/fonts/jakarta.woff2") format("woff2");
+	font-weight: 200 800;
+	font-display: swap;
+}
+.landing :is(picture, img) {
+	-webkit-user-select: none;
+	user-select: none;
+	-webkit-user-drag: none;
+}
+.landing :is(picture, img.object-cover) {
+	pointer-events: none;
+}
+.landing img::selection {
+	background: transparent;
+}
+@keyframes mira-select {
+	50% {
+		scale: 1.13;
+	}
+}
+@keyframes arrive {
+	from {
+		opacity: 0;
+		transform: translateY(12px);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+@media (prefers-reduced-motion: no-preference) {
+	html:has(.landing) {
+		scroll-behavior: smooth;
+	}
+}
+@media (prefers-reduced-motion: no-preference) {
+	.landing[data-motion] {
+		--ease: cubic-bezier(0.22, 1, 0.36, 1);
+	}
+	.landing[data-motion] [data-reveal] {
+		opacity: 0;
+		translate: var(--rx, 0) var(--ry, 36px);
+		scale: var(--rs, 1);
+		transition:
+			opacity 900ms var(--ease),
+			translate 1100ms var(--ease),
+			scale 1100ms var(--ease);
+		transition-delay: var(--d, 0ms);
+	}
+	.landing[data-motion] [data-reveal][data-in] {
+		opacity: 1;
+		translate: 0 0;
+		scale: 1;
+	}
+	.landing[data-motion] [data-reveal="fade"] {
+		--ry: 0px;
+	}
+	.landing[data-motion] [data-reveal="words"] {
+		opacity: 1;
+		translate: none;
+		scale: 1;
+		transition: none;
+	}
+	.landing[data-motion] [data-reveal="words"] .word > span {
+		transform: translateY(110%);
+		transition: transform 1000ms var(--ease);
+		transition-delay: calc(var(--d, 0ms) + var(--i) * 80ms);
+	}
+	.landing[data-motion] [data-reveal="words"][data-in] .word > span {
+		transform: none;
+	}
+}
+.word {
+	display: inline-block;
+	overflow: hidden;
+	vertical-align: top;
+	padding-bottom: 0.14em;
+	margin-bottom: -0.14em;
+}
+.word > span {
+	display: inline-block;
+}
+
+@keyframes drift {
+	from {
+		translate: 0 -6%;
+	}
+	to {
+		translate: 0 6%;
+	}
+}
+@keyframes drift-soft {
+	from {
+		translate: 4% -2%;
+	}
+	to {
+		translate: 4% 2%;
+	}
+}
+@keyframes rise {
+	from {
+		translate: 0 12%;
+	}
+}
+@media (prefers-reduced-motion: no-preference) {
+	.hero-in {
+		animation: rise 1.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+	}
+}
+@supports (animation-timeline: view()) {
+	@media (prefers-reduced-motion: no-preference) {
+		.drift {
+			scale: 1.14;
+			animation: drift linear both;
+			animation-timeline: view();
+			animation-range: cover;
+		}
+		.ask-drift {
+			scale: 1;
+			animation-name: drift-soft;
+		}
+		.rise {
+			animation: rise linear both;
+			animation-timeline: view();
+			animation-range: entry;
+		}
+	}
+	@media (prefers-reduced-motion: no-preference) and (max-width: 700px) {
+		.ask-drift {
+			animation: none;
+			scale: 1;
+		}
+	}
+}
+
+@keyframes mira-fill {
+	from {
+		transform: scaleX(0);
+	}
+	to {
+		transform: scaleX(1);
+	}
+}
+
+.ask-typing {
+	display: none;
+}
+@keyframes ask-fade {
+	from {
+		opacity: 0;
+	}
+}
+@keyframes ask-wait {
+	0%,
+	100% {
+		opacity: 0;
+	}
+	15%,
+	85% {
+		opacity: 1;
+	}
+}
+@keyframes ask-pulse {
+	50% {
+		transform: translateY(-0.2em);
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.ask-scene[data-sequence="ready"]
+		:is(.ask-intro, .ask-question, .ask-answer, .ask-link) {
+		opacity: 0;
+	}
+	.ask-scene[data-sequence="play"] {
+		.ask-intro {
+			animation: ask-fade 320ms ease-out backwards;
+		}
+		.ask-question {
+			animation: arrive 320ms ease-out 240ms backwards;
+		}
+		.ask-answer {
+			animation: arrive 320ms ease-out 2300ms backwards;
+		}
+		.ask-link {
+			animation: arrive 320ms ease-out 3700ms backwards;
+		}
+		.ask-question .ask-word {
+			animation: ask-fade 1ms calc(400ms + var(--i) * 50ms) backwards;
+		}
+		.ask-answer .ask-word {
+			animation: ask-fade 1ms calc(2450ms + var(--i) * 50ms) backwards;
+		}
+		.ask-typing {
+			pointer-events: none;
+			position: absolute;
+			display: flex;
+			gap: 0.24em;
+			padding: 1em 1.15em;
+			background: var(--cream);
+			border-radius: 1.5em 1.5em 1.5em 0.45em;
+			animation: ask-wait 900ms 1400ms both;
+		}
+		.ask-typing span {
+			width: 0.35em;
+			height: 0.35em;
+			border-radius: 50%;
+			background: var(--soft);
+			animation: ask-pulse 450ms 1400ms 2;
+		}
+		.ask-typing span:nth-child(2) {
+			animation-delay: 1550ms;
+		}
+		.ask-typing span:last-child {
+			animation-delay: 1700ms;
+		}
+	}
+}

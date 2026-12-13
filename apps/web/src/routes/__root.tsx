@@ -17,15 +17,7 @@ export type RouterAppContext = {
 export const Route = createRootRouteWithContext<RouterAppContext>()({
 	component: RootComponent,
 	head: () => ({
-		meta: [
-			{
-				title: "Mira",
-			},
-			{
-				name: "description",
-				content: "Predictive mobility for a more accessible world.",
-			},
-		],
+		meta: [{ title: "Mira" }],
 	}),
 });
 

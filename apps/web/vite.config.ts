@@ -33,6 +33,9 @@ export default defineConfig({
 				globPatterns: ["**/*.{js,mjs,css,html,png,svg,ico}"],
 			},
 			manifest: {
+				id: "/",
+				start_url: "/journeys",
+				scope: "/",
 				name: "mira",
 				short_name: "mira",
 				description: "mira - PWA Application",
