@@ -5,7 +5,7 @@ app = modal.App("mira-forecast-job")
 image = (
     modal.Image.debian_slim(python_version="3.12")
     .uv_pip_install("clickhouse-connect")
-    .add_local_python_source("forecast_job")
+    .add_local_python_source("forecast_job", "clickhouse_env")
 )
 
 
