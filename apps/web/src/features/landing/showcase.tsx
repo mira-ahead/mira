@@ -95,7 +95,7 @@ export function Showcase() {
 					<img
 						className="absolute inset-0 z-[-1] size-full rounded-[1.6rem] object-cover"
 						loading="lazy"
-						src="/landing/viaduct.webp"
+						src="/landing/scenes/viaduct.webp"
 						alt=""
 					/>
 					<div
@@ -109,7 +109,7 @@ export function Showcase() {
 								className="absolute bottom-[1%] left-[2.1%] w-[95.8%] rounded-[0_0_14%_14%/0_0_7%_7%] transition-opacity duration-[400ms] aria-hidden:opacity-0 motion-reduce:duration-0"
 								alt={alt ?? `${title} in Mira`}
 								aria-hidden={i !== active}
-								src={`/landing/${screen}.webp`}
+								src={`/landing/screens/${screen}.webp`}
 							/>
 						))}
 					</div>

@@ -117,7 +117,7 @@ export function Demo() {
 			<picture className="absolute inset-0 -z-10 max-[700px]:static max-[700px]:w-full">
 				<source
 					media="(max-width: 700px)"
-					srcSet="/landing/metro-mobile.webp"
+					srcSet="/landing/scenes/metro-mobile.webp"
 				/>
 				<img
 					alt=""
@@ -125,8 +125,8 @@ export function Demo() {
 					decoding="async"
 					width="1774"
 					height="887"
-					src="/landing/metro.webp"
-					srcSet="/landing/metro-small.webp 1152w, /landing/metro.webp 1774w"
+					src="/landing/scenes/metro.webp"
+					srcSet="/landing/scenes/metro-small.webp 1152w, /landing/scenes/metro.webp 1774w"
 					sizes="100vw"
 					className="drift ask-drift size-full object-cover object-center max-[700px]:aspect-[1028/887] max-[700px]:h-auto min-[701px]:[mask-image:linear-gradient(to_right,transparent,#000_8%)]"
 				/>

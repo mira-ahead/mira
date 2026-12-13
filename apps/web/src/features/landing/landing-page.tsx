@@ -78,7 +78,7 @@ function Questions() {
 				<img
 					className="aspect-[1.48] w-full object-cover"
 					loading="lazy"
-					src="/landing/lookout.webp"
+					src="/landing/scenes/lookout.webp"
 					alt="A traveller in a wheelchair and an orange cat watching the sun set over Paris."
 				/>
 			</div>
@@ -133,7 +133,7 @@ function OpenSource() {
 						<img
 							className={`${height} w-auto`}
 							alt={name}
-							src={`/landing/${file}.svg`}
+							src={`/landing/logos/${file}.svg`}
 						/>
 					</div>
 				))}
@@ -209,7 +209,10 @@ export function LandingPage() {
 			<main id="intro">
 				<section className="relative isolate min-h-[59.5vw] overflow-hidden bg-[#f6a69a] max-[900px]:bg-[#fbd5c5] max-[900px]:text-center">
 					<picture>
-						<source media="(max-width: 900px)" srcSet="/landing/mobile.webp" />
+						<source
+							media="(max-width: 900px)"
+							srcSet="/landing/hero/mobile.webp"
+						/>
 						<img
 							className="hero-in absolute inset-0 z-[-2] size-full object-cover object-top max-[900px]:top-auto max-[900px]:bottom-0 max-[900px]:h-auto max-[900px]:[mask-image:linear-gradient(transparent,#000_16%)]"
 							{...heroImage}
@@ -269,7 +272,7 @@ export function LandingPage() {
 				<img
 					className="rise absolute inset-0 z-[-2] size-full object-cover max-[760px]:top-auto max-[760px]:left-auto max-[760px]:h-auto max-[760px]:w-[171%] max-[760px]:max-w-none max-[760px]:[mask-image:linear-gradient(transparent,#000_30%)]"
 					loading="lazy"
-					src="/landing/nightfall.webp"
+					src="/landing/scenes/nightfall.webp"
 					alt="The orange cat sleeps above the lights of Paris."
 				/>
 				<div className="mx-auto w-[87%] max-[620px]:w-[90%]">

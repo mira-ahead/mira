@@ -15,7 +15,7 @@ export const Route = createFileRoute("/")({
 				rel: "preload",
 				as: "font",
 				type: "font/woff2",
-				href: "/landing/jakarta.woff2",
+				href: "/landing/fonts/jakarta.woff2",
 				crossOrigin: "anonymous",
 			},
 			{
@@ -30,7 +30,7 @@ export const Route = createFileRoute("/")({
 				rel: "preload",
 				as: "image",
 				media: "(max-width: 900px)",
-				href: "/landing/mobile.webp",
+				href: "/landing/hero/mobile.webp",
 			},
 		],
 	}),
