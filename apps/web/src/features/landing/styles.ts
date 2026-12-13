@@ -13,9 +13,6 @@ export const nudge =
 
 export const arrive = "motion-safe:animate-[arrive_480ms_ease-out_backwards]";
 
-export const reveal =
-	"motion-safe:supports-[animation-timeline:view()]:[animation:arrive_linear_both] motion-safe:supports-[animation-timeline:view()]:[animation-timeline:view()] motion-safe:supports-[animation-timeline:view()]:[animation-range:entry_0%_entry_30%]";
-
 export const heading =
 	"font-[760] leading-[1.09] tracking-[-0.045em] text-[clamp(3.2rem,4.65vw,4.45rem)] max-[1050px]:text-[5.35vw] max-[760px]:text-[clamp(2.45rem,9.5vw,3.5rem)] max-[760px]:text-center max-[760px]:text-balance";
 

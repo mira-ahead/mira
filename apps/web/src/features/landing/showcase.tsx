@@ -2,11 +2,14 @@ import {
 	BellIcon,
 	CaretDownIcon,
 	ElevatorIcon,
+	PauseIcon,
+	PlayIcon,
 	WheelchairIcon,
 } from "@phosphor-icons/react";
-import { useState } from "react";
+import { type PointerEvent, useEffect, useRef, useState } from "react";
 import { LineBadge } from "@/components/transit/line-badge";
-import { focus, heading, reveal, twoColumns, wrap } from "./styles";
+import { delay, Words } from "./motion";
+import { focus, heading, twoColumns, wrap } from "./styles";
 
 const features = [
 	{
@@ -29,19 +32,65 @@ const features = [
 	},
 ];
 
+const SLIDE_MS = 6000;
+
 export function Showcase() {
 	const [active, setActive] = useState(0);
+	const [paused, setPaused] = useState(
+		() => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+	);
+	const [inView, setInView] = useState(false);
+	const figure = useRef<HTMLElement>(null);
+	const running = !paused && inView;
+
+	useEffect(() => {
+		const el = figure.current;
+		if (!el || !("IntersectionObserver" in window)) return;
+		const observer = new IntersectionObserver(([entry]) =>
+			setInView(entry?.isIntersecting ?? false),
+		);
+		observer.observe(el);
+		return () => observer.disconnect();
+	}, []);
+	const phone = useRef<HTMLDivElement>(null);
+
+	// Gentle pointer-driven tilt; skipped for touch and reduced motion.
+	const tilt = (event: PointerEvent<HTMLDivElement>) => {
+		const el = phone.current;
+		if (
+			!el ||
+			event.pointerType !== "mouse" ||
+			window.matchMedia("(prefers-reduced-motion: reduce)").matches
+		)
+			return;
+		const box = event.currentTarget.getBoundingClientRect();
+		const x = (event.clientX - box.left) / box.width - 0.5;
+		const y = (event.clientY - box.top) / box.height - 0.5;
+		el.style.transform = `perspective(1100px) rotateY(${x * 9}deg) rotateX(${y * -7}deg)`;
+	};
+	const untilt = () => {
+		if (phone.current) phone.current.style.transform = "";
+	};
 	return (
 		<section
 			id="how"
 			className={`${wrap} ${twoColumns} grid-cols-[46%_46%] grid-rows-[auto_1fr] items-start py-[clamp(96px,11vw,176px)] max-[1050px]:grid-cols-[45%_49%] max-[760px]:items-stretch max-[760px]:py-[3.65rem]`}
 			aria-labelledby="plan"
 		>
-			<h2 id="plan" className={heading}>
-				Plan with confidence
+			<h2 id="plan" data-reveal="words" className={heading}>
+				<Words text="Plan with confidence" />
 			</h2>
-			<figure className="sticky top-[5vh] text-center [grid-area:1/1/3] max-[760px]:static max-[760px]:mt-[2.2rem] max-[760px]:mb-1">
-				<div className="relative isolate grid min-h-[min(660px,78vh)] place-items-center py-[42px] max-[1050px]:min-h-0 max-[1050px]:py-[60px] max-[760px]:py-8">
+			<figure
+				ref={figure}
+				data-reveal="scale"
+				style={delay(150)}
+				className="sticky top-[5vh] text-center [grid-area:1/1/3] max-[760px]:static max-[760px]:mt-[2.2rem] max-[760px]:mb-1"
+			>
+				<div
+					onPointerMove={tilt}
+					onPointerLeave={untilt}
+					className="relative isolate grid min-h-[min(660px,78vh)] place-items-center py-[42px] max-[1050px]:min-h-0 max-[1050px]:py-[60px] max-[760px]:py-8"
+				>
 					<img
 						className="absolute inset-0 z-[-1] size-full rounded-[1.6rem] object-cover"
 						loading="lazy"
@@ -49,7 +98,8 @@ export function Showcase() {
 						alt=""
 					/>
 					<div
-						className="relative m-auto aspect-[390/824] w-[min(22vw,31vh,285px)] rounded-[16%/7.6%] bg-[#101010] shadow-[0_0_0_2px_#585452,0_0_0_4px_#d6cec4,0_0_0_6px_#292320,1vw_1.7vw_2.8vw_#48262040] before:absolute before:inset-[1%_2.1%] before:rounded-[inherit] before:bg-[#f98b56] after:absolute after:inset-[2%_36%_auto] after:h-[3.6%] after:rounded-full after:bg-[radial-gradient(circle_at_87%_48%,#273142_2%,#101013_4%,black_6%)] data-[screen=forecast]:before:bg-(--background) data-[screen=watch]:before:bg-(--background) max-[1050px]:w-[min(27vw,29vh)] max-[760px]:w-[min(48vw,224px)]"
+						ref={phone}
+						className="relative m-auto aspect-[390/824] w-[min(22vw,31vh,285px)] rounded-[16%/7.6%] bg-[#101010] shadow-[0_0_0_2px_#585452,0_0_0_4px_#d6cec4,0_0_0_6px_#292320,1vw_1.7vw_2.8vw_#48262040] [transition:transform_300ms_ease-out] before:absolute before:inset-[1%_2.1%] before:rounded-[inherit] before:bg-[#f98b56] after:absolute after:inset-[2%_36%_auto] after:h-[3.6%] after:rounded-full after:bg-[radial-gradient(circle_at_87%_48%,#273142_2%,#101013_4%,black_6%)] data-[screen=forecast]:before:bg-(--background) data-[screen=watch]:before:bg-(--background) motion-reduce:transition-none max-[1050px]:w-[min(27vw,29vh)] max-[760px]:w-[min(48vw,224px)]"
 						data-screen={features[active]?.screen}
 					>
 						{features.map(({ screen, title }, i) => (
@@ -64,7 +114,45 @@ export function Showcase() {
 						))}
 					</div>
 				</div>
-				<figcaption className="mt-[1.35rem] flex flex-wrap items-center justify-center gap-x-[0.8rem] gap-y-[0.45rem] text-base font-[650] max-[760px]:text-[0.94rem]">
+				<div className="mt-4 flex items-center gap-3 px-1">
+					<div className="flex flex-1 gap-2" aria-hidden="true">
+						{features.map(({ screen }, i) => (
+							<div
+								key={screen}
+								className="h-[3px] flex-1 overflow-hidden rounded-full bg-[#30102726]"
+							>
+								<div
+									key={i === active ? `run-${active}` : `idle-${i}`}
+									className="h-full origin-left rounded-full bg-(--rust)"
+									style={{
+										transform: i < active ? "none" : "scaleX(0)",
+										animation:
+											i === active && !paused
+												? `mira-fill ${SLIDE_MS}ms linear forwards`
+												: undefined,
+										animationPlayState: running ? "running" : "paused",
+									}}
+									onAnimationEnd={() =>
+										i === active && setActive((active + 1) % features.length)
+									}
+								/>
+							</div>
+						))}
+					</div>
+					<button
+						type="button"
+						onClick={() => setPaused((value) => !value)}
+						aria-label={paused ? "Play slideshow" : "Pause slideshow"}
+						className={`grid size-7 cursor-pointer place-items-center rounded-full text-(--ink) hover:bg-[#3010271a] ${focus}`}
+					>
+						{paused ? (
+							<PlayIcon weight="fill" aria-hidden className="size-3.5" />
+						) : (
+							<PauseIcon weight="fill" aria-hidden className="size-3.5" />
+						)}
+					</button>
+				</div>
+				<figcaption className="mt-[1.1rem] flex flex-wrap items-center justify-center gap-x-[0.8rem] gap-y-[0.45rem] text-base font-[650] max-[760px]:text-[0.94rem]">
 					<LineBadge
 						size="md"
 						withMode
@@ -85,11 +173,14 @@ export function Showcase() {
 					</time>
 				</figcaption>
 			</figure>
-			<div
-				className={`mt-[clamp(24px,2.9vw,44px)] border-t border-[#30102747] ${reveal}`}
-			>
+			<div className="mt-[clamp(24px,2.9vw,44px)] border-t border-[#30102747]">
 				{features.map(({ title, copy, icon: Icon, screen }, i) => (
-					<div className="border-b border-[#30102747]" key={screen}>
+					<div
+						className="border-b border-[#30102747]"
+						key={screen}
+						data-reveal=""
+						style={delay(250 + i * 120)}
+					>
 						<h3 className="leading-[1.08] font-[760] tracking-[-0.045em]">
 							<button
 								type="button"

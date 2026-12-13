@@ -1,48 +1,30 @@
 import {
 	ArrowUpRightIcon,
-	GithubLogoIcon,
 	MapTrifoldIcon,
 	PlusIcon,
 } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 import { MiraLogo } from "@/components/brand/mira-logo";
 import { Demo } from "./demo";
+import { delay, useReveal, Words } from "./motion";
 import { Showcase } from "./showcase";
-import {
-	arrive,
-	focus,
-	nudge,
-	press,
-	reveal,
-	ring,
-	twoColumns,
-	wrap,
-} from "./styles";
+import { focus, nudge, press, ring, twoColumns, wrap } from "./styles";
 import "./landing.css";
 
-const githubBase = `group flex w-fit items-center gap-[0.48em] font-bold [&_svg]:text-[1.04em] ${focus}`;
-const githubStyles = {
-	header: `${githubBase} justify-self-end rounded-[3rem] bg-(--cream) px-4 py-[0.65rem] text-(--ink) shadow-[0_2px_8px_#2715260d] max-[900px]:bg-transparent max-[900px]:px-0 max-[900px]:py-[0.55rem] max-[900px]:text-base max-[900px]:shadow-none max-[620px]:text-[0.94rem] max-[620px]:[&_svg:first-child]:hidden max-[380px]:text-[0.875rem]`,
-	explore: `${githubBase} mx-auto mt-[1em] border-b border-current py-[0.2em]`,
-} as const;
-
-function Github({ variant }: { variant: "header" | "explore" }) {
-	return (
-		<a
-			className={githubStyles[variant]}
-			href="https://github.com/mira-ahead/mira"
-		>
-			{variant !== "explore" && <GithubLogoIcon weight="fill" aria-hidden />}
-			{variant === "explore" ? "Explore on GitHub" : "GitHub"}{" "}
-			<ArrowUpRightIcon aria-hidden weight="bold" className={nudge} />
-		</a>
-	);
-}
-
-function OpenMira({ onDark = false }: { onDark?: boolean }) {
+function OpenMira({
+	onDark = false,
+	compact = false,
+}: {
+	onDark?: boolean;
+	compact?: boolean;
+}) {
 	return (
 		<Link
-			className={`group flex w-fit items-center gap-[0.48em] rounded-[5em] px-[1.65em] py-[0.86em] text-[clamp(1.05rem,1.32vw,1.375rem)] leading-[1.25] font-bold [&_svg]:text-[1.04em] ${press} ${ring} ${
+			className={`group flex w-fit items-center gap-[0.48em] rounded-[5em] ${
+				compact
+					? "justify-self-end px-4 py-[0.65rem] text-base max-[620px]:text-[0.94rem] max-[380px]:px-3 max-[380px]:text-[0.875rem]"
+					: "px-[1.65em] py-[0.86em] text-[clamp(1.05rem,1.32vw,1.375rem)]"
+			} leading-[1.25] font-bold [&_svg]:text-[1.04em] ${press} ${ring} ${
 				onDark
 					? "bg-(--cream) text-(--ink) focus-visible:outline-(--cream) max-[380px]:px-[1.05rem]"
 					: "bg-(--ink) text-(--cream) focus-visible:outline-(--ink)"
@@ -76,29 +58,36 @@ const questions = [
 function Questions() {
 	return (
 		<section
-			className={`${wrap} ${twoColumns} grid-cols-[46%_46%] items-start border-b border-[#30102733] py-[clamp(96px,11vw,176px)] max-[1050px]:grid-cols-[45%_49%] max-[760px]:py-[3.65rem]`}
+			className={`${wrap} ${twoColumns} grid-cols-[46%_46%] items-start border-b border-[#30102733] pt-[clamp(96px,11vw,176px)] pb-[clamp(64px,7vw,112px)] max-[1050px]:grid-cols-[45%_49%] max-[760px]:pt-[3.65rem] max-[760px]:pb-[3.65rem]`}
 			id="faq"
 			aria-labelledby="faq-title"
 		>
-			<div className="relative overflow-hidden rounded-[1.6rem] max-[760px]:mb-[1.2rem]">
+			<div
+				data-reveal="scale"
+				className="relative overflow-hidden rounded-[1.6rem] max-[760px]:mb-[1.2rem]"
+			>
 				<h2
 					id="faq-title"
-					className="absolute inset-x-0 top-[10%] text-center text-[clamp(2.1rem,3.3vw,3.25rem)] leading-[1.09] font-[760] tracking-[-0.045em] max-[760px]:text-balance"
+					data-reveal="words"
+					style={delay(200)}
+					className="absolute inset-x-0 top-[10%] z-10 text-center text-[clamp(2.1rem,3.3vw,3.25rem)] leading-[1.09] font-[760] tracking-[-0.045em] max-[760px]:text-balance"
 				>
-					Before you go
+					<Words text="Before you go" />
 				</h2>
 				<img
-					className="aspect-[1.48] w-full object-cover"
+					className="drift aspect-[1.48] w-full object-cover"
 					loading="lazy"
 					src="/landing/lookout.webp"
 					alt="A traveller in a wheelchair and an orange cat watching the sun set over Paris."
 				/>
 			</div>
 			<div>
-				{questions.map(([question, answer]) => (
+				{questions.map(([question, answer], index) => (
 					<details
 						key={question}
 						name="faq"
+						data-reveal=""
+						style={delay(index * 110)}
 						className="group border-b border-[#30102733] motion-safe:[&::details-content]:h-0 motion-safe:[&::details-content]:overflow-clip motion-safe:[&::details-content]:transition-[block-size,content-visibility] motion-safe:[&::details-content]:transition-discrete motion-safe:[&::details-content]:duration-[240ms] motion-safe:[&::details-content]:ease-[ease] motion-safe:[&::details-content]:[interpolate-size:allow-keywords] motion-safe:open:[&::details-content]:h-auto"
 					>
 						<summary
@@ -123,59 +112,70 @@ function Questions() {
 function OpenSource() {
 	return (
 		<section
-			className={`${wrap} ${reveal} py-[clamp(96px,11vw,176px)] text-center text-[clamp(1rem,1.25vw,1.2rem)] max-[760px]:py-[3.65rem]`}
+			className={`${wrap} pt-[clamp(64px,7vw,112px)] pb-[clamp(96px,11vw,176px)] text-center text-[clamp(1rem,1.25vw,1.2rem)] max-[760px]:pt-[3.65rem] max-[760px]:pb-[3.65rem]`}
 			aria-labelledby="powered"
 		>
 			<h2
 				id="powered"
+				data-reveal="fade"
 				className="[font-size:inherit] [line-height:inherit] font-[650] tracking-[-0.03em]"
 			>
 				Powered by
 			</h2>
 			<div className="mt-[2.7vw] mb-[3.3vw] flex items-center justify-center gap-[5vw] text-[min(2.3vw,32px)] font-bold tracking-[-0.06em] max-[760px]:my-[7vw] max-[760px]:gap-[4vw] max-[760px]:text-[3.6vw]">
-				<img
-					className="h-[1.48em] w-auto"
-					alt="Mistral AI"
-					src="/landing/mistral.svg"
-				/>
-				<img
-					className="h-[1.32em] w-auto"
-					alt="ClickHouse"
-					src="/landing/clickhouse.svg"
-				/>
-				<img
-					className="h-[1.5em] w-auto"
-					alt="Langfuse"
-					src="/landing/langfuse.svg"
-				/>
+				{[
+					["Mistral AI", "mistral", "h-[1.48em]"],
+					["ClickHouse", "clickhouse", "h-[1.32em]"],
+					["Langfuse", "langfuse", "h-[1.5em]"],
+				].map(([name, file, height], index) => (
+					<div key={file} data-reveal="" style={delay(150 + index * 130)}>
+						<img
+							className={`${height} w-auto hover:[transform:translateY(-4px)] motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out`}
+							alt={name}
+							src={`/landing/${file}.svg`}
+						/>
+					</div>
+				))}
 			</div>
-			<p className="max-[760px]:mx-auto max-[760px]:max-w-[22em] max-[760px]:text-balance">
+			<p
+				data-reveal="fade"
+				style={delay(550)}
+				className="max-[760px]:mx-auto max-[760px]:max-w-[22em] max-[760px]:text-balance"
+			>
 				Born at the{" "}
 				<a
 					href="https://luma.com/clickh-mistral-hack-paris"
 					target="_blank"
 					rel="noopener noreferrer"
-					className={`group/event underline decoration-current/35 underline-offset-[0.22em] hover:decoration-current motion-safe:transition-[text-decoration-color] motion-safe:duration-200 ${focus}`}
+					className={`underline decoration-current/35 underline-offset-[0.22em] hover:decoration-current motion-safe:transition-[text-decoration-color] motion-safe:duration-200 ${focus}`}
 				>
 					Mistral AI × ClickHouse hackathon
-					<ArrowUpRightIcon
-						aria-hidden
-						weight="bold"
-						className="ml-[0.2em] inline size-[0.75em] align-baseline opacity-60 motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover/event:translate-x-px motion-safe:group-hover/event:-translate-y-px"
-					/>
 					<span className="sr-only"> (opens in a new tab)</span>
 				</a>{" "}
 				in Paris.
 				<br />
-				Built in the open.
+				<a
+					href="https://github.com/mira-ahead/mira"
+					target="_blank"
+					rel="noopener noreferrer"
+					className={`underline decoration-current/35 underline-offset-[0.22em] hover:decoration-current motion-safe:transition-[text-decoration-color] motion-safe:duration-200 ${focus}`}
+				>
+					Built in the open
+					<span className="sr-only"> on GitHub (opens in a new tab)</span>
+				</a>
+				.
 			</p>
 		</section>
 	);
 }
 
 export function LandingPage() {
+	const root = useReveal();
 	return (
-		<div className="landing bg-(--cream) [font-family:'Plus_Jakarta_Sans',var(--font-sans)] [font-feature-settings:normal] leading-[1.55] font-medium tracking-normal text-(--ink) [--cream:#fffcf7] [--gutter:max(6vw,calc((100vw_-_1200px)/2))] [--ink:#271526] [--orange:#ff8a3d] [--rust:#a63805] [--soft:#513d48] max-[760px]:[--gutter:6vw]">
+		<div
+			ref={root}
+			className="landing bg-(--cream) [font-family:'Plus_Jakarta_Sans',var(--font-sans)] [font-feature-settings:normal] leading-[1.55] font-medium tracking-normal text-(--ink) [--cream:#fffcf7] [--gutter:max(6vw,calc((100vw_-_1200px)/2))] [--ink:#271526] [--orange:#ff8a3d] [--rust:#a63805] [--soft:#513d48] max-[760px]:[--gutter:6vw]"
+		>
 			<a
 				className="absolute top-[-10rem] left-4 z-[3] bg-white p-4 focus:top-4"
 				href="#intro"
@@ -202,14 +202,14 @@ export function LandingPage() {
 						</a>
 					))}
 				</nav>
-				<Github variant="header" />
+				<OpenMira compact />
 			</header>
 			<main id="intro">
 				<section className="relative isolate min-h-[59.5vw] overflow-hidden bg-[#f6a69a] max-[900px]:bg-[#fbd5c5] max-[900px]:text-center">
 					<picture>
 						<source media="(max-width: 900px)" srcSet="/landing/mobile.webp" />
 						<img
-							className="absolute inset-0 z-[-2] size-full object-cover object-top max-[900px]:top-auto max-[900px]:bottom-0 max-[900px]:h-auto max-[900px]:[mask-image:linear-gradient(transparent,#000_16%)]"
+							className="hero-in absolute inset-0 z-[-2] size-full object-cover object-top max-[900px]:top-auto max-[900px]:bottom-0 max-[900px]:h-auto max-[900px]:[mask-image:linear-gradient(transparent,#000_16%)]"
 							src="/landing/sunset.webp"
 							fetchPriority="high"
 							alt="An orange cat and a wheelchair user overlook Paris at sunset."
@@ -217,20 +217,30 @@ export function LandingPage() {
 					</picture>
 					<div className="mx-auto w-[87%] pt-[clamp(110px,9.6vw,240px)] pb-[23vw] max-[900px]:pt-[clamp(108px,15vw,145px)] max-[900px]:pb-[78vw] max-[620px]:w-[90%] max-[620px]:pt-[max(105px,23vw)] max-[620px]:pb-[80vw] min-[901px]:max-[1150px]:pt-[10vw] min-[901px]:max-[1150px]:pb-[26vw]">
 						<h1
-							className={`${arrive} text-[clamp(3.35rem,5.95vw,10rem)] leading-[1.055] font-[760] tracking-[-0.045em] text-(--ink) max-[900px]:text-[10vw] max-[900px]:leading-[1.1] max-[620px]:text-[10.45vw] min-[901px]:max-[1150px]:text-[5.7vw]`}
+							data-reveal="words"
+							style={delay(150)}
+							className={
+								"text-[clamp(3.35rem,5.95vw,10rem)] leading-[1.055] font-[760] tracking-[-0.045em] text-(--ink) max-[900px]:text-[10vw] max-[900px]:leading-[1.1] max-[620px]:text-[10.45vw] min-[901px]:max-[1150px]:text-[5.7vw]"
+							}
 						>
-							Every journey
-							<br />
-							deserves a way
+							<Words text={"Every journey\ndeserves a way"} />
 						</h1>
 						<p
-							className={`${arrive} mt-[1.65vw] mb-[1.95vw] max-w-[23em] text-[clamp(1.125rem,1.52vw,2rem)] leading-[1.48] text-balance [animation-delay:80ms] max-[900px]:mx-auto max-[900px]:mt-[1.45rem] max-[900px]:mb-[1.7rem] max-[900px]:text-[clamp(1.0625rem,3vw,1.35rem)] max-[620px]:max-w-[22em] max-[620px]:text-[1.065rem] min-[901px]:max-[1150px]:max-w-[22em] min-[901px]:max-[1150px]:text-[1.08rem]`}
+							data-reveal=""
+							style={delay(550)}
+							className={
+								"mt-[1.65vw] mb-[1.95vw] max-w-[23em] text-[clamp(1.125rem,1.52vw,2rem)] leading-[1.48] text-balance max-[900px]:mx-auto max-[900px]:mt-[1.45rem] max-[900px]:mb-[1.7rem] max-[900px]:text-[clamp(1.0625rem,3vw,1.35rem)] max-[620px]:max-w-[22em] max-[620px]:text-[1.065rem] min-[901px]:max-[1150px]:max-w-[22em] min-[901px]:max-[1150px]:text-[1.08rem]"
+							}
 						>
 							Plan step-free trips across Paris and check elevator availability
 							before you leave.
 						</p>
 						<div
-							className={`${arrive} flex flex-wrap items-stretch gap-4 [animation-delay:150ms] max-[900px]:justify-center max-[620px]:gap-[0.65rem] max-[620px]:[&_a]:px-[1.15em] max-[620px]:[&_a]:py-[0.85em] max-[620px]:[&_a]:text-base max-[620px]:[&_a]:leading-[1.35] max-[380px]:[&_a]:gap-[0.35rem] max-[380px]:[&_a]:px-3 max-[380px]:[&_a]:py-[0.85rem]`}
+							data-reveal=""
+							style={delay(700)}
+							className={
+								"flex flex-wrap items-stretch gap-4 max-[900px]:justify-center max-[620px]:gap-[0.65rem] max-[620px]:[&_a]:px-[1.15em] max-[620px]:[&_a]:py-[0.85em] max-[620px]:[&_a]:text-base max-[620px]:[&_a]:leading-[1.35] max-[380px]:[&_a]:gap-[0.35rem] max-[380px]:[&_a]:px-3 max-[380px]:[&_a]:py-[0.85rem]"
+							}
 						>
 							<OpenMira />
 							<Link
@@ -253,20 +263,25 @@ export function LandingPage() {
 				<Questions />
 				<OpenSource />
 			</main>
-			<footer className="relative isolate bg-[#17184f] py-[7vw] text-(--cream) max-[760px]:overflow-hidden max-[760px]:pt-[11vw] max-[760px]:pb-[51vw]">
+			<footer className="relative isolate overflow-hidden bg-[#17184f] py-[7vw] text-(--cream) max-[760px]:overflow-hidden max-[760px]:pt-[11vw] max-[760px]:pb-[51vw]">
 				<img
-					className="absolute inset-0 z-[-2] size-full object-cover max-[760px]:top-auto max-[760px]:left-auto max-[760px]:h-auto max-[760px]:w-[171%] max-[760px]:max-w-none max-[760px]:[mask-image:linear-gradient(transparent,#000_30%)]"
+					className="rise absolute inset-0 z-[-2] size-full object-cover max-[760px]:top-auto max-[760px]:left-auto max-[760px]:h-auto max-[760px]:w-[171%] max-[760px]:max-w-none max-[760px]:[mask-image:linear-gradient(transparent,#000_30%)]"
 					loading="lazy"
 					src="/landing/nightfall.webp"
 					alt="The orange cat sleeps above the lights of Paris."
 				/>
-				<div className={`mx-auto w-[87%] max-[620px]:w-[90%] ${reveal}`}>
-					<h2 className="text-[min(4.5vw,80px)] leading-[1.08] font-[760] tracking-[-0.045em] max-[760px]:text-center max-[760px]:text-[9.3vw] max-[760px]:text-balance">
-						Where are we
-						<br />
-						going next?
+				<div className="mx-auto w-[87%] max-[620px]:w-[90%]">
+					<h2
+						data-reveal="words"
+						className="text-[min(4.5vw,80px)] leading-[1.08] font-[760] tracking-[-0.045em] max-[760px]:text-center max-[760px]:text-[9.3vw] max-[760px]:text-balance"
+					>
+						<Words text={"Where are we\ngoing next?"} />
 					</h2>
-					<div className="mt-[3.2vw] flex items-center gap-[2.4vw] text-[1.1rem] max-[760px]:mt-[6vw] max-[760px]:gap-[7vw] max-[380px]:gap-4 max-[380px]:text-base">
+					<div
+						data-reveal=""
+						style={delay(450)}
+						className="mt-[3.2vw] flex items-center gap-[2.4vw] text-[1.1rem] max-[760px]:mt-[6vw] max-[760px]:gap-[7vw] max-[380px]:gap-4 max-[380px]:text-base"
+					>
 						<OpenMira onDark />
 					</div>
 				</div>
