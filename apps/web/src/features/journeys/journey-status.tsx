@@ -5,10 +5,10 @@ import { Link } from "@tanstack/react-router";
 import { MiraAvatar } from "@/components/brand/mira-avatar";
 import { formatTime } from "../forecast/format";
 import { isWeak, routeName } from "./alert-rule";
-import { statusMessage } from "./status-message";
+import { arrivalWarning, statusMessage } from "./status-message";
 import type { SavedJourney } from "./store";
 import { pendingAlert, type useJourneyWatch } from "./watch";
-import { MonitoringLimits } from "./watch-status";
+import { AlternativesFailure, MonitoringLimits } from "./watch-status";
 
 export function JourneyStatus({
 	journey,
@@ -24,6 +24,9 @@ export function JourneyStatus({
 	const pending = watch?.risk ? pendingAlert(journey.id, watch.checks) : null;
 	const kept = watch?.risk && !pending;
 	const better = !isError && watch?.better;
+	const searchFailed = watch?.alternativesFailed && !isError;
+	const warning =
+		better && arrivalWarning(better.route.arriveAt, journey.arriveBy);
 	const free = data?.verification === "elevator-free";
 	const message = isError
 		? "Check failed. Try again before leaving."
@@ -74,7 +77,7 @@ export function JourneyStatus({
 					>
 						{message}
 					</p>
-					{watch && !isError && (
+					{watch && !isError && !searchFailed && (
 						<p className="text-caption text-muted-foreground mt-1">
 							{better
 								? `${routeName(better.route)} · Leave ${formatTime(better.route.departAt)} · Arrive ${formatTime(better.route.arriveAt)}`
@@ -83,6 +86,15 @@ export function JourneyStatus({
 					)}
 				</div>
 			</div>
+			{searchFailed && (
+				<AlternativesFailure
+					retrying={isFetching}
+					onRetry={() => void refetch()}
+				/>
+			)}
+			{warning && (
+				<p className="text-danger text-[15px] font-semibold">{warning}</p>
+			)}
 			{compare && (
 				<Link
 					to="/journeys/$journeyId/recommendation"
@@ -99,7 +111,7 @@ export function JourneyStatus({
 					Compare routes
 				</Link>
 			)}
-			{compact && watch?.risk && !better && !kept && (
+			{compact && watch?.risk && !better && !kept && !searchFailed && (
 				<Link
 					to="/journeys/$journeyId"
 					params={{ journeyId: journey.id }}
@@ -122,7 +134,7 @@ export function JourneyStatus({
 							Find a verified route
 						</Button>
 					)}
-					{watch && !better && (
+					{watch && !better && !searchFailed && (
 						<Link
 							to="/plan"
 							search={{
@@ -138,7 +150,7 @@ export function JourneyStatus({
 					)}
 					{!free && (
 						<div className="border-border/70 flex flex-wrap items-center justify-between gap-x-1 border-t pt-1">
-							{data?.checks.length !== 0 && (
+							{!searchFailed && data?.checks.length !== 0 && (
 								<Button
 									variant="ghost"
 									className="px-2"

@@ -11,7 +11,7 @@ vi.mock("@/features/forecast/api/get-forecast", () => ({
 	forecastQueryOptions: (id: string) => ({ queryKey: ["forecast", id] }),
 }));
 
-import { statusMessage } from "./status-message";
+import { arrivalWarning, statusMessage } from "./status-message";
 import type { SavedJourney } from "./store";
 import { watchJourney } from "./watch";
 
@@ -288,5 +288,95 @@ describe("pre-departure decision", () => {
 			const result = await watchJourney(client, journey, reviewed);
 			expect(result?.watch?.better).toBeNull();
 		}
+	});
+});
+
+describe("alternative search", () => {
+	const time = (minutes: number) =>
+		new Date(Date.parse(future) + minutes * 60000).toISOString();
+	const arriveBy = time(30);
+	const plan = {
+		...journeyWith({
+			id: "metro",
+			departAt: future,
+			steps: [lift, ride],
+			elevators: ["e1"],
+		}),
+		departAt: future,
+		arriveAt: time(24),
+		arriveBy,
+	};
+	const client = clientWith(
+		{ state: "out_of_service", reportedAt: new Date().toISOString() },
+		{},
+	);
+	const bus = (start: number, end: number) => ({
+		id: `bus-${end}`,
+		departAt: time(start),
+		arriveAt: time(end),
+		steps: [{ ...ride, line: "29" }],
+		elevators: [],
+		elevatorFree: true,
+	});
+	const ok = (routes: unknown[]) => Response.json({ routes });
+	const unavailable = () => new Response(null, { status: 503 });
+	it("searches to the requested deadline and ranks an exact arrival ahead of later departures", async () => {
+		const fetch = vi.fn(async (url: URL) =>
+			url.searchParams.has("arriveBy") ? ok([bus(0, 30)]) : ok([bus(8, 35)]),
+		);
+		vi.stubGlobal("fetch", fetch);
+		const result = await watchJourney(client, plan);
+		expect(fetch.mock.calls[0]?.[0].searchParams.get("arriveBy")).toBe(
+			arriveBy,
+		);
+		expect(result?.watch?.better?.route.id).toBe("bus-30");
+		expect(arrivalWarning(time(30), arriveBy)).toBeNull();
+	});
+	it("shows the smallest overrun and keeps the original deadline separate from the route arrival", async () => {
+		vi.stubGlobal("fetch", async () => ok([bus(10, 40), bus(5, 35)]));
+		const result = await watchJourney(client, plan);
+		expect(result?.watch?.better?.route.id).toBe("bus-35");
+		expect(arrivalWarning(time(35), arriveBy)).toContain(
+			"5 min after your requested arrival",
+		);
+		expect(arrivalWarning(time(35))).toBeNull();
+	});
+	it("keeps the outage when both searches fail and distinguishes a successful empty retry", async () => {
+		vi.stubGlobal("fetch", async () => unavailable());
+		const failed = await watchJourney(client, plan);
+		expect(failed?.watch).toMatchObject({
+			alternativesFailed: true,
+			risk: { elevatorId: "e1" },
+			better: null,
+		});
+		vi.stubGlobal("fetch", async () => ok([]));
+		expect((await watchJourney(client, plan))?.watch).toMatchObject({
+			alternativesFailed: false,
+			better: null,
+		});
+	});
+	it("retains a verified option from a partial response but never treats a partial empty result as complete", async () => {
+		for (const routes of [[], [bus(0, 30)]]) {
+			vi.stubGlobal("fetch", async (url: URL) =>
+				url.searchParams.has("arriveBy")
+					? ok(routes)
+					: Promise.reject(new Error("offline")),
+			);
+			const result = await watchJourney(client, plan);
+			expect(result?.watch?.alternativesFailed).toBe(routes.length === 0);
+			expect(result?.watch?.better?.route.id).toBe(routes[0]?.id);
+		}
+	});
+	it("keeps retry available for a reviewed route when the plan has no confirmed risk", async () => {
+		vi.stubGlobal("fetch", async () => unavailable());
+		const result = await watchJourney(clientWith(null, {}), plan, {
+			routeId: "bus-30",
+			departAt: future,
+		});
+		expect(result?.watch).toMatchObject({
+			risk: null,
+			better: null,
+			alternativesFailed: true,
+		});
 	});
 });

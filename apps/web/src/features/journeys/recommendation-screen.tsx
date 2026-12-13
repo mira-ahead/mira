@@ -20,10 +20,15 @@ import {
 } from "./alert-rule";
 import { type Advantage, advantageOf } from "./comparison";
 import { ElevatorRows } from "./elevator-rows";
+import { arrivalWarning, statusMessage } from "./status-message";
 import { changeRoute, type SavedJourney } from "./store";
 import { recordSwitch } from "./switched-routes";
 import { keepPlan, resetKeptPlan, useJourneyWatch } from "./watch";
-import { MonitoringLimits, WatchFailure } from "./watch-status";
+import {
+	AlternativesFailure,
+	MonitoringLimits,
+	WatchFailure,
+} from "./watch-status";
 
 const minutesBetween = (a: string, b: string) =>
 	Math.round((Date.parse(a) - Date.parse(b)) / 60_000);
@@ -210,6 +215,7 @@ function Recommendation({
 				</p>
 			</Plain>
 		);
+	const warning = arrivalWarning(better.route.arriveAt, journey.arriveBy);
 	const difference = minutesBetween(better.route.arriveAt, planned.arriveAt);
 	const earlier = minutesBetween(planned.departAt, better.route.departAt);
 	const stations = advantage ? avoidedStations(advantage, checks) : null;
@@ -230,6 +236,7 @@ function Recommendation({
 					{earlier !== 0 &&
 						` · Leave ${Math.abs(earlier)} min ${earlier > 0 ? "earlier" : "later"}`}
 				</p>
+				{warning && <p className="mt-2 font-semibold">{warning}</p>}
 			</SkyHeader>
 			<div className="-mt-3 space-y-2 px-3.5">
 				<RouteChoice
@@ -341,6 +348,18 @@ function Loaded({
 			</Plain>
 		);
 	}
+	if (data?.watch?.alternativesFailed)
+		return (
+			<Plain journey={journey}>
+				<div className="space-y-2 px-5">
+					<p>{statusMessage(data)}</p>
+					<AlternativesFailure
+						retrying={isFetching}
+						onRetry={() => void refetch()}
+					/>
+				</div>
+			</Plain>
+		);
 	if (!data?.watch) {
 		return (
 			<Plain journey={journey}>

@@ -32,6 +32,7 @@ import type { api } from "@/lib/api-client";
 import type { ElevatorCheck } from "./alert-rule";
 import { ElevatorRows } from "./elevator-rows";
 import { JourneyStatus } from "./journey-status";
+import { arrivalWarning } from "./status-message";
 import { type SavedJourney, useJourneys } from "./store";
 import { previousRouteLabel } from "./switched-routes";
 import { useJourneyWatch } from "./watch";
@@ -175,6 +176,7 @@ function JourneyTimeline({
 }
 
 function JourneyDetails({ journey }: { journey: SavedJourney }) {
+	const warning = arrivalWarning(journey.arriveAt, journey.arriveBy);
 	const previous = previousRouteLabel(journey.id);
 	const query = useJourneyWatch(journey);
 	const { data } = query;
@@ -200,6 +202,11 @@ function JourneyDetails({ journey }: { journey: SavedJourney }) {
 				</p>
 			)}
 			<JourneySummary journey={journey} />
+			{warning && (
+				<p className="text-danger mx-5 mt-2 text-[15px] font-semibold">
+					{warning}
+				</p>
+			)}
 			<JourneyStatus journey={journey} query={query} />
 
 			{data && data.checks.length > 0 && (

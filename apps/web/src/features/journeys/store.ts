@@ -12,6 +12,7 @@ export type SavedJourney = {
 	to: { id: string; name: string };
 	departAt: string;
 	arriveAt: string; // ISO
+	arriveBy?: string; // Original arrival deadline, independent of the selected route.
 	route: unknown; // a Route from GET /routes, as returned
 	savedAt: string;
 };

@@ -70,26 +70,27 @@ async function searchRoutes(
 	url.searchParams.set("to", journey.to.id);
 	url.searchParams.set(time, at);
 	const response = await fetch(url);
-	if (!response.ok) return [];
+	if (!response.ok) throw new Error(`Routes API answered ${response.status}`);
 	const { routes } = (await response.json()) as { routes: Route[] };
+	if (!Array.isArray(routes)) throw new Error("Missing routes");
 	return routes;
 }
 
 async function findAlternatives(
 	journey: SavedJourney,
 	reviewed?: ReviewedAlternative,
-): Promise<Route[]> {
-	const [byArrival, byDeparture] = await Promise.all([
-		searchRoutes(journey, "arriveBy", journey.arriveAt).catch(() => []),
-		searchRoutes(
-			journey,
-			"departAt",
-			reviewed?.departAt ?? journey.departAt,
-		).catch(() => []),
+) {
+	const results = await Promise.allSettled([
+		searchRoutes(journey, "arriveBy", journey.arriveBy ?? journey.arriveAt),
+		searchRoutes(journey, "departAt", reviewed?.departAt ?? journey.departAt),
 	]);
-	return [
-		...new Map([...byArrival, ...byDeparture].map((r) => [r.id, r])).values(),
-	];
+	const routes = results.flatMap((result) =>
+		result.status === "fulfilled" ? result.value : [],
+	);
+	return {
+		routes: [...new Map(routes.map((route) => [route.id, route])).values()],
+		incomplete: results.some((result) => result.status === "rejected"),
+	};
 }
 
 export async function watchJourney(
@@ -117,8 +118,9 @@ export async function watchJourney(
 	if (!risk && isConfirmed(planned, checks, new Date(checkedAt))) {
 		return { checks, checkedAt, freshness, verification, watch: null };
 	}
+	const { routes, incomplete } = await findAlternatives(journey, reviewed);
 	const candidates = await Promise.all(
-		(await findAlternatives(journey, reviewed))
+		routes
 			.filter(
 				(route) =>
 					route.id !== planned.id &&
@@ -146,11 +148,11 @@ export async function watchJourney(
 					Date.parse(route.departAt) === Date.parse(reviewed.departAt),
 			) ?? null)
 		: risk
-			? pickBetter({ route: planned, checks }, alternatives)
+			? pickBetter({ route: planned, checks }, alternatives, journey.arriveBy)
 			: (alternatives.sort(
 					(a, b) => Date.parse(a.route.arriveAt) - Date.parse(b.route.arriveAt),
 				)[0] ?? null);
-	if (!risk && !better && !searchUnconfirmed) {
+	if (!risk && !better && !searchUnconfirmed && !incomplete) {
 		return { checks, checkedAt, freshness, verification, watch: null };
 	}
 	return {
@@ -158,7 +160,14 @@ export async function watchJourney(
 		checkedAt,
 		freshness,
 		verification,
-		watch: { planned, checks, risk: risk ?? null, better, checkedAt },
+		watch: {
+			planned,
+			checks,
+			alternativesFailed: incomplete && !better,
+			risk: risk ?? null,
+			better,
+			checkedAt,
+		},
 	};
 }
 
@@ -174,6 +183,7 @@ export function useJourneyWatch(
 			journey.id,
 			(journey.route as Route).id,
 			journey.departAt,
+			journey.arriveBy,
 			reviewed?.routeId,
 			reviewed?.departAt,
 			searchUnconfirmed,

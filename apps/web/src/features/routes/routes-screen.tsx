@@ -97,6 +97,7 @@ export function RoutesScreen({
 			to: { id: query.to, name: toName ?? last?.to ?? "" },
 			departAt: route.departAt,
 			arriveAt: route.arriveAt,
+			...("arriveBy" in query ? { arriveBy: query.arriveBy } : {}),
 			route,
 		});
 		toast.success("Journey saved on this device", {

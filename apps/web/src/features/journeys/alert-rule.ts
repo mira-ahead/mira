@@ -22,6 +22,7 @@ export type ElevatorCheck = {
 };
 
 export type Watch = {
+	alternativesFailed: boolean;
 	planned: Route;
 	checks: ElevatorCheck[];
 	/** The earliest at-risk elevator, or null when the plan is only unconfirmed. */
@@ -150,9 +151,16 @@ export function verificationOf(
 	return hasVerifiedDependencies(route, checks) ? "verified" : "unverified";
 }
 
+export function arrivalOverrun(arriveAt: string, arriveBy?: string) {
+	return arriveBy
+		? Math.max(0, Date.parse(arriveAt) - Date.parse(arriveBy))
+		: 0;
+}
+
 export function pickBetter(
 	planned: { route: Route; checks: ElevatorCheck[] },
 	alternatives: { route: Route; checks: ElevatorCheck[] }[],
+	arriveBy?: string,
 ) {
 	const plannedLines = routeLines(planned.route).join("+");
 	const [best] = alternatives
@@ -165,6 +173,8 @@ export function pickBetter(
 		.sort(
 			(a, b) =>
 				riskCount(a.checks) - riskCount(b.checks) ||
+				arrivalOverrun(a.route.arriveAt, arriveBy) -
+					arrivalOverrun(b.route.arriveAt, arriveBy) ||
 				Date.parse(b.route.departAt) - Date.parse(a.route.departAt),
 		);
 	return best && riskCount(best.checks) < riskCount(planned.checks)

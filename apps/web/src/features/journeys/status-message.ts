@@ -1,5 +1,9 @@
 import { formatTime } from "../forecast/format";
-import type { ElevatorCheck, WatchResult } from "./alert-rule";
+import {
+	arrivalOverrun,
+	type ElevatorCheck,
+	type WatchResult,
+} from "./alert-rule";
 import { checkEvidence } from "./comparison";
 
 export function liftName(check: ElevatorCheck) {
@@ -40,4 +44,10 @@ export function statusMessage(data: WatchResult, risk = data.watch?.risk) {
 	return data.checks.length === 1
 		? "The elevator is likely to work when you reach it."
 		: `All ${data.checks.length} elevators are likely to work when you reach them.`;
+}
+
+export function arrivalWarning(arriveAt: string, arriveBy?: string) {
+	const delay = arrivalOverrun(arriveAt, arriveBy);
+	if (!arriveBy || !delay) return null;
+	return `Arrives ${Math.ceil(delay / 60000)} min after your requested arrival time of ${formatTime(arriveBy)}.`;
 }

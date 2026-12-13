@@ -28,6 +28,29 @@ export function MonitoringLimits({
 	);
 }
 
+export function AlternativesFailure({
+	retrying,
+	onRetry,
+}: {
+	retrying: boolean;
+	onRetry: () => void;
+}) {
+	return (
+		<div className="flex flex-wrap items-center gap-x-1 text-[15px] font-semibold">
+			<span role="alert">Couldn’t check alternatives</span>
+			<span aria-hidden>·</span>
+			<Button
+				variant="ghost"
+				className="px-1 underline"
+				disabled={retrying}
+				onClick={onRetry}
+			>
+				{retrying ? "Checking…" : "Try again"}
+			</Button>
+		</div>
+	);
+}
+
 export function WatchFailure({
 	lastCheckedAt,
 	retrying,
