@@ -3,7 +3,7 @@ import { useSyncExternalStore } from "react";
 import type { Route } from "./alert-rule";
 import { forgetSwitch } from "./switched-routes";
 
-// Saved journeys stay on the device (GDPR): localStorage only, never the server.
+// Full itineraries stay local. Opted-in monitoring uses a limited route summary.
 const KEY = "mira.journeys";
 
 export type SavedJourney = {
@@ -47,6 +47,8 @@ export function listJourneys(): SavedJourney[] {
 function write(journeys: SavedJourney[]) {
 	localStorage.setItem(KEY, JSON.stringify(journeys));
 	for (const listener of listeners) listener();
+	if (typeof window !== "undefined")
+		window.dispatchEvent(new Event("mira-journeys"));
 }
 
 export function getJourney(id: string): SavedJourney | undefined {
@@ -91,6 +93,8 @@ export function deleteJourney(id: string): void {
 export function clearJourneys(): void {
 	localStorage.removeItem(KEY);
 	for (const listener of listeners) listener();
+	if (typeof window !== "undefined")
+		window.dispatchEvent(new Event("mira-journeys"));
 }
 
 function subscribe(listener: () => void) {

@@ -240,6 +240,10 @@ Cloudflare Workers Builds deploys every merge into `main`. The build command bui
 
 To deploy by hand, run `pnpm run deploy` from the repository root, never `varlock-wrangler deploy` alone: it would publish whatever `apps/web/dist` holds.
 
+### Journey alerts
+
+See [Web Push setup and device verification](mira-docs/mira-84.md) for the VAPID keys, Durable Object migration and delivery checks.
+
 ## Writing
 
 Documentation, issues, commits and pull requests are written in English. Keep them clear, concise and specific.

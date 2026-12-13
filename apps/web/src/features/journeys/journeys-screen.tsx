@@ -14,7 +14,6 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ProfileButton } from "@/components/shell/profile-button";
 import { SkyHero } from "@/components/shell/sky-hero";
 import {
 	type Elevator,
@@ -27,6 +26,8 @@ import {
 } from "@/features/forecast/format";
 import type { Route } from "@/features/routes/api/get-routes";
 import { elevatorMap, RouteStrip } from "@/features/routes/route-strip";
+import { JourneyActions } from "../alerts/center";
+import { AlertControl } from "../alerts/control";
 import { ElevatorBanner } from "./elevator-banner";
 import { FirstJourney } from "./first-journey";
 import { greeting } from "./greeting";
@@ -89,6 +90,7 @@ function NextJourney({
 				</p>
 				<RouteStrip route={route} elevators={reports} />
 			</Link>
+			<AlertControl journey={journey} />
 			<JourneyStatus journey={journey} query={query} compact nextJourney />
 		</article>
 	);
@@ -111,6 +113,7 @@ function UpcomingRow({ journey }: { journey: SavedJourney }) {
 				</span>
 			</Link>
 			<div className="px-4 pb-3">
+				<AlertControl journey={journey} />
 				<JourneyStatus journey={journey} query={query} compact />
 			</div>
 			<DropdownMenu>
@@ -170,7 +173,7 @@ function SavedJourneys({
 			<SkyHero
 				title={greeting(new Date())}
 				status={journeyHeadline(query)}
-				trailing={<ProfileButton />}
+				trailing={<JourneyActions />}
 				className="min-h-[216px] pb-10"
 			/>
 			<div className="relative -mt-6 space-y-3 px-4">

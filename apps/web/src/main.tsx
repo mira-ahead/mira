@@ -1,12 +1,14 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRouter, RouterProvider } from "@tanstack/react-router";
 import ReactDOM from "react-dom/client";
+import { observeAlerts } from "./features/alerts/monitor";
 import "@fontsource-variable/bricolage-grotesque";
 import "@fontsource-variable/inter";
 
 import Loader from "./components/loader";
 import { routeTree } from "./routeTree.gen";
 
+observeAlerts();
 const queryClient = new QueryClient();
 
 const router = createRouter({

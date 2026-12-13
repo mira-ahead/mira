@@ -38,7 +38,12 @@
 		},
 		"deploy": {
 			"dependsOn": ["build"],
-			"cache": false
+			"cache": false,
+			"passThroughEnv": [
+				"VAPID_PUBLIC_KEY",
+				"VAPID_PRIVATE_KEY",
+				"VAPID_SUBJECT"
+			]
 		}
 	},
 	"globalEnv": [

@@ -66,7 +66,7 @@ export function watchLog(
 			kind: "watching",
 			at: now.toISOString(),
 			title: "Before departure",
-			detail: `Check ${plural(reports.length)} again before leaving. No background alerts.`,
+			detail: `Check ${plural(reports.length)} again before leaving.`,
 		});
 	}
 

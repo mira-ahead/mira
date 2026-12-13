@@ -11,6 +11,8 @@
 		// The API lives under /api, everything else is the SPA.
 		"run_worker_first": ["/api/*"]
 	},
+	"durable_objects": { "bindings": [{ "name": "ALERTS", "class_name": "JourneyAlerts" }] },
+	"migrations": [{ "tag": "alerts-v1", "new_sqlite_classes": ["JourneyAlerts"] }],
 	"triggers": {
 		// UTC slots covering 9h, 14h and 20h in Paris for both winter and summer time.
 		"crons": ["35 7,8,12,13,18,19 * * *"]

@@ -242,7 +242,7 @@ export function JourneyStatus({
 					)}
 					{!free && (
 						<p className="text-caption text-muted-foreground">
-							Reopen Mira before you leave. No background alerts.
+							Check again before leaving.
 						</p>
 					)}
 				</>

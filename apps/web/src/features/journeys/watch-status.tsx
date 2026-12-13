@@ -22,8 +22,8 @@ export function MonitoringLimits({
 }) {
 	return (
 		<p className={className}>
-			{checkedAt && `Checked at ${formatTime(checkedAt)}. `}Refreshes every 10
-			min only while this screen is open. No background alerts.
+			{checkedAt && `Checked at ${formatTime(checkedAt)}. `}Check again before
+			leaving. Reports update a few times a day.
 		</p>
 	);
 }

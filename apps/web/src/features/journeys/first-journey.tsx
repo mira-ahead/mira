@@ -9,7 +9,6 @@ import {
 } from "@phosphor-icons/react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ProfileButton } from "@/components/shell/profile-button";
 import { SkyHero } from "@/components/shell/sky-hero";
 import { PlaceSearch } from "@/features/plan/components/place-search";
 import { WhenControls } from "@/features/plan/components/when-controls";
@@ -19,6 +18,7 @@ import {
 	routeSearch,
 	type Schedule,
 } from "@/features/plan/route-search";
+import { JourneyActions } from "../alerts/center";
 import { greeting } from "./greeting";
 import { useJourneySheet } from "./use-journey-sheet";
 
@@ -88,7 +88,7 @@ export function FirstJourney() {
 									? "Choose your destination."
 									: "Where are you heading?"
 				}
-				trailing={<ProfileButton />}
+				trailing={<JourneyActions />}
 				className="min-h-[236px] pb-10"
 			/>
 			<div className="relative -mt-3 px-4">
