@@ -21,6 +21,8 @@ import {
 	type Schedule,
 } from "@/features/plan/route-search";
 
+import { greeting } from "./greeting";
+
 declare module "@tanstack/react-router" {
 	interface HistoryState {
 		journeyPlan?: JourneyPlan;
@@ -97,11 +99,22 @@ export function FirstJourney() {
 	return (
 		<div className="flex min-h-0 flex-1 flex-col overflow-y-auto [&>*]:shrink-0">
 			<SkyHero
-				title="Where are you heading?"
+				title={greeting(new Date())}
+				status={
+					search
+						? "Ready to find step-free routes."
+						: reason
+							? "Check your journey details."
+							: plan.to
+								? "Where are you starting from?"
+								: plan.from
+									? "Choose your destination."
+									: "Where are you heading?"
+				}
 				trailing={<ProfileButton />}
-				compact
+				className="min-h-[236px] pb-10"
 			/>
-			<div className="relative -mt-2 px-4">
+			<div className="relative -mt-3 px-4">
 				<section
 					aria-label="Plan a journey"
 					className="ui-raised rounded-panel space-y-3 p-4"
@@ -129,7 +142,7 @@ export function FirstJourney() {
 								type="button"
 								aria-haspopup="dialog"
 								data-active={editing === field}
-								className="journey-field hover:bg-surface flex min-h-14 w-full items-center gap-2 px-1 py-2 text-left"
+								className="journey-field hover:bg-surface flex min-h-16 w-full items-center gap-2 px-1 py-3 text-left"
 								onClick={(event) => {
 									event.currentTarget.focus();
 									openSheet(field);
