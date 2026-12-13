@@ -6,7 +6,7 @@ import {
 import { Link } from "@tanstack/react-router";
 import { MiraLogo } from "@/components/brand/mira-logo";
 import { Demo } from "./demo";
-import { delay, useReveal, Words } from "./motion";
+import { delay, useOverscrollColor, useReveal, Words } from "./motion";
 import { Showcase } from "./showcase";
 import { focus, nudge, press, ring, twoColumns, wrap } from "./styles";
 import "./landing.css";
@@ -171,6 +171,7 @@ function OpenSource() {
 
 export function LandingPage() {
 	const root = useReveal();
+	useOverscrollColor();
 	return (
 		<div
 			ref={root}

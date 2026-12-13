@@ -1,4 +1,10 @@
-import { type CSSProperties, Fragment, useLayoutEffect, useRef } from "react";
+import {
+	type CSSProperties,
+	Fragment,
+	useEffect,
+	useLayoutEffect,
+	useRef,
+} from "react";
 
 // Elements marked `data-reveal` get `data-in` once they scroll into view.
 // The hidden state only applies while `data-motion` is set, so reduced-motion
@@ -58,4 +64,28 @@ export function Words({ text }: { text: string }) {
 			))}
 		</Fragment>
 	));
+}
+
+export function useOverscrollColor() {
+	useEffect(() => {
+		const html = document.documentElement;
+		const narrow = window.matchMedia("(max-width: 900px)");
+		const update = () => {
+			const inLowerHalf =
+				window.scrollY + window.innerHeight / 2 > html.scrollHeight / 2;
+			html.style.backgroundColor = inLowerHalf
+				? "#17184f"
+				: narrow.matches
+					? "#fbd5c5"
+					: "#f6a69a";
+		};
+		update();
+		window.addEventListener("scroll", update, { passive: true });
+		window.addEventListener("resize", update);
+		return () => {
+			window.removeEventListener("scroll", update);
+			window.removeEventListener("resize", update);
+			html.style.backgroundColor = "";
+		};
+	}, []);
 }
