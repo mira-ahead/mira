@@ -44,3 +44,9 @@ test("starts empty when the journey cannot be read, is detached or no review was
 	expect(reviewPrefill(true, null)).toBe("");
 	expect(reviewPrefill(undefined, { status: "attached" })).toBe("");
 });
+test("keeps an elevator question separate from an attached journey", () => {
+	expect(parseAskSearch({ elevator: "E1" })).toEqual({ elevator: "E1" });
+	expect(
+		parseAskSearch({ journey: "j1", elevator: "E1" }).elevator,
+	).toBeUndefined();
+});

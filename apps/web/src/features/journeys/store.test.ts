@@ -1,6 +1,12 @@
 import { beforeEach, expect, test, vi } from "vitest";
 
-import { deleteJourney, getJourney, listJourneys, saveJourney } from "./store";
+import {
+	changeRoute,
+	deleteJourney,
+	getJourney,
+	listJourneys,
+	saveJourney,
+} from "./store";
 
 beforeEach(() => {
 	const items = new Map<string, string>();
@@ -32,4 +38,33 @@ test("saves, reads back and deletes a journey on the device", () => {
 test("reads corrupted storage as no journeys", () => {
 	localStorage.setItem("mira.journeys", "{oops");
 	expect(listJourneys()).toEqual([]);
+});
+
+test("switching keeps the link and other journeys, and rejects a stale choice", () => {
+	const saved = saveJourney({
+		...journey,
+		arriveBy: "2026-12-06T08:35:00.000Z",
+	});
+	const other = saveJourney(journey);
+	const bus = {
+		...journey.route,
+		id: "bus",
+		departAt: journey.departAt,
+		arriveAt: "2026-12-06T08:40:00.000Z",
+		steps: [],
+		durationMin: 19,
+		elevators: [],
+		elevatorFree: true as const,
+	};
+	expect(changeRoute(saved, bus)).toBe(true);
+	expect(getJourney(saved.id)).toEqual({
+		...saved,
+		arriveAt: bus.arriveAt,
+		route: bus,
+	});
+	expect(changeRoute(saved, bus)).toBe(false);
+	expect(listJourneys()).toEqual([
+		{ ...saved, arriveAt: bus.arriveAt, route: bus },
+		other,
+	]);
 });

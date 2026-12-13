@@ -34,7 +34,7 @@ export function watchLog(
 			at: journey.savedAt,
 			title: "Planned",
 			detail: reports.length
-				? `Mira started watching ${plural(reports.length)}`
+				? `Saved with ${plural(reports.length)}`
 				: elevatorFree
 					? "Step-free, no elevator on the way"
 					: "Step-free, but Mira can't verify the elevators on this route",
@@ -52,7 +52,7 @@ export function watchLog(
 		log.push({
 			kind: "check",
 			at: new Date(time).toISOString(),
-			title: "Status report checked",
+			title: "Status reported",
 			// Worst first, e.g. "1 No recent data · 2 Working".
 			detail: ELEVATOR_STATES_WORST_FIRST.flatMap((state) => {
 				const n = checked.filter((r) => r.state === state).length;
@@ -65,8 +65,8 @@ export function watchLog(
 		log.push({
 			kind: "watching",
 			at: now.toISOString(),
-			title: "Watching now",
-			detail: `Mira checks each new report on ${plural(reports.length)} until you leave`,
+			title: "Before departure",
+			detail: `Check ${plural(reports.length)} again before leaving. No background alerts.`,
 		});
 	}
 

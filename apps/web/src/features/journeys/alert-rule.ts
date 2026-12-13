@@ -22,6 +22,7 @@ export type ElevatorCheck = {
 };
 
 export type Watch = {
+	alternativesFailed: boolean;
 	planned: Route;
 	checks: ElevatorCheck[];
 	/** The earliest at-risk elevator, or null when the plan is only unconfirmed. */
@@ -38,6 +39,7 @@ export type Freshness = {
 export type Verification = "verified" | "unverified" | "elevator-free";
 
 export type WatchResult = {
+	checks: ElevatorCheck[];
 	checkedAt: string;
 	freshness: Freshness;
 	verification: Verification;
@@ -118,7 +120,9 @@ export function hasVerifiedDependencies(route: Route, checks: ElevatorCheck[]) {
 const STALE_AFTER_MS = 24 * 60 * 60 * 1000;
 
 const isStale = (time: string | null, now: Date) =>
-	time === null || now.getTime() - Date.parse(time) > STALE_AFTER_MS;
+	time === null ||
+	!Number.isFinite(Date.parse(time)) ||
+	now.getTime() - Date.parse(time) > STALE_AFTER_MS;
 
 /** Same bar as the server review: a missing or day-old report or forecast, or sources that disagree. */
 export const isWeak = (check: ElevatorCheck, now: Date) => {
@@ -147,9 +151,16 @@ export function verificationOf(
 	return hasVerifiedDependencies(route, checks) ? "verified" : "unverified";
 }
 
+export function arrivalOverrun(arriveAt: string, arriveBy?: string) {
+	return arriveBy
+		? Math.max(0, Date.parse(arriveAt) - Date.parse(arriveBy))
+		: 0;
+}
+
 export function pickBetter(
 	planned: { route: Route; checks: ElevatorCheck[] },
 	alternatives: { route: Route; checks: ElevatorCheck[] }[],
+	arriveBy?: string,
 ) {
 	const plannedLines = routeLines(planned.route).join("+");
 	const [best] = alternatives
@@ -162,6 +173,8 @@ export function pickBetter(
 		.sort(
 			(a, b) =>
 				riskCount(a.checks) - riskCount(b.checks) ||
+				arrivalOverrun(a.route.arriveAt, arriveBy) -
+					arrivalOverrun(b.route.arriveAt, arriveBy) ||
 				Date.parse(b.route.departAt) - Date.parse(a.route.departAt),
 		);
 	return best && riskCount(best.checks) < riskCount(planned.checks)

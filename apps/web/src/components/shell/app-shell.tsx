@@ -1,8 +1,14 @@
-import { Outlet } from "@tanstack/react-router";
+import { Outlet, useRouterState } from "@tanstack/react-router";
+import { useEffect } from "react";
 
 import { TabBar } from "./tabs";
 
 export function AppShell() {
+	const path = useRouterState({ select: (state) => state.location.pathname });
+	useEffect(() => {
+		if (path && document.activeElement === document.body)
+			document.getElementById("main")?.focus({ preventScroll: true });
+	}, [path]);
 	return (
 		<div className="flex h-dvh justify-center overflow-hidden bg-[linear-gradient(160deg,#f6854f_0%,#f9a274_38%,#fccfb0_72%,#f9f4ec_100%)]">
 			<a

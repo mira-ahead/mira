@@ -218,7 +218,7 @@ export function PlanScreen() {
 						Arrive by
 					</ToggleGroupItem>
 				</ToggleGroup>
-				<div className="flex gap-2">
+				<div className="flex flex-wrap gap-2">
 					{(
 						[
 							["Today", today],
@@ -231,14 +231,14 @@ export function PlanScreen() {
 							aria-pressed={date === day}
 							onClick={() => setDate(day)}
 							className={cn(
-								"text-caption h-12 flex-1 rounded-full border font-semibold",
+								"text-caption h-12 min-w-20 flex-1 rounded-full border font-semibold",
 								date === day ? "ui-dark" : "btn-outline",
 							)}
 						>
 							{label}
 						</button>
 					))}
-					<label className="ui-card focus-within:border-foreground/30 flex h-12 flex-1 items-center gap-2 rounded-full px-4">
+					<label className="ui-card focus-within:border-foreground/30 flex h-12 min-w-32 flex-1 items-center gap-2 rounded-full px-2">
 						<span className="sr-only">Time</span>
 						<input
 							type="time"

@@ -111,7 +111,7 @@ export function ProfileScreen() {
 							On this device
 						</p>
 						<p className="text-caption text-muted-foreground">
-							Mira watches your elevators and tells you before you leave.
+							Open your journey before leaving to check its elevators.
 						</p>
 					</div>
 				</section>

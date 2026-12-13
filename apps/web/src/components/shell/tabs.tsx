@@ -49,10 +49,8 @@ export function TabBar({ className }: { className?: string }) {
 	const pathname = useRouterState({
 		select: (state) => state.location.pathname,
 	});
-	const activeIndex = Math.max(
-		0,
-		TABS.findIndex((tab) => pathname.startsWith(tab.to)),
-	);
+	const activeIndex = TABS.findIndex((tab) => tab.to === pathname);
+	if (activeIndex < 0) return null;
 
 	return (
 		<nav

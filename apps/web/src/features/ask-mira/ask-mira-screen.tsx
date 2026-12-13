@@ -40,9 +40,11 @@ const attachmentOf = (journeyId: string) =>
 
 export function AskMiraScreen({
 	journeyId,
+	elevatorId,
 	review,
 }: {
 	journeyId?: string;
+	elevatorId?: string;
 	review?: boolean;
 }) {
 	const chat = useMiraChat();
@@ -63,6 +65,9 @@ export function AskMiraScreen({
 	};
 	const prefill = lastMessage ? "" : reviewPrefill(review, attachment);
 	const apiStatus = useApiStatus();
+	const elevatorQuestion = elevatorId
+		? `What is the latest report for elevator ${elevatorId}?`
+		: "";
 
 	const announcement = (() => {
 		if (chat.isWaitingForFirstToken) return "Mira is thinking";
@@ -80,6 +85,8 @@ export function AskMiraScreen({
 		<div className="flex min-h-0 flex-1 flex-col">
 			<ScreenHeader
 				title="Ask Mira"
+				backTo={journeyId || elevatorId ? "/journeys" : undefined}
+				subtitle={apiStatus === "mock" ? "Simulated replies" : undefined}
 				actions={
 					chat.messages.length > 0 && (
 						<Button
@@ -104,7 +111,11 @@ export function AskMiraScreen({
 						>
 							{chat.messages.length === 0 && (
 								<MessageScrollerItem>
-									{prefill && attachment?.status === "attached" ? (
+									{elevatorQuestion ? (
+										<p className="font-display text-xl">
+											Ask about elevator {elevatorId}
+										</p>
+									) : prefill && attachment?.status === "attached" ? (
 										<JourneyCheckIntro
 											chip={attachment.chip}
 											question={prefill}
@@ -189,10 +200,10 @@ export function AskMiraScreen({
 
 			<div className="shrink-0 px-4 pt-1 pb-3">
 				<ChatComposer
-					key={`${attachedId}:${prefill !== ""}`}
+					key={`${elevatorId}:${attachedId}:${prefill !== ""}`}
 					isBusy={chat.isBusy}
 					placeholder="Ask Mira anything…"
-					initialValue={prefill}
+					initialValue={prefill || elevatorQuestion}
 					onSend={(text) => void chat.send(text, sendOptions())}
 					onStop={() => void chat.stop()}
 					attachment={

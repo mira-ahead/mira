@@ -132,24 +132,34 @@ export function WatchState({
 	if (status.kind === "unverified")
 		return (
 			<p className={cn("text-caption text-muted-foreground", className)}>
-				Elevator details not verified for this route
+				Elevators not verified · Check before leaving
 			</p>
 		);
 	if (status.kind === "elevator-free")
 		return (
-			<p className={cn("text-caption flex items-center gap-1.5", className)}>
+			<p
+				className={cn(
+					"text-caption flex flex-wrap items-center gap-1.5",
+					className,
+				)}
+			>
 				<StatusGlyph state="working" size={18} />
 				<span className="text-success font-semibold">{NO_ELEVATOR_NEEDED}</span>
 			</p>
 		);
 	return (
-		<p className={cn("text-caption flex items-center gap-1.5", className)}>
+		<p
+			className={cn(
+				"text-caption flex flex-wrap items-center gap-1.5",
+				className,
+			)}
+		>
 			<StatusGlyph state={status.state} size={18} />
 			<span className={cn("font-semibold", ELEVATOR_STATES[status.state].text)}>
 				{status.label}
 			</span>
-			<span className="text-muted-foreground truncate">
-				Current status · {status.count} elevator{status.count === 1 ? "" : "s"}
+			<span className="text-muted-foreground">
+				· {status.count} elevator{status.count === 1 ? "" : "s"}
 			</span>
 		</p>
 	);

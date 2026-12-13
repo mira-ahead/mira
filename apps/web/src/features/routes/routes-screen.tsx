@@ -4,6 +4,7 @@ import { CaretLeftIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useCanGoBack, useNavigate, useRouter } from "@tanstack/react-router";
 import { useLayoutEffect, useRef } from "react";
+import { toast } from "sonner";
 
 import { ScreenHeader } from "@/components/shell/screen-header";
 import { elevatorsQueryOptions } from "@/features/elevators/api/get-elevators";
@@ -91,14 +92,21 @@ export function RoutesScreen({
 	const save = (route: Route) => {
 		const first = route.steps.find((s) => s.type === "ride");
 		const last = route.steps.findLast((s) => s.type === "ride");
-		saveJourney({
+		const saved = saveJourney({
 			from: { id: query.from, name: fromName ?? first?.from ?? "" },
 			to: { id: query.to, name: toName ?? last?.to ?? "" },
 			departAt: route.departAt,
 			arriveAt: route.arriveAt,
+			...("arriveBy" in query ? { arriveBy: query.arriveBy } : {}),
 			route,
 		});
-		void navigate({ to: "/journeys" });
+		toast.success("Journey saved on this device", {
+			position: "bottom-center",
+		});
+		void navigate({
+			to: "/journeys/$journeyId",
+			params: { journeyId: saved.id },
+		});
 	};
 
 	const subtitle = fromName && toName ? `${fromName} → ${toName}` : undefined;
@@ -172,46 +180,61 @@ export function RoutesScreen({
 								No step-free route found at this time. Try another time.
 							</p>
 						) : (
-							routes.map((route) => (
-								<article
-									key={route.id}
-									className="ui-raised rounded-panel grid gap-3 px-5 py-4"
-								>
-									<p className="flex items-baseline justify-between gap-3">
-										<span className="tabular text-[1.25rem] font-semibold">
-											{formatTime(route.departAt)} →{" "}
-											{formatTime(route.arriveAt)}
-										</span>
-										<span className="text-caption text-muted-foreground tabular">
-											{route.durationMin} min
-										</span>
-									</p>
-									<RouteStrip route={route} elevators={elevators} />
-									<WatchState route={route} elevators={elevators} />
-									{fewest.has(route.id) ? (
-										<p className="text-caption text-brand font-semibold">
-											Fewest elevators
+							routes.map((route) => {
+								const changes = Math.max(
+									0,
+									route.steps.filter((step) => step.type === "ride").length - 1,
+								);
+								return (
+									<article
+										key={route.id}
+										className="ui-raised rounded-panel grid gap-3 px-5 py-4"
+									>
+										<p className="flex flex-wrap items-baseline justify-between gap-x-2">
+											<span className="tabular text-[1.25rem] font-semibold">
+												Arrive {formatTime(route.arriveAt)}
+											</span>
+											<span className="text-caption text-muted-foreground tabular">
+												{route.durationMin} min
+											</span>
 										</p>
-									) : null}
-									<div className="grid grid-cols-2 gap-2">
-										<Button
-											variant="secondary"
-											aria-label={`Save journey, ${timesOf(route)}`}
-											onClick={() => save(route)}
-										>
-											Save journey
-										</Button>
-										<Button
-											id={`route-details-${route.id}`}
-											variant="ghost"
-											aria-label={`View details, ${timesOf(route)}`}
-											onClick={() => openDetails(route)}
-										>
-											View details
-										</Button>
-									</div>
-								</article>
-							))
+										<p className="text-muted-foreground -mt-2 text-[15px]">
+											Leave {formatTime(route.departAt)} ·{" "}
+											{changes === 0
+												? "Direct"
+												: changes === 1
+													? "1 change"
+													: `${changes} changes`}
+										</p>
+										<RouteStrip route={route} elevators={elevators} />
+										<WatchState route={route} elevators={elevators} />
+										{fewest.has(route.id) && !route.elevatorFree ? (
+											<p className="text-caption text-brand font-semibold">
+												Fewest elevators
+											</p>
+										) : null}
+										<div className="grid grid-cols-2 gap-2">
+											<Button
+												variant="secondary"
+												className="px-1"
+												aria-label={`Save journey, ${timesOf(route)}`}
+												onClick={() => save(route)}
+											>
+												Save journey
+											</Button>
+											<Button
+												id={`route-details-${route.id}`}
+												variant="ghost"
+												className="px-1"
+												aria-label={`View details, ${timesOf(route)}`}
+												onClick={() => openDetails(route)}
+											>
+												Details
+											</Button>
+										</div>
+									</article>
+								);
+							})
 						)
 					) : isError ? (
 						<div className="grid justify-items-start gap-4 px-1">

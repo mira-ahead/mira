@@ -34,7 +34,7 @@ test("lists planned, each report checked, watching now and departure", () => {
 		"watching",
 		"departure",
 	]);
-	expect(log[0]?.detail).toBe("Mira started watching 3 elevators");
+	expect(log[0]?.detail).toBe("Saved with 3 elevators");
 	// no_recent_data never reads as Working.
 	expect(log[1]?.detail).toBe("1 No recent data · 1 Working");
 });

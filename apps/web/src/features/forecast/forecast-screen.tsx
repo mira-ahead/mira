@@ -96,7 +96,19 @@ export function ForecastScreen({
 			{isPending ? (
 				<ForecastSkeleton />
 			) : elevator ? (
-				<ElevatorDetails elevator={elevator} at={at} />
+				<>
+					<ElevatorDetails elevator={elevator} at={at} />
+					<Link
+						to="/ask"
+						search={{ elevator: elevator.id }}
+						className={buttonVariants({
+							variant: "outline",
+							className: "mx-5 mt-4",
+						})}
+					>
+						Ask Mira about this elevator
+					</Link>
+				</>
 			) : isError ? (
 				<div className="grid justify-items-start gap-4 px-5">
 					<p role="alert" className="text-caption text-danger">

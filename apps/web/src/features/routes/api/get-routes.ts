@@ -22,4 +22,5 @@ export const routesQueryOptions = (query: RoutesQuery) =>
 			return (await response.json()).routes;
 		},
 		staleTime: 60_000,
+		retry: 1,
 	});
