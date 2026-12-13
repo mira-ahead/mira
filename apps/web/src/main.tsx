@@ -35,6 +35,8 @@ if (!rootElement) {
 }
 
 if (!rootElement.innerHTML) {
+	// Hand the static title over to the router once the app mounts.
+	document.head.querySelector("title")?.remove();
 	const root = ReactDOM.createRoot(rootElement);
 	root.render(
 		<QueryClientProvider client={queryClient}>
