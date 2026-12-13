@@ -141,3 +141,12 @@ test("newest first, read state persists and obsolete deep links explain why", as
 		/changed/,
 	);
 });
+test("a push service failure explains what to check", async () => {
+	permission.mockResolvedValue("granted");
+	request.mockResolvedValueOnce(Response.json({ key: "key" }));
+	register.mockRejectedValue(
+		new DOMException("push service error", "AbortError"),
+	);
+	vi.spyOn(console, "warn").mockImplementation(() => undefined);
+	await expect(subscribe()).rejects.toThrow(/push services are enabled/);
+});

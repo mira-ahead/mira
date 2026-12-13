@@ -1,3 +1,6 @@
+/** An error whose message is safe and useful to show to the rider. */
+export class AlertsUnavailable extends Error {}
+
 export function limitation() {
 	if (!navigator.onLine) return "You’re offline. Reconnect to set up alerts.";
 	if (
@@ -20,11 +23,11 @@ export function limitation() {
 }
 export async function subscribe() {
 	const reason = limitation();
-	if (reason) throw new Error(reason);
+	if (reason) throw new AlertsUnavailable(reason);
 	if (Notification.permission === "default") {
 		const result = await Notification.requestPermission();
 		if (result !== "granted")
-			throw new Error(
+			throw new AlertsUnavailable(
 				limitation() ?? "Permission wasn’t granted. You can still check here.",
 			);
 	}
@@ -40,8 +43,19 @@ export async function subscribe() {
 		new Promise<never>((_, reject) => setTimeout(reject, 10000)),
 	]);
 	const manager = registration.pushManager;
-	return (
-		(await manager.getSubscription()) ??
-		manager.subscribe({ userVisibleOnly: true, applicationServerKey: key })
-	);
+	try {
+		return (
+			(await manager.getSubscription()) ??
+			(await manager.subscribe({
+				userVisibleOnly: true,
+				applicationServerKey: key,
+			}))
+		);
+	} catch (error) {
+		// Usually the browser can't reach its push service (offline, blocked, or disabled in settings).
+		console.warn("Push registration failed:", error);
+		throw new AlertsUnavailable(
+			"Your browser couldn’t register for push notifications. Check that it’s online and that push services are enabled, then try again.",
+		);
+	}
 }

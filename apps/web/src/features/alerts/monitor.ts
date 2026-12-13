@@ -3,13 +3,15 @@ import type { Route } from "../journeys/alert-rule";
 import { getJourney, type SavedJourney } from "../journeys/store";
 import { elevatorDependencies } from "../routes/dependencies";
 import { inbox } from "./inbox";
-import { limitation, subscribe } from "./subscription";
+import { AlertsUnavailable, limitation, subscribe } from "./subscription";
 
 const tokenKey = "mira.alerts.token";
 const prefix = "mira.alerts.plan.";
 type Status = {
 	active?: boolean;
 	busy?: boolean;
+	// Where the switch heads while a request is in flight, so it can move at once.
+	target?: "on" | "off";
 	message?: string;
 	pending?: boolean;
 };
@@ -65,7 +67,7 @@ async function remove(id: string) {
 	}
 }
 export async function disable(id: string) {
-	update(id, { busy: true });
+	update(id, { busy: true, target: "off" });
 	try {
 		await deviceLock(() => remove(id));
 		update(id, {});
@@ -80,7 +82,7 @@ export async function enable(j: SavedJourney, existing?: PushSubscription) {
 	const route = j.route as Route;
 	const deps = elevatorDependencies(route);
 	if (!deps.verified || !deps.elevatorIds.length) return;
-	update(j.id, { busy: true });
+	update(j.id, { busy: true, target: "on" });
 	try {
 		// Keep the permission request in the original click gesture.
 		const sub = existing ?? (await subscribe());
@@ -120,11 +122,13 @@ export async function enable(j: SavedJourney, existing?: PushSubscription) {
 				throw new Error();
 			}
 		});
-	} catch {
+	} catch (error) {
 		update(j.id, {
 			message:
 				limitation() ??
-				"Couldn’t enable alerts. Try again or check here before leaving.",
+				(error instanceof AlertsUnavailable
+					? error.message
+					: "Couldn’t enable alerts. Try again or check here before leaving."),
 		});
 	}
 }
@@ -151,7 +155,7 @@ async function sync() {
 		} else if ((j.route as Route).id !== stored) {
 			// A route change may reuse the current subscription but never prompt.
 			const deps = elevatorDependencies(j.route as Route);
-			update(id, { busy: true });
+			update(id, { busy: true, target: "on" });
 			const sub = await navigator.serviceWorker
 				?.getRegistration()
 				.then((r) => r?.pushManager.getSubscription())
