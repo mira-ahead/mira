@@ -179,21 +179,16 @@ function SavedJourneys({
 					journey={next}
 					elevators={elevatorMap(data?.elevators)}
 				/>
-				<div className="space-y-2">
-					<Link
-						to="/plan"
-						className={buttonVariants({
-							variant: "outline",
-							className: "w-full",
-						})}
-					>
-						<PlusIcon aria-hidden className="mr-1.5 size-5" />
-						Plan a journey
-					</Link>
-					<p className="text-caption text-muted-foreground text-center">
-						Checks refresh only while this screen is open.
-					</p>
-				</div>
+				<Link
+					to="/plan"
+					className={buttonVariants({
+						variant: "outline",
+						className: "w-full",
+					})}
+				>
+					<PlusIcon aria-hidden className="mr-1.5 size-5" />
+					Plan a journey
+				</Link>
 				{upcoming.length > 0 && (
 					<section className="mt-8">
 						<h2 className="font-display mb-3 flex items-center gap-2 px-1 text-[1.1875rem]">
