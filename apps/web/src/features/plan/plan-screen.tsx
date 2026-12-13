@@ -1,5 +1,5 @@
 import { Button } from "@mira/ui/components/button";
-import { ToggleGroup, ToggleGroupItem } from "@mira/ui/components/toggle-group";
+
 import { cn } from "@mira/ui/lib/utils";
 import { ArrowsDownUpIcon, MapPinIcon } from "@phosphor-icons/react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
@@ -12,7 +12,9 @@ import {
 	type PlaceChoice,
 	PlaceSearch,
 } from "./components/place-search";
-import { nextDay, parisInstant, parisNow, planDate } from "./paris-time";
+import { WhenControls } from "./components/when-controls";
+import { parisNow, planDate } from "./paris-time";
+import { routeSearch } from "./route-search";
 
 type Field = "from" | "to";
 
@@ -30,7 +32,6 @@ export function PlanScreen() {
 	const search = useSearch({ from: "/_app/plan" });
 	const now = parisNow();
 	const today = now.date;
-	const tomorrow = nextDay(today);
 
 	// Seeded from the URL, so Back from /routes brings the plan back.
 	const [from, setFrom] = useState(() => place(search.from, search.fromName));
@@ -116,35 +117,12 @@ export function PlanScreen() {
 		);
 	}
 
-	// The time input works to the minute, so the current minute is still bookable.
-	const isPast = (instant: Date) => instant.getTime() < Date.now() - 60_000;
-	const instant = () => parisInstant(date, time ?? parisNow().time);
-	const at = instant();
-	const samePlace = from && to && from.id === to.id;
-	const past = at && isPast(at);
-	const ready = from && to && !samePlace && at && !past;
-	let reason = "";
-	if (samePlace) reason = "Start and destination are the same.";
-	else if (!at) reason = "Pick a time.";
-	else if (past)
-		reason = "This time has passed. Pick a later time or Tomorrow.";
-
+	const plan = { from, to, mode, date, time };
+	const { search: routes, reason } = routeSearch(plan);
 	const findRoutes = () => {
-		const at = instant();
-		// The screen may have sat open since its last render: check again.
-		if (!from || !to || !at || isPast(at)) return rerender();
-		void navigate({
-			to: "/routes",
-			search: {
-				from: from.id,
-				fromName: from.name,
-				to: to.id,
-				toName: to.name,
-				...(mode === "departAt"
-					? { departAt: at.toISOString() }
-					: { arriveBy: at.toISOString() }),
-			},
-		});
+		const { search } = routeSearch(plan);
+		if (!search) return rerender();
+		void navigate({ to: "/routes", search });
 	};
 
 	return (
@@ -204,52 +182,15 @@ export function PlanScreen() {
 			</div>
 
 			<SectionTitle>When</SectionTitle>
-			<div className="space-y-3 px-4">
-				<ToggleGroup
-					value={[mode]}
-					onValueChange={([value]) => value && setMode(value as typeof mode)}
-					aria-label="Time type"
-					className="w-full"
-				>
-					<ToggleGroupItem value="departAt" className="h-11">
-						Depart at
-					</ToggleGroupItem>
-					<ToggleGroupItem value="arriveBy" className="h-11">
-						Arrive by
-					</ToggleGroupItem>
-				</ToggleGroup>
-				<div className="flex flex-wrap gap-2">
-					{(
-						[
-							["Today", today],
-							["Tomorrow", tomorrow],
-						] as const
-					).map(([label, day]) => (
-						<button
-							key={label}
-							type="button"
-							aria-pressed={date === day}
-							onClick={() => setDate(day)}
-							className={cn(
-								"text-caption h-12 min-w-20 flex-1 rounded-full border font-semibold",
-								date === day ? "ui-dark" : "btn-outline",
-							)}
-						>
-							{label}
-						</button>
-					))}
-					<label className="ui-card focus-within:border-foreground/30 flex h-12 min-w-32 flex-1 items-center gap-2 rounded-full px-2">
-						<span className="sr-only">Time</span>
-						<input
-							type="time"
-							required
-							value={time ?? now.time}
-							onChange={(event) => setTime(event.target.value)}
-							className="text-body tabular min-w-0 flex-1 bg-transparent font-semibold outline-none"
-						/>
-					</label>
-				</div>
-			</div>
+			<WhenControls
+				mode={mode}
+				date={date}
+				time={time ?? now.time}
+				today={today}
+				setMode={setMode}
+				setDate={setDate}
+				setTime={setTime}
+			/>
 
 			<SectionTitle>Your needs</SectionTitle>
 			<div className="px-4">
@@ -260,7 +201,7 @@ export function PlanScreen() {
 				<Button
 					size="lg"
 					className="w-full"
-					disabled={!ready}
+					disabled={!routes}
 					onClick={findRoutes}
 				>
 					Find routes

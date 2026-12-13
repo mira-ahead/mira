@@ -1,0 +1,61 @@
+.journey-field:is(:active, [data-active="true"]) {
+	background-color: color-mix(in srgb, var(--brand) 8%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.journey-field {
+		transition:
+			background-color 160ms var(--ease-out),
+			scale 150ms var(--ease-out);
+	}
+
+	.journey-field:active {
+		scale: 0.985;
+	}
+
+	.journey-caret {
+		transition: rotate 200ms var(--ease-out);
+	}
+
+	.journey-field[data-active="true"] .journey-caret {
+		rotate: 180deg;
+	}
+
+	.journey-sheet,
+	.journey-sheet::backdrop {
+		opacity: 0;
+		transition:
+			opacity 140ms ease-out,
+			translate 160ms ease-in,
+			display 160ms allow-discrete,
+			overlay 160ms allow-discrete;
+	}
+
+	.journey-sheet {
+		translate: 0 3rem;
+	}
+
+	.journey-sheet[open],
+	.journey-sheet[open]::backdrop {
+		opacity: 1;
+		translate: none;
+		transition-duration: 180ms, 260ms, 260ms, 260ms;
+		transition-timing-function: var(--ease-out);
+	}
+
+	.journey-sheet:not([open]),
+	.journey-sheet:not([open])::backdrop {
+		pointer-events: none;
+	}
+
+	@starting-style {
+		.journey-sheet[open],
+		.journey-sheet[open]::backdrop {
+			opacity: 0;
+		}
+
+		.journey-sheet[open] {
+			translate: 0 3rem;
+		}
+	}
+}

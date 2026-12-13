@@ -9,6 +9,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import * as maplibregl from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
+import { matchingElevators, stationText } from "./station-search";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -319,8 +320,6 @@ function StationPanel({
 	);
 }
 
-const stationText = (text: string) =>
-	text.trim().normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 export function ExploreScreen() {
 	const container = useRef<HTMLDivElement>(null);
 	// The live map for async callbacks: undefined once the map is removed.
@@ -475,11 +474,7 @@ export function ExploreScreen() {
 					key={bounds?.toString()}
 					searching={Boolean(term)}
 					elevators={
-						term
-							? (data?.elevators ?? [])
-									.filter((e) => stationText(e.stationName).includes(term))
-									.sort(byUrgency)
-							: inView
+						term ? matchingElevators(data?.elevators ?? [], term) : inView
 					}
 					isPending={isPending}
 					isError={isError}
