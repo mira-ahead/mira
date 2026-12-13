@@ -84,9 +84,7 @@ function NextJourney({
 				</p>
 				<RouteStrip route={route} elevators={reports} />
 			</Link>
-			<div className="border-border/70 mt-4 border-t pt-3">
-				<JourneyStatus journey={journey} query={query} compact />
-			</div>
+			<JourneyStatus journey={journey} query={query} compact nextJourney />
 		</article>
 	);
 }

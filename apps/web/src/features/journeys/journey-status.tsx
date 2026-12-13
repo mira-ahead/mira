@@ -5,6 +5,7 @@ import { Link } from "@tanstack/react-router";
 import { MiraAvatar } from "@/components/brand/mira-avatar";
 import { formatTime } from "../forecast/format";
 import { isWeak, routeName } from "./alert-rule";
+import { checkEvidence } from "./comparison";
 import { arrivalWarning, statusMessage } from "./status-message";
 import type { SavedJourney } from "./store";
 import { pendingAlert, type useJourneyWatch } from "./watch";
@@ -13,15 +14,27 @@ import { AlternativesFailure, MonitoringLimits } from "./watch-status";
 export function JourneyStatus({
 	journey,
 	compact = false,
+	nextJourney = false,
 	query,
 }: {
 	journey: SavedJourney;
 	compact?: boolean;
+	nextJourney?: boolean;
 	query: ReturnType<typeof useJourneyWatch>;
 }) {
 	const { data, isError, isFetching, refetch } = query;
 	const watch = data?.watch;
 	const pending = watch?.risk ? pendingAlert(journey.id, watch.checks) : null;
+	const risk = pending?.risk;
+	const evidence = risk && watch && checkEvidence(risk, watch.checkedAt);
+	const dusk =
+		nextJourney &&
+		!isError &&
+		risk &&
+		(risk.elevator?.state === "out_of_service"
+			? evidence?.report === "fresh"
+			: risk.label === "unavailable" && evidence?.forecast === "fresh");
+	const alertTone = dusk ? "text-dusk-accent" : "text-danger";
 	const kept = watch?.risk && !pending;
 	const better = !isError && watch?.better;
 	const searchFailed = watch?.alternativesFailed && !isError;
@@ -45,6 +58,10 @@ export function JourneyStatus({
 			aria-label="Journey check"
 			className={cn(
 				"space-y-3",
+				nextJourney &&
+					(dusk
+						? "ui-dusk [&_.btn-ghost]:text-dusk-ink -mx-2 mt-4 -mb-1 rounded-[18px] p-3.5 [overflow-wrap:anywhere] shadow-none [&_.btn-ghost:hover]:bg-white/10"
+						: "border-border/70 mt-4 border-t pt-3"),
 				!compact && "ui-raised rounded-panel mx-4 mt-4 p-4",
 			)}
 		>
@@ -53,14 +70,14 @@ export function JourneyStatus({
 					<WarningCircleIcon
 						aria-hidden
 						weight="fill"
-						className="text-danger mt-0.5 size-6 shrink-0"
+						className={cn("mt-0.5 size-6 shrink-0", alertTone)}
 					/>
 				) : (
 					!compact && <MiraAvatar className="size-8 shrink-0" />
 				)}
 				<div>
 					{pending?.reopened && (
-						<p className="text-danger font-semibold">
+						<p className={cn("font-semibold", alertTone)}>
 							Risk increased since you chose to stay.
 						</p>
 					)}
@@ -72,16 +89,36 @@ export function JourneyStatus({
 					<p
 						className={cn(
 							"font-semibold",
-							compact ? "text-[15px]" : "text-[1.125rem] leading-6",
+							dusk
+								? "text-base leading-[1.35] text-pretty"
+								: compact
+									? "text-[15px]"
+									: "text-[1.125rem] leading-6",
 						)}
 					>
-						{message}
+						{dusk ? message.replace(/ (AM|PM)\b/g, "\u00a0$1") : message}
 					</p>
 					{watch && !isError && !searchFailed && (
-						<p className="text-caption text-muted-foreground mt-1">
-							{better
-								? `${routeName(better.route)} · Leave ${formatTime(better.route.departAt)} · Arrive ${formatTime(better.route.arriveAt)}`
-								: "No verified alternative found."}
+						<p
+							className={
+								dusk
+									? "text-dusk-muted mt-2 -ml-8 text-[14px] leading-5"
+									: "text-caption text-muted-foreground mt-1"
+							}
+						>
+							{!better ? (
+								"No verified alternative found."
+							) : dusk ? (
+								<>
+									{routeName(better.route)} ·{" "}
+									<span className="inline-block">
+										{formatTime(better.route.departAt)} →{" "}
+										{formatTime(better.route.arriveAt)}
+									</span>
+								</>
+							) : (
+								`${routeName(better.route)} · Leave ${formatTime(better.route.departAt)} · Arrive ${formatTime(better.route.arriveAt)}`
+							)}
 						</p>
 					)}
 				</div>
@@ -93,7 +130,7 @@ export function JourneyStatus({
 				/>
 			)}
 			{warning && (
-				<p className="text-danger text-[15px] font-semibold">{warning}</p>
+				<p className={cn("text-[15px] font-semibold", alertTone)}>{warning}</p>
 			)}
 			{compare && (
 				<Link
@@ -105,7 +142,11 @@ export function JourneyStatus({
 					}}
 					className={buttonVariants({
 						variant: kept ? "outline" : "default",
-						className: "w-full",
+						className: cn(
+							"w-full",
+							dusk &&
+								"focus-visible:outline-dusk-accent! text-[19px] font-bold! hover:brightness-100 focus-visible:outline-2! focus-visible:outline-offset-2 focus-visible:outline-solid!",
+						),
 					})}
 				>
 					Compare routes
