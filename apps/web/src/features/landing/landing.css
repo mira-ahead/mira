@@ -57,10 +57,6 @@
 	.landing[data-motion] [data-reveal="fade"] {
 		--ry: 0px;
 	}
-	.landing[data-motion] [data-reveal="scale"] {
-		--ry: 28px;
-		--rs: 0.93;
-	}
 	.landing[data-motion] [data-reveal="words"] {
 		opacity: 1;
 		translate: none;
@@ -95,6 +91,14 @@
 		translate: 0 6%;
 	}
 }
+@keyframes drift-soft {
+	from {
+		translate: 4% -2%;
+	}
+	to {
+		translate: 4% 2%;
+	}
+}
 @keyframes rise {
 	from {
 		translate: 0 12%;
@@ -112,6 +116,10 @@
 			animation: drift linear both;
 			animation-timeline: view();
 			animation-range: cover;
+		}
+		.ask-drift {
+			scale: 1;
+			animation-name: drift-soft;
 		}
 		.rise {
 			animation: rise linear both;

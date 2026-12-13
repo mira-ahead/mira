@@ -21,8 +21,9 @@ const features = [
 	{
 		title: "Elevator forecasts",
 		icon: ElevatorIcon,
-		screen: "forecast",
-		copy: "See the latest report for each elevator alongside an estimate for when you’ll reach it. A forecast can change, so check again before leaving.",
+		screen: "explore",
+		alt: "Explore map of Châtelet showing the reported status of two Line 14 elevators.",
+		copy: "Check the latest elevator reports on the map. Select an elevator from the list to see its estimated availability for the next 24 hours.",
 	},
 	{
 		title: "Journey alerts",
@@ -82,7 +83,7 @@ export function Showcase() {
 			</h2>
 			<figure
 				ref={figure}
-				data-reveal="scale"
+				data-reveal=""
 				style={delay(150)}
 				className="sticky top-[5vh] text-center [grid-area:1/1/3] max-[760px]:static max-[760px]:mt-[2.2rem] max-[760px]:mb-1"
 			>
@@ -99,17 +100,16 @@ export function Showcase() {
 					/>
 					<div
 						ref={phone}
-						className="relative m-auto aspect-[390/824] w-[min(22vw,31vh,285px)] rounded-[16%/7.6%] bg-[#101010] shadow-[0_0_0_2px_#585452,0_0_0_4px_#d6cec4,0_0_0_6px_#292320,1vw_1.7vw_2.8vw_#48262040] [transition:transform_300ms_ease-out] before:absolute before:inset-[1%_2.1%] before:rounded-[inherit] before:bg-[#f98b56] after:absolute after:inset-[2%_36%_auto] after:h-[3.6%] after:rounded-full after:bg-[radial-gradient(circle_at_87%_48%,#273142_2%,#101013_4%,black_6%)] data-[screen=forecast]:before:bg-(--background) data-[screen=watch]:before:bg-(--background) motion-reduce:transition-none max-[1050px]:w-[min(27vw,29vh)] max-[760px]:w-[min(48vw,224px)]"
+						className="relative m-auto aspect-[390/824] w-[min(22vw,31vh,285px)] rounded-[16%/7.6%] bg-[#101010] shadow-[0_0_0_2px_#585452,0_0_0_4px_#d6cec4,0_0_0_6px_#292320,1vw_1.7vw_2.8vw_#48262040] [transition:transform_300ms_ease-out] before:absolute before:inset-[1%_2.1%] before:rounded-[inherit] before:bg-[#f98b56] after:absolute after:inset-[2%_36%_auto] after:h-[3.6%] after:rounded-full after:bg-[radial-gradient(circle_at_87%_48%,#273142_2%,#101013_4%,black_6%)] data-[screen=explore]:before:bg-(--background) data-[screen=watch]:before:bg-(--background) motion-reduce:transition-none max-[1050px]:w-[min(27vw,29vh)] max-[760px]:w-[min(48vw,224px)]"
 						data-screen={features[active]?.screen}
 					>
-						{features.map(({ screen, title }, i) => (
+						{features.map(({ screen, title, alt }, i) => (
 							<img
 								key={screen}
 								className="absolute bottom-[1%] left-[2.1%] w-[95.8%] rounded-[0_0_14%_14%/0_0_7%_7%] transition-opacity duration-[400ms] aria-hidden:opacity-0 motion-reduce:duration-0"
-								alt={`${title} in Mira`}
+								alt={alt ?? `${title} in Mira`}
 								aria-hidden={i !== active}
 								src={`/landing/${screen}.webp`}
-								loading="lazy"
 							/>
 						))}
 					</div>
@@ -184,7 +184,7 @@ export function Showcase() {
 						<h3 className="leading-[1.08] font-[760] tracking-[-0.045em]">
 							<button
 								type="button"
-								className={`group grid w-full cursor-pointer grid-cols-[1.9em_auto_1em] items-center py-[clamp(22px,1.95vw,30px)] text-left text-[clamp(1.35rem,1.83vw,1.65rem)] leading-[1.1] tracking-[-0.028em] hover:text-[#943607] motion-safe:transition-colors motion-safe:duration-[180ms] max-[760px]:text-[1.35rem] ${focus}`}
+								className={`group grid w-full cursor-pointer grid-cols-[1.9em_auto_1em] items-center py-[clamp(22px,1.95vw,30px)] text-left text-[clamp(1.35rem,1.83vw,1.65rem)] leading-[1.1] tracking-[-0.028em] hover:text-(--rust) motion-safe:transition-colors motion-safe:duration-[180ms] max-[760px]:text-[1.35rem] ${focus}`}
 								aria-expanded={active === i}
 								aria-disabled={active === i}
 								aria-controls={screen}

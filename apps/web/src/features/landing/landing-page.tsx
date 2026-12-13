@@ -6,6 +6,7 @@ import {
 import { Link } from "@tanstack/react-router";
 import { MiraLogo } from "@/components/brand/mira-logo";
 import { Demo } from "./demo";
+import { heroImage } from "./hero-image";
 import { delay, useOverscrollColor, useReveal, Words } from "./motion";
 import { Showcase } from "./showcase";
 import { focus, nudge, press, ring, twoColumns, wrap } from "./styles";
@@ -63,7 +64,7 @@ function Questions() {
 			aria-labelledby="faq-title"
 		>
 			<div
-				data-reveal="scale"
+				data-reveal=""
 				className="relative overflow-hidden rounded-[1.6rem] max-[760px]:mb-[1.2rem]"
 			>
 				<h2
@@ -75,7 +76,7 @@ function Questions() {
 					<Words text="Before you go" />
 				</h2>
 				<img
-					className="drift aspect-[1.48] w-full object-cover"
+					className="aspect-[1.48] w-full object-cover"
 					loading="lazy"
 					src="/landing/lookout.webp"
 					alt="A traveller in a wheelchair and an orange cat watching the sun set over Paris."
@@ -91,7 +92,7 @@ function Questions() {
 						className="group border-b border-[#30102733] motion-safe:[&::details-content]:h-0 motion-safe:[&::details-content]:overflow-clip motion-safe:[&::details-content]:transition-[block-size,content-visibility] motion-safe:[&::details-content]:transition-discrete motion-safe:[&::details-content]:duration-[240ms] motion-safe:[&::details-content]:ease-[ease] motion-safe:[&::details-content]:[interpolate-size:allow-keywords] motion-safe:open:[&::details-content]:h-auto"
 					>
 						<summary
-							className={`flex cursor-pointer list-none items-center justify-between gap-[1em] py-6 text-[clamp(1.1rem,1.55vw,1.45rem)] leading-[1.25] font-semibold hover:text-[#8b300a] motion-safe:transition-colors motion-safe:duration-[180ms] [&::-webkit-details-marker]:hidden ${focus}`}
+							className={`flex cursor-pointer list-none items-center justify-between gap-[1em] py-6 text-[clamp(1.1rem,1.55vw,1.45rem)] leading-[1.25] font-semibold hover:text-(--rust) motion-safe:transition-colors motion-safe:duration-[180ms] [&::-webkit-details-marker]:hidden ${focus}`}
 						>
 							{question}
 							<PlusIcon
@@ -130,7 +131,7 @@ function OpenSource() {
 				].map(([name, file, height], index) => (
 					<div key={file} data-reveal="" style={delay(150 + index * 130)}>
 						<img
-							className={`${height} w-auto hover:[transform:translateY(-4px)] motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out`}
+							className={`${height} w-auto`}
 							alt={name}
 							src={`/landing/${file}.svg`}
 						/>
@@ -175,7 +176,7 @@ export function LandingPage() {
 	return (
 		<div
 			ref={root}
-			className="landing bg-(--cream) [font-family:'Plus_Jakarta_Sans',var(--font-sans)] [font-feature-settings:normal] leading-[1.55] font-medium tracking-normal text-(--ink) [--cream:#fffcf7] [--gutter:max(6vw,calc((100vw_-_1200px)/2))] [--ink:#271526] [--orange:#ff8a3d] [--rust:#a63805] [--soft:#513d48] max-[760px]:[--gutter:6vw]"
+			className="landing bg-(--cream) [font-family:'Plus_Jakarta_Sans',var(--font-sans)] [font-feature-settings:normal] leading-[1.55] font-medium tracking-normal text-(--ink) [--cream:#fffcf7] [--gutter:max(6vw,calc((100vw_-_1200px)/2))] [--ink:#271526] [--orange:#ff8a3d] [--rust:#c9581a] [--soft:#513d48] max-[760px]:[--gutter:6vw]"
 		>
 			<a
 				className="absolute top-[-10rem] left-4 z-[3] bg-white p-4 focus:top-4"
@@ -211,7 +212,7 @@ export function LandingPage() {
 						<source media="(max-width: 900px)" srcSet="/landing/mobile.webp" />
 						<img
 							className="hero-in absolute inset-0 z-[-2] size-full object-cover object-top max-[900px]:top-auto max-[900px]:bottom-0 max-[900px]:h-auto max-[900px]:[mask-image:linear-gradient(transparent,#000_16%)]"
-							src="/landing/sunset.webp"
+							{...heroImage}
 							fetchPriority="high"
 							alt="An orange cat and a wheelchair user overlook Paris at sunset."
 						/>

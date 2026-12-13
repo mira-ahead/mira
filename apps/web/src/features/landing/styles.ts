@@ -5,7 +5,7 @@ export const ring = "focus-visible:outline-3 focus-visible:outline-offset-5";
 export const focus = `${ring} focus-visible:outline-current`;
 
 export const press =
-	"motion-safe:transition-[transform,box-shadow] motion-safe:duration-200 hover:shadow-[0_8px_20px_#30102729] motion-safe:hover:-translate-y-0.5 motion-safe:active:scale-[0.97]";
+	"motion-safe:transition-[transform,box-shadow] motion-safe:duration-200 hover:shadow-[0_3px_10px_#3010271a] motion-safe:hover:-translate-y-px motion-safe:active:scale-[0.97]";
 
 // Pair with `group` on the link.
 export const nudge =

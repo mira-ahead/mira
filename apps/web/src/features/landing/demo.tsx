@@ -128,7 +128,7 @@ export function Demo() {
 					src="/landing/metro.webp"
 					srcSet="/landing/metro-small.webp 1152w, /landing/metro.webp 1774w"
 					sizes="100vw"
-					className="drift ask-drift size-full object-cover object-center max-[700px]:aspect-[1028/887] max-[700px]:h-auto"
+					className="drift ask-drift size-full object-cover object-center max-[700px]:aspect-[1028/887] max-[700px]:h-auto min-[701px]:[mask-image:linear-gradient(to_right,transparent,#000_8%)]"
 				/>
 			</picture>
 		</section>
