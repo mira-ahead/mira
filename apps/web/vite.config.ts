@@ -28,7 +28,10 @@ export default defineConfig({
 		react(),
 		VitePWA({
 			registerType: "autoUpdate",
-			workbox: { globPatterns: ["**/*.{js,mjs,css,html,png,svg,ico}"] },
+			workbox: {
+				importScripts: ["/journey-push.js"],
+				globPatterns: ["**/*.{js,mjs,css,html,png,svg,ico}"],
+			},
 			manifest: {
 				name: "mira",
 				short_name: "mira",

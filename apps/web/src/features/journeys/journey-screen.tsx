@@ -4,7 +4,6 @@ import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { InferResponseType } from "hono/client";
-
 import { Disclosure } from "@/components/disclosure";
 import { ScreenHeader } from "@/components/shell/screen-header";
 import { RideBadge, useLine } from "@/components/transit/ride-badge";
@@ -28,6 +27,7 @@ import {
 	isElevatorFree,
 } from "@/features/routes/dependencies";
 import type { api } from "@/lib/api-client";
+import { AlertControl } from "../alerts/control";
 
 import type { ElevatorCheck } from "./alert-rule";
 import { ElevatorRows } from "./elevator-rows";
@@ -202,6 +202,9 @@ function JourneyDetails({ journey }: { journey: SavedJourney }) {
 				</p>
 			)}
 			<JourneySummary journey={journey} />
+			<div className="px-5">
+				<AlertControl journey={journey} />
+			</div>
 			{warning && (
 				<p className="text-danger mx-5 mt-2 text-[15px] font-semibold">
 					{warning}

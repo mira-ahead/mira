@@ -285,7 +285,7 @@ function Recommendation({
 					id="choice-note"
 					className="text-caption text-muted-foreground text-center"
 				>
-					Checked at {formatTime(checkedAt)} · Refreshes only while open
+					Checked at {formatTime(checkedAt)} · Reports update a few times a day
 				</p>
 			</div>
 		</div>

@@ -161,16 +161,13 @@ export function ProfileScreen() {
 						</div>
 					</Disclosure>
 
-					<Disclosure
-						title="Privacy"
-						summary="Saved journeys stay on this device"
-					>
+					<Disclosure title="Privacy" summary="Saved journeys and alerts">
 						<div className="space-y-3 px-4">
 							<p className="text-body">
-								Your saved journeys, and the alerts you chose to keep a plan
-								for, are stored only in this browser. Mira has no account and no
-								sync: they don't follow you to another phone or browser, and
-								Mira's servers don't keep a copy.
+								Full journeys and notification history stay in this browser. If
+								you enable alerts, Mira keeps your device subscription, station
+								IDs, destination, route ID, times and required elevators until
+								you turn alerts off or the journey ends. No account is needed.
 							</p>
 							<p className="text-body">
 								To plan a journey, Mira sends the stations and the time to its
