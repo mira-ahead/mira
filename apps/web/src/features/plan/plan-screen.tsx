@@ -59,6 +59,7 @@ export function PlanScreen() {
 		void navigate({
 			to: "/plan",
 			replace: true,
+			resetScroll: false,
 			search: {
 				from: from?.id,
 				fromName: from?.name,

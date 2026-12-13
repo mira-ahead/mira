@@ -195,7 +195,13 @@ export function useJourneyWatch(
 		refetchInterval: TEN_MINUTES,
 		retry: 1,
 	});
-	return { ...query, searchAlternatives: () => setSearchUnconfirmed(true) };
+	const watch = query.data?.watch;
+	const pending = watch?.risk ? pendingAlert(journey.id, watch.checks) : null;
+	return {
+		...query,
+		pending,
+		searchAlternatives: () => setSearchUnconfirmed(true),
+	};
 }
 
 const alertKey = (journeyId: string, elevatorId: string) =>

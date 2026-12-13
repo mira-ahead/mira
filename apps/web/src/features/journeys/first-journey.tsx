@@ -8,10 +8,9 @@ import {
 	RecordIcon,
 } from "@phosphor-icons/react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { ProfileButton } from "@/components/shell/profile-button";
 import { SkyHero } from "@/components/shell/sky-hero";
-import { StationLookup } from "@/features/explore/station-lookup";
 import { PlaceSearch } from "@/features/plan/components/place-search";
 import { WhenControls } from "@/features/plan/components/when-controls";
 import { parisNow, planDate } from "@/features/plan/paris-time";
@@ -20,8 +19,8 @@ import {
 	routeSearch,
 	type Schedule,
 } from "@/features/plan/route-search";
-
 import { greeting } from "./greeting";
+import { useJourneySheet } from "./use-journey-sheet";
 
 declare module "@tanstack/react-router" {
 	interface HistoryState {
@@ -29,7 +28,7 @@ declare module "@tanstack/react-router" {
 	}
 }
 
-type Field = "from" | "to" | "when" | "station";
+type Field = "from" | "to" | "when";
 
 export function FirstJourney() {
 	const navigate = useNavigate();
@@ -46,31 +45,9 @@ export function FirstJourney() {
 				time: null,
 			},
 	);
-	const [sheet, setSheet] = useState<{ field: Field; key: number } | null>(
-		null,
-	);
-	const sheetKey = useRef(0);
-	const editing = sheet?.field;
-	const openSheet = (field: Field) =>
-		setSheet({ field, key: ++sheetKey.current });
 	const [draft, setDraft] = useState<Schedule>(plan);
-	const dialog = useRef<HTMLDialogElement>(null);
-	const closeSheet = () => {
-		const node = dialog.current;
-		if (!node?.open) return;
-		// Restore focus immediately. Keep the closing sheet painted until its CSS transitions finish.
-		node.close();
-		const transitions = node.getAnimations();
-		const release = () =>
-			setSheet((current) => (current === sheet ? null : current));
-		if (!transitions.length) return release();
-		void Promise.allSettled(
-			transitions.map((animation) => animation.finished),
-		).then(release);
-	};
-	useLayoutEffect(() => {
-		if (sheet) dialog.current?.showModal();
-	}, [sheet]);
+	const { editing, openSheet, closeSheet, isOpen, dialogProps, key } =
+		useJourneySheet<Field>();
 	const [now, setNow] = useState(parisNow);
 	useEffect(() => {
 		const timer = setInterval(() => setNow(parisNow()), 30000);
@@ -97,7 +74,7 @@ export function FirstJourney() {
 	};
 
 	return (
-		<div className="flex min-h-0 flex-1 flex-col overflow-y-auto [&>*]:shrink-0">
+		<>
 			<SkyHero
 				title={greeting(new Date())}
 				status={
@@ -181,59 +158,13 @@ export function FirstJourney() {
 					</Button>
 				</section>
 			</div>
-			<div className="my-auto pt-4 pb-3">
-				<button
-					type="button"
-					aria-haspopup="dialog"
-					onClick={(event) => {
-						event.currentTarget.focus();
-						openSheet("station");
-					}}
-					className="group rounded-panel mx-4 flex w-[calc(100%-2rem)] flex-col overflow-hidden bg-[linear-gradient(180deg,#ffead6,#ffce9d)] text-left text-[#442635] [@media(max-height:700px)]:flex-row [@media(max-height:700px)]:items-center"
-				>
-					<span className="flex items-center justify-between gap-2 px-4 pt-4 [@media(max-height:700px)]:py-3 [@media(max-height:700px)]:pr-1">
-						<span>
-							<span className="font-display block text-lg leading-tight">
-								Check station elevators
-							</span>
-							<span className="text-caption mt-1 block">
-								Look up a station’s elevator status
-							</span>
-						</span>
-						<span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white/80 group-hover:bg-white [@media(max-height:700px)]:hidden">
-							<ArrowRightIcon aria-hidden className="size-5" />
-						</span>
-					</span>
-					<img
-						src="/paris-metro.svg"
-						alt=""
-						className="block w-full [@media(max-height:700px)]:h-24 [@media(max-height:700px)]:w-1/3 [@media(max-height:700px)]:mask-l-from-80% [@media(max-height:700px)]:object-cover [@media(max-height:700px)]:object-left"
-						width="360"
-						height="144"
-					/>
-				</button>
-			</div>
 			{editing && (
 				<dialog
-					key={sheet.key}
-					ref={dialog}
-					aria-label={
-						{
-							when: "When",
-							from: "From",
-							to: "To",
-							station: "Check station elevators",
-						}[editing]
-					}
-					className="journey-sheet bg-background mx-auto mt-auto max-h-[85dvh] w-full max-w-[428px] overflow-y-auto rounded-t-3xl pb-[env(safe-area-inset-bottom)] backdrop:bg-black/40 max-md:max-w-full"
-					onCancel={(event) => {
-						event.preventDefault();
-						closeSheet();
-					}}
+					key={key}
+					{...dialogProps}
+					aria-label={{ when: "When", from: "From", to: "To" }[editing]}
 				>
-					{editing === "station" ? (
-						<StationLookup onClose={closeSheet} />
-					) : editing === "when" ? (
+					{editing === "when" ? (
 						<div className="space-y-4 py-4">
 							<div className="flex items-center justify-between px-4">
 								<h2 className="font-display text-xl">When</h2>
@@ -275,8 +206,7 @@ export function FirstJourney() {
 							<PlaceSearch
 								field={editing}
 								onPick={({ id, name }) => {
-									if (!dialog.current?.open || sheet.key !== sheetKey.current)
-										return;
+									if (!isOpen()) return;
 									setPlan({ ...plan, [editing]: { id, name } });
 									closeSheet();
 								}}
@@ -286,6 +216,6 @@ export function FirstJourney() {
 					)}
 				</dialog>
 			)}
-		</div>
+		</>
 	);
 }

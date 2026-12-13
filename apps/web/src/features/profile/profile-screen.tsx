@@ -198,6 +198,7 @@ export function ProfileScreen() {
 										Clear saved journeys
 									</AlertDialogTrigger>
 									<AlertDialogContent
+										onBackdropClick={() => setConfirming(false)}
 										finalFocus={() =>
 											cleared.current ? storageHeading.current : true
 										}

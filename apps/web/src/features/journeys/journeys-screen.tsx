@@ -27,9 +27,11 @@ import {
 } from "@/features/forecast/format";
 import type { Route } from "@/features/routes/api/get-routes";
 import { elevatorMap, RouteStrip } from "@/features/routes/route-strip";
+import { ElevatorBanner } from "./elevator-banner";
 import { FirstJourney } from "./first-journey";
 import { greeting } from "./greeting";
 import { JourneyStatus } from "./journey-status";
+import { journeyHeadline } from "./status-message";
 import { deleteJourney, type SavedJourney, useJourneys } from "./store";
 import { useJourneyWatch } from "./watch";
 
@@ -47,14 +49,16 @@ function countdown(iso: string) {
 }
 
 function NextJourney({
+	query,
 	journey,
 	elevators,
 }: {
 	journey: SavedJourney;
 	elevators: Map<string, Elevator>;
+	query: ReturnType<typeof useJourneyWatch>;
 }) {
 	const route = journey.route as Route;
-	const query = useJourneyWatch(journey);
+
 	const reports = new Map(elevators);
 	for (const check of query.data?.checks ?? []) {
 		if (check.elevator) reports.set(check.elevatorId, check.elevator);
@@ -140,22 +144,41 @@ export function JourneysScreen() {
 	const [next, ...upcoming] = journeys
 		.filter((journey) => Date.parse(journey.arriveAt) > now)
 		.sort((a, b) => Date.parse(a.departAt) - Date.parse(b.departAt));
-	const { data } = useQuery({
-		...elevatorsQueryOptions,
-		enabled: Boolean(next),
-	});
-
-	if (!next) return <FirstJourney />;
-
 	return (
-		<div className="min-h-0 flex-1 overflow-y-auto">
+		<div className="flex min-h-0 flex-1 flex-col overflow-y-auto [&>*]:shrink-0">
+			{next ? (
+				<SavedJourneys next={next} upcoming={upcoming} />
+			) : (
+				<FirstJourney />
+			)}
+			<ElevatorBanner />
+		</div>
+	);
+}
+
+function SavedJourneys({
+	next,
+	upcoming,
+}: {
+	next: SavedJourney;
+	upcoming: SavedJourney[];
+}) {
+	const { data } = useQuery(elevatorsQueryOptions);
+	const query = useJourneyWatch(next);
+	return (
+		<>
 			<SkyHero
 				title={greeting(new Date())}
+				status={journeyHeadline(query)}
 				trailing={<ProfileButton />}
-				className="min-h-[216px]"
+				className="min-h-[216px] pb-10"
 			/>
-			<div className="relative -mt-6 space-y-3 px-4 pb-6">
-				<NextJourney journey={next} elevators={elevatorMap(data?.elevators)} />
+			<div className="relative -mt-6 space-y-3 px-4">
+				<NextJourney
+					query={query}
+					journey={next}
+					elevators={elevatorMap(data?.elevators)}
+				/>
 				<div className="space-y-2">
 					<Link
 						to="/plan"
@@ -185,6 +208,6 @@ export function JourneysScreen() {
 					</section>
 				)}
 			</div>
-		</div>
+		</>
 	);
 }

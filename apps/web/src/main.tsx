@@ -13,6 +13,9 @@ const router = createRouter({
 	routeTree,
 	defaultPreload: "intent",
 	scrollRestoration: true,
+	// Screens scroll inside the fixed app shell. Reset new screens while
+	// letting the router restore each history entry on Back and Forward.
+	scrollToTopSelectors: ["#main > .overflow-y-auto"],
 	defaultPendingComponent: () => <Loader />,
 	context: { queryClient },
 });
