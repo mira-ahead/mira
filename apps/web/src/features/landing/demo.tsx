@@ -1,164 +1,115 @@
-import {
-	ArrowRightIcon,
-	ArrowUpIcon,
-	ArrowUpRightIcon,
-} from "@phosphor-icons/react";
+import { ArrowUpRightIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
-import { MiraAvatar } from "@/components/brand/mira-avatar";
-import { MiraLogo } from "@/components/brand/mira-logo";
-import {
-	focus,
-	heading,
-	nudge,
-	reveal,
-	textLink,
-	twoColumns,
-	wrap,
-} from "./styles";
-
-const examples = [
-	{
-		question: "Can I get to Montparnasse step-free?",
-		answer:
-			"Where are you starting from, and when do you want to arrive? I’ll need both to check step-free options to Montparnasse.",
-	},
-	{
-		question: "Plan a wheelchair-accessible trip to Gare de Lyon.",
-		answer:
-			"What’s your starting point? I can compare step-free routes to Gare de Lyon and flag transfers that depend on elevators.",
-	},
-	{
-		question: "Is the elevator at Châtelet working?",
-		answer:
-			"Châtelet has several elevators. Which line and direction are you taking? In Mira, open Explore and select the elevator to check its latest report.",
-	},
-] as const;
-
-const bubble =
-	"my-[1.2rem] w-fit max-w-[91%] px-[1.3rem] py-[0.85rem] [overflow-wrap:anywhere] motion-safe:animate-[arrive_240ms_ease-out_backwards]";
+import { useEffect, useRef } from "react";
+import { LineBadge } from "@/components/transit/line-badge";
+import { heading, nudge, textLink } from "./styles";
+import "./conversation.css";
 
 export function Demo() {
-	const [draft, setDraft] = useState("");
-	const [exchange, setExchange] = useState<{
-		question: string;
-		answer: string;
-	}>(examples[2]);
+	const scene = useRef<HTMLElement>(null);
+
+	useEffect(() => {
+		const section = scene.current;
+		if (
+			!section ||
+			!("IntersectionObserver" in window) ||
+			window.matchMedia("(prefers-reduced-motion: reduce)").matches
+		)
+			return;
+		const observer = new IntersectionObserver((entries) => {
+			if (!entries.some((entry) => entry.isIntersecting)) return;
+			if (section.hasAttribute("data-sequence"))
+				section.setAttribute("data-sequence", "play");
+			observer.disconnect();
+		});
+		section.setAttribute("data-sequence", "ready");
+		observer.observe(section);
+		return () => observer.disconnect();
+	}, []);
+
 	return (
 		<section
-			className="bg-[#ffead8] py-[clamp(68px,6.6vw,104px)] max-[760px]:py-[3.65rem]"
 			id="ask"
+			ref={scene}
 			aria-labelledby="ask-title"
+			className="ask-scene relative isolate flex min-h-[50vw] items-center bg-[#ffdfbe] max-[700px]:flex-col"
 		>
-			<div
-				className={`${wrap} ${twoColumns} ${reveal} grid-cols-[41%_51%] max-[1050px]:grid-cols-[38%_56%]`}
-			>
-				<div>
-					<h2 id="ask-title" className={heading}>
-						Ask Mira
-					</h2>
-					<p className="mt-4 mb-8 text-[clamp(1.1rem,1.5vw,1.35rem)] max-[760px]:mb-4 max-[760px]:text-center">
-						Try a question to see how Mira can help.
-					</p>
-					{examples.map((item) => (
-						<button
-							type="button"
-							key={item.question}
-							className={`group flex w-full cursor-pointer items-center justify-between gap-[1em] border-b border-[#30102730] py-[0.95rem] text-left font-[620] tracking-normal hover:border-current hover:text-[#8b300a] aria-pressed:border-current aria-pressed:text-[#8b300a] motion-safe:transition-[color,border-color] motion-safe:duration-[180ms] ${focus}`}
-							aria-pressed={item.question === exchange.question}
-							onClick={() => {
-								setExchange(item);
-								setDraft("");
-							}}
+			<div className="mx-auto w-[87%] py-[clamp(96px,11vw,176px)] max-[700px]:pt-12 max-[700px]:pb-8 max-[620px]:w-[90%]">
+				<div className="w-[39%] text-[clamp(1rem,1.48vw,1.9rem)] leading-[1.4] max-[1050px]:w-[45%] max-[700px]:mx-auto max-[700px]:w-full max-[700px]:max-w-[28rem]">
+					<div className="ask-intro">
+						<h2
+							id="ask-title"
+							className={`${heading} min-[701px]:max-[760px]:text-left`}
 						>
-							{item.question}
-							<ArrowRightIcon
-								aria-hidden
-								className="shrink-0 motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out motion-safe:group-hover:translate-x-1 motion-safe:group-focus-visible:translate-x-1 motion-safe:group-aria-pressed:translate-x-1"
-							/>
-						</button>
-					))}
-				</div>
-				<div className="text-[clamp(1rem,1.2vw,1.13rem)] leading-[1.55] tracking-normal max-[760px]:mt-10">
-					<div className="flex items-center gap-[0.65rem] font-bold [&_img]:size-[3.3rem]">
-						<MiraAvatar /> Mira{" "}
-						<small className="ml-auto font-medium">Sample conversation</small>
+							Ask Mira
+						</h2>
+						<p className="mt-4 text-(--soft) max-[700px]:text-center">
+							Example conversation
+						</p>
 					</div>
-					<div role="status" aria-atomic="true">
-						<div key={exchange.question}>
-							<p
-								className={`${bubble} ml-auto rounded-[1.55rem_1.55rem_0.3rem_1.55rem] bg-(--ink) text-(--cream)`}
-							>
-								{exchange.question}
-							</p>
-							<p
-								className={`${bubble} rounded-[1.55rem_1.55rem_1.55rem_0.3rem] bg-[#fff9f0] [animation-delay:120ms]`}
-							>
-								{exchange.answer}
+					<div className="my-[1.35em] grid gap-[1em]">
+						<p className="ask-question ml-auto w-fit max-w-[85%] rounded-[1.5em_1.5em_0.45em_1.5em] bg-(--ink) px-[1.2em] py-[0.8em] text-white shadow-sm max-[1050px]:max-w-[92%]">
+							<span className="sr-only">You: </span>I use a wheelchair. How do I
+							get from Châtelet to Gare de Lyon?
+						</p>
+						<div className="relative">
+							<div className="ask-typing" aria-hidden="true">
+								<span />
+								<span />
+								<span />
+							</div>
+							<p className="ask-answer w-fit max-w-[96%] rounded-[1.5em_1.5em_1.5em_0.45em] bg-(--cream) px-[1.2em] py-[0.8em] shadow-[0_3px_10px_#57271312]">
+								<span className="sr-only">Mira: </span>Take{" "}
+								<span className="whitespace-nowrap">
+									Line{" "}
+									<span className="inline-flex align-middle">
+										<LineBadge
+											size="md"
+											line={{
+												id: "IDFM:C01384",
+												mode: "metro",
+												code: "14",
+												color: "#640082",
+												textColor: "#ffffff",
+											}}
+										/>
+									</span>
+								</span>{" "}
+								toward Aéroport d’Orly. Check the elevators at both stations
+								before you leave.
 							</p>
 						</div>
 					</div>
-					<form
-						className="flex items-center gap-4 rounded-[1.5rem] bg-(--cream) px-4 py-[0.8rem] text-base shadow-[0_6px_24px_#a5431017] focus-within:shadow-[0_0_0_3px_var(--ink)] motion-safe:transition-shadow motion-safe:duration-[180ms] max-[760px]:gap-[0.6rem] max-[760px]:p-[0.68rem]"
-						onSubmit={(event) => {
-							event.preventDefault();
-							const question = draft.trim();
-							if (!question) return;
-							const match = examples.find(
-								(item) =>
-									item.question.toLowerCase() === question.toLowerCase(),
-							);
-							setExchange(
-								match ?? {
-									question,
-									answer:
-										"Open Ask Mira to get an answer tailored to your trip.",
-								},
-							);
-							setDraft("");
-						}}
+					<Link
+						to="/ask"
+						className={`ask-link ${textLink}`}
+						onFocus={() => scene.current?.removeAttribute("data-sequence")}
+						onAnimationEnd={() =>
+							scene.current?.removeAttribute("data-sequence")
+						}
 					>
-						<MiraLogo className="[&_path]:fill-current [&_span]:hidden [&_svg]:h-[1.6em] max-[760px]:[&_svg]:h-[1.25em]" />
-						<textarea
-							className="[field-sizing:content] max-h-[8em] w-0 flex-1 resize-none border-l border-[#30102740] py-[0.28em] pr-0 pl-[1.1em] placeholder:text-(--soft) focus-visible:outline-none max-[760px]:pl-[0.6rem]"
-							rows={2}
-							onKeyDown={(event) => {
-								if (
-									event.key === "Enter" &&
-									!event.shiftKey &&
-									!event.nativeEvent.isComposing
-								) {
-									event.preventDefault();
-									if (draft.trim()) event.currentTarget.form?.requestSubmit();
-								}
-							}}
-							aria-label="Your question"
-							required
-							placeholder="Ask about a trip…"
-							maxLength={300}
-							value={draft}
-							onChange={(event) => {
-								setDraft(event.target.value);
-							}}
-						/>
-						<button
-							type="submit"
-							className={`group cursor-pointer rounded-[0.72em] bg-(--orange) p-[0.6em] enabled:hover:shadow-[0_8px_20px_#30102729] disabled:cursor-default disabled:opacity-55 motion-safe:transition-[opacity,transform,box-shadow] motion-safe:duration-[180ms] motion-safe:enabled:hover:-translate-y-0.5 motion-safe:enabled:active:scale-[0.97] max-[760px]:p-[0.7rem] ${focus}`}
-							disabled={!draft.trim()}
-							aria-label="Send question"
-						>
-							<ArrowUpIcon
-								aria-hidden
-								weight="bold"
-								className="text-[1.35em] motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out motion-safe:group-enabled:group-hover:-translate-y-0.5 motion-safe:group-enabled:group-focus-visible:-translate-y-0.5"
-							/>
-						</button>
-					</form>
-					<Link to="/ask" className={`${textLink} mt-[1.35rem] text-base`}>
-						Open Ask Mira <ArrowUpRightIcon aria-hidden className={nudge} />
+						Open Ask Mira{" "}
+						<ArrowUpRightIcon weight="bold" aria-hidden className={nudge} />
 					</Link>
 				</div>
 			</div>
+			<picture className="absolute inset-0 -z-10 max-[700px]:static max-[700px]:w-full">
+				<source
+					media="(max-width: 700px)"
+					srcSet="/landing/metro-mobile.webp"
+				/>
+				<img
+					alt=""
+					loading="lazy"
+					decoding="async"
+					width="1774"
+					height="887"
+					src="/landing/metro.webp"
+					srcSet="/landing/metro-small.webp 1152w, /landing/metro.webp 1774w"
+					sizes="100vw"
+					className="size-full object-cover object-center max-[700px]:aspect-[1028/887] max-[700px]:h-auto"
+				/>
+			</picture>
 		</section>
 	);
 }

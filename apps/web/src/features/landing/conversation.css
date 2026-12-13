@@ -1,0 +1,67 @@
+.ask-typing {
+	display: none;
+}
+@keyframes ask-fade {
+	from {
+		opacity: 0;
+	}
+}
+@keyframes ask-wait {
+	0%,
+	100% {
+		opacity: 0;
+	}
+	15%,
+	85% {
+		opacity: 1;
+	}
+}
+@keyframes ask-pulse {
+	50% {
+		transform: translateY(-0.2em);
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.ask-scene[data-sequence="ready"]
+		:is(.ask-intro, .ask-question, .ask-answer, .ask-link) {
+		opacity: 0;
+	}
+	.ask-scene[data-sequence="play"] {
+		.ask-intro {
+			animation: ask-fade 320ms ease-out backwards;
+		}
+		.ask-question {
+			animation: arrive 320ms ease-out 240ms backwards;
+		}
+		.ask-answer {
+			animation: arrive 320ms ease-out 1260ms backwards;
+		}
+		.ask-link {
+			animation: arrive 320ms ease-out 1580ms backwards;
+		}
+		.ask-typing {
+			pointer-events: none;
+			position: absolute;
+			display: flex;
+			gap: 0.24em;
+			padding: 1em 1.15em;
+			background: var(--cream);
+			border-radius: 1.5em 1.5em 1.5em 0.45em;
+			animation: ask-wait 720ms 540ms both;
+		}
+		.ask-typing span {
+			width: 0.35em;
+			height: 0.35em;
+			border-radius: 50%;
+			background: var(--soft);
+			animation: ask-pulse 480ms 540ms 2;
+		}
+		.ask-typing span:nth-child(2) {
+			animation-delay: 630ms;
+		}
+		.ask-typing span:last-child {
+			animation-delay: 720ms;
+		}
+	}
+}

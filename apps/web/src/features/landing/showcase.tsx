@@ -1,22 +1,12 @@
 import {
-	ArrowUpRightIcon,
 	BellIcon,
 	CaretDownIcon,
 	ElevatorIcon,
 	WheelchairIcon,
 } from "@phosphor-icons/react";
-import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { LineBadge } from "@/components/transit/line-badge";
-import {
-	focus,
-	heading,
-	nudge,
-	reveal,
-	textLink,
-	twoColumns,
-	wrap,
-} from "./styles";
+import { focus, heading, reveal, twoColumns, wrap } from "./styles";
 
 const features = [
 	{
@@ -44,7 +34,7 @@ export function Showcase() {
 	return (
 		<section
 			id="how"
-			className={`${wrap} ${twoColumns} grid-cols-[46%_46%] grid-rows-[auto_1fr] items-start py-[clamp(72px,7vw,116px)] max-[1050px]:grid-cols-[45%_49%] max-[760px]:items-stretch max-[760px]:py-[3.65rem]`}
+			className={`${wrap} ${twoColumns} grid-cols-[46%_46%] grid-rows-[auto_1fr] items-start py-[clamp(96px,11vw,176px)] max-[1050px]:grid-cols-[45%_49%] max-[760px]:items-stretch max-[760px]:py-[3.65rem]`}
 			aria-labelledby="plan"
 		>
 			<h2 id="plan" className={heading}>
@@ -132,19 +122,6 @@ export function Showcase() {
 						</div>
 					</div>
 				))}
-				<Link
-					className={`${textLink} mt-8`}
-					to="/plan"
-					search={{
-						from: "stop_area:IDFM:71264",
-						fromName: "Châtelet",
-						to: "stop_area:IDFM:73626",
-						toName: "Gare de Lyon",
-					}}
-				>
-					Plan this trip in Mira{" "}
-					<ArrowUpRightIcon aria-hidden weight="bold" className={nudge} />
-				</Link>
 			</div>
 		</section>
 	);

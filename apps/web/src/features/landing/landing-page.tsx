@@ -76,7 +76,7 @@ const questions = [
 function Questions() {
 	return (
 		<section
-			className={`${wrap} ${twoColumns} grid-cols-[46%_46%] items-start border-b border-[#30102733] py-[clamp(68px,6.6vw,104px)] max-[1050px]:grid-cols-[45%_49%] max-[760px]:py-[3.65rem]`}
+			className={`${wrap} ${twoColumns} grid-cols-[46%_46%] items-start border-b border-[#30102733] py-[clamp(96px,11vw,176px)] max-[1050px]:grid-cols-[45%_49%] max-[760px]:py-[3.65rem]`}
 			id="faq"
 			aria-labelledby="faq-title"
 		>
@@ -123,7 +123,7 @@ function Questions() {
 function OpenSource() {
 	return (
 		<section
-			className={`${wrap} ${reveal} py-[clamp(54px,5vw,86px)] text-center text-[clamp(1rem,1.25vw,1.2rem)] max-[760px]:py-[3.65rem]`}
+			className={`${wrap} ${reveal} py-[clamp(96px,11vw,176px)] text-center text-[clamp(1rem,1.25vw,1.2rem)] max-[760px]:py-[3.65rem]`}
 			aria-labelledby="powered"
 		>
 			<h2
