@@ -28,7 +28,7 @@ export function JourneyStatus({
 	const risk = pending?.risk;
 	const evidence = risk && watch && checkEvidence(risk, watch.checkedAt);
 	const dusk =
-		nextJourney &&
+		(nextJourney || !compact) &&
 		!isError &&
 		risk &&
 		(risk.elevator?.state === "out_of_service"
@@ -52,118 +52,130 @@ export function JourneyStatus({
 		data &&
 		(data.verification === "unverified" ||
 			data.checks.some((c) => isWeak(c, new Date(data.checkedAt))));
+	const secondaryAction = dusk
+		? "max-[359px]:px-1 max-[359px]:text-[14px] px-2"
+		: "px-2";
 	const compare = better && (!compact || !kept);
 	return (
 		<section
 			aria-label="Journey check"
 			className={cn(
 				"space-y-3",
-				nextJourney &&
-					(dusk
-						? "ui-dusk [&_.btn-ghost]:text-dusk-ink -mx-2 mt-4 -mb-1 rounded-[18px] p-3.5 [overflow-wrap:anywhere] shadow-none [&_.btn-ghost:hover]:bg-white/10"
-						: "border-border/70 mt-4 border-t pt-3"),
+				nextJourney && "mt-4",
+				nextJourney && !dusk && "border-border/70 border-t pt-3",
 				!compact && "ui-raised rounded-panel mx-4 mt-4 p-4",
 			)}
 		>
-			<div aria-live="polite" className="flex items-start gap-2">
-				{watch?.risk ? (
-					<WarningCircleIcon
-						aria-hidden
-						weight="fill"
-						className={cn("mt-0.5 size-6 shrink-0", alertTone)}
-					/>
-				) : (
-					!compact && <MiraAvatar className="size-8 shrink-0" />
+			<div
+				className={cn(
+					"space-y-3",
+					dusk &&
+						"ui-dusk [&_.btn-ghost]:text-dusk-ink rounded-[18px] p-3.5 [overflow-wrap:anywhere] shadow-none [&_.btn-ghost:hover]:bg-white/10",
+					dusk && (compact ? "-mx-2 -mb-1" : "-mx-1 -mt-1"),
 				)}
-				<div>
-					{pending?.reopened && (
-						<p className={cn("font-semibold", alertTone)}>
-							Risk increased since you chose to stay.
-						</p>
+			>
+				<div aria-live="polite" className="flex items-start gap-2">
+					{watch?.risk ? (
+						<WarningCircleIcon
+							aria-hidden
+							weight="fill"
+							className={cn("mt-0.5 size-6 shrink-0", alertTone)}
+						/>
+					) : (
+						!compact && <MiraAvatar className="size-8 shrink-0" />
 					)}
-					{kept && (
-						<p className="text-caption text-muted-foreground">
-							You kept this route
-						</p>
-					)}
-					<p
-						className={cn(
-							"font-semibold",
-							dusk
-								? "text-base leading-[1.35] text-pretty"
-								: compact
-									? "text-[15px]"
-									: "text-[1.125rem] leading-6",
+					<div>
+						{pending?.reopened && (
+							<p className={cn("font-semibold", alertTone)}>
+								Risk increased since you chose to stay.
+							</p>
 						)}
-					>
-						{dusk ? message.replace(/ (AM|PM)\b/g, "\u00a0$1") : message}
-					</p>
-					{watch && !isError && !searchFailed && (
+						{kept && (
+							<p className="text-caption text-muted-foreground">
+								You kept this route
+							</p>
+						)}
 						<p
-							className={
+							className={cn(
+								"font-semibold",
 								dusk
-									? "text-dusk-muted mt-2 -ml-8 text-[14px] leading-5"
-									: "text-caption text-muted-foreground mt-1"
-							}
-						>
-							{!better ? (
-								"No verified alternative found."
-							) : dusk ? (
-								<>
-									{routeName(better.route)} ·{" "}
-									<span className="inline-block">
-										{formatTime(better.route.departAt)} →{" "}
-										{formatTime(better.route.arriveAt)}
-									</span>
-								</>
-							) : (
-								`${routeName(better.route)} · Leave ${formatTime(better.route.departAt)} · Arrive ${formatTime(better.route.arriveAt)}`
+									? "text-base leading-[1.35] text-pretty"
+									: compact
+										? "text-[15px]"
+										: "text-[1.125rem] leading-6",
 							)}
+						>
+							{dusk ? message.replace(/ (AM|PM)\b/g, "\u00a0$1") : message}
 						</p>
-					)}
+						{watch && !isError && !searchFailed && (
+							<p
+								className={
+									dusk
+										? "text-dusk-muted mt-2 -ml-8 text-[14px] leading-5"
+										: "text-caption text-muted-foreground mt-1"
+								}
+							>
+								{!better ? (
+									"No verified alternative found."
+								) : dusk ? (
+									<>
+										{routeName(better.route)} ·{" "}
+										<span className="inline-block">
+											{formatTime(better.route.departAt)} →{" "}
+											{formatTime(better.route.arriveAt)}
+										</span>
+									</>
+								) : (
+									`${routeName(better.route)} · Leave ${formatTime(better.route.departAt)} · Arrive ${formatTime(better.route.arriveAt)}`
+								)}
+							</p>
+						)}
+					</div>
 				</div>
+				{searchFailed && (
+					<AlternativesFailure
+						retrying={isFetching}
+						onRetry={() => void refetch()}
+					/>
+				)}
+				{warning && (
+					<p className={cn("text-[15px] font-semibold", alertTone)}>
+						{warning}
+					</p>
+				)}
+				{compare && (
+					<Link
+						to="/journeys/$journeyId/recommendation"
+						params={{ journeyId: journey.id }}
+						search={{
+							alternative: better.route.id,
+							departAt: better.route.departAt,
+						}}
+						className={buttonVariants({
+							variant: kept ? "outline" : "default",
+							className: cn(
+								"w-full",
+								dusk &&
+									"focus-visible:outline-dusk-accent! text-[19px] font-bold! hover:brightness-100 focus-visible:outline-2! focus-visible:outline-offset-2 focus-visible:outline-solid!",
+							),
+						})}
+					>
+						Compare routes
+					</Link>
+				)}
+				{compact && watch?.risk && !better && !kept && !searchFailed && (
+					<Link
+						to="/journeys/$journeyId"
+						params={{ journeyId: journey.id }}
+						className={buttonVariants({
+							variant: "outline",
+							className: "w-full",
+						})}
+					>
+						Review journey
+					</Link>
+				)}
 			</div>
-			{searchFailed && (
-				<AlternativesFailure
-					retrying={isFetching}
-					onRetry={() => void refetch()}
-				/>
-			)}
-			{warning && (
-				<p className={cn("text-[15px] font-semibold", alertTone)}>{warning}</p>
-			)}
-			{compare && (
-				<Link
-					to="/journeys/$journeyId/recommendation"
-					params={{ journeyId: journey.id }}
-					search={{
-						alternative: better.route.id,
-						departAt: better.route.departAt,
-					}}
-					className={buttonVariants({
-						variant: kept ? "outline" : "default",
-						className: cn(
-							"w-full",
-							dusk &&
-								"focus-visible:outline-dusk-accent! text-[19px] font-bold! hover:brightness-100 focus-visible:outline-2! focus-visible:outline-offset-2 focus-visible:outline-solid!",
-						),
-					})}
-				>
-					Compare routes
-				</Link>
-			)}
-			{compact && watch?.risk && !better && !kept && !searchFailed && (
-				<Link
-					to="/journeys/$journeyId"
-					params={{ journeyId: journey.id }}
-					className={buttonVariants({
-						variant: "outline",
-						className: "w-full",
-					})}
-				>
-					Review journey
-				</Link>
-			)}
 			{!compact && data !== null && (
 				<>
 					{incomplete && !watch && (
@@ -190,11 +202,16 @@ export function JourneyStatus({
 						</Link>
 					)}
 					{!free && (
-						<div className="border-border/70 flex flex-wrap items-center justify-between gap-x-1 border-t pt-1">
+						<div
+							className={cn(
+								"flex flex-wrap items-center justify-between gap-x-1",
+								!dusk && "border-border/70 border-t pt-1",
+							)}
+						>
 							{!searchFailed && data?.checks.length !== 0 && (
 								<Button
 									variant="ghost"
-									className="px-2"
+									className={secondaryAction}
 									disabled={isFetching}
 									onClick={() => void refetch()}
 								>
@@ -207,7 +224,7 @@ export function JourneyStatus({
 								search={{ journey: journey.id }}
 								className={buttonVariants({
 									variant: "ghost",
-									className: "px-2",
+									className: secondaryAction,
 								})}
 							>
 								<MiraAvatar className="size-6" />
