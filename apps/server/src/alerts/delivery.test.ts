@@ -49,5 +49,19 @@ test("validates keys and sends encrypted VAPID requests with bounded TTL", async
 	expect(init.headers["content-encoding"]).toBe("aes128gcm");
 	expect(Number(init.headers.ttl)).toBeLessThanOrEqual(60);
 	expect(new TextDecoder().decode(init.body)).not.toContain("Saint-Lazare");
-	expect(init.redirect).toBe("error");
+	expect(init.redirect).toBe("manual");
+	send.mockResolvedValue(new Response(null, { status: 302 }));
+	await expect(
+		deliver(sub, {
+			id: "c",
+			journeyId: "b",
+			routeId: "r",
+			destination: "Saint-Lazare",
+			station: "Châtelet",
+			down: true,
+			reportedAt: new Date().toISOString(),
+			end: Date.now() + 60000,
+			alternative: null,
+		}),
+	).rejects.toThrow("Push failed");
 });

@@ -54,7 +54,8 @@ export async function deliver(sub: PushSubscription, data: Notice) {
 	);
 	const response = await fetch(sub.endpoint, {
 		...init,
-		redirect: "error",
+		// Workers reject redirect: "error"; a 3xx then fails the ok check below.
+		redirect: "manual",
 		signal: AbortSignal.timeout(8000),
 	});
 	if (response.status === 410 || response.status === 404) return "gone";
