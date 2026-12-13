@@ -27,6 +27,7 @@ import {
 } from "@/features/forecast/format";
 import type { Route } from "@/features/routes/api/get-routes";
 import { elevatorMap, RouteStrip } from "@/features/routes/route-strip";
+import { FirstJourney } from "./first-journey";
 import { greeting } from "./greeting";
 import { JourneyStatus } from "./journey-status";
 import { deleteJourney, type SavedJourney, useJourneys } from "./store";
@@ -130,9 +131,6 @@ function UpcomingRow({ journey }: { journey: SavedJourney }) {
 
 export function JourneysScreen() {
 	const journeys = useJourneys();
-	const elevators = elevatorMap(
-		useQuery(elevatorsQueryOptions).data?.elevators,
-	);
 	// ponytail: a journey leaves home once it has arrived; it stays on the device.
 	const [now, setNow] = useState(() => Date.now());
 	useEffect(() => {
@@ -142,6 +140,12 @@ export function JourneysScreen() {
 	const [next, ...upcoming] = journeys
 		.filter((journey) => Date.parse(journey.arriveAt) > now)
 		.sort((a, b) => Date.parse(a.departAt) - Date.parse(b.departAt));
+	const { data } = useQuery({
+		...elevatorsQueryOptions,
+		enabled: Boolean(next),
+	});
+
+	if (!next) return <FirstJourney />;
 
 	return (
 		<div className="min-h-0 flex-1 overflow-y-auto">
@@ -151,34 +155,21 @@ export function JourneysScreen() {
 				className="min-h-[216px]"
 			/>
 			<div className="relative -mt-6 space-y-3 px-4 pb-6">
-				{next ? (
-					<NextJourney journey={next} elevators={elevators} />
-				) : (
-					<section className="ui-raised rounded-panel px-5 py-5 text-center">
-						<h2 className="text-[1.1875rem] font-semibold">
-							Check before you leave
-						</h2>
-						<p className="text-caption text-muted-foreground mt-1">
-							Find a step-free route and check the elevators you’ll need.
-						</p>
-					</section>
-				)}
+				<NextJourney journey={next} elevators={elevatorMap(data?.elevators)} />
 				<div className="space-y-2">
 					<Link
 						to="/plan"
 						className={buttonVariants({
-							variant: next ? "outline" : "default",
+							variant: "outline",
 							className: "w-full",
 						})}
 					>
 						<PlusIcon aria-hidden className="mr-1.5 size-5" />
 						Plan a journey
 					</Link>
-					{next && (
-						<p className="text-caption text-muted-foreground text-center">
-							Checks refresh only while this screen is open.
-						</p>
-					)}
+					<p className="text-caption text-muted-foreground text-center">
+						Checks refresh only while this screen is open.
+					</p>
 				</div>
 				{upcoming.length > 0 && (
 					<section className="mt-8">
