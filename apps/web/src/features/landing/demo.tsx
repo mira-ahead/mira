@@ -3,7 +3,6 @@ import { Link } from "@tanstack/react-router";
 import { type CSSProperties, type ReactNode, useEffect, useRef } from "react";
 import { LineBadge } from "@/components/transit/line-badge";
 import { heading, nudge, textLink } from "./styles";
-import "./conversation.css";
 
 function typed(words: ReactNode[]) {
 	return words.map((word, index) => (
